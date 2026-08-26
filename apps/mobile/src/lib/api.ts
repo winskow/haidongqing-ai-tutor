@@ -1,4 +1,4 @@
-import type { ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -79,9 +79,28 @@ const toTask = (value: Json): StudyTask => ({ id: String(value.id), title: Strin
 const toDashboard = (value: Json): LearningDashboard => ({ goal: value.goal ? toGoal(value.goal as Json) : null, recentExams: (value.recent_exams as Json[] || []).map(toExam), gaps: (value.gaps as Json[] || []).map((item) => ({ subject: String(item.subject), currentRate: optionalNumber(item.current_rate), targetRate: Number(item.target_rate), gap: optionalNumber(item.gap), priority: item.priority as LearningDashboard['gaps'][number]['priority'], recentRates: (item.recent_rates as number[]) || [] })), todayTasks: (value.today_tasks as Json[] || []).map(toTask), weeklyTasks: (value.weekly_tasks as Json[] || []).map(toTask), taskCompletionRate: Number(value.task_completion_rate), scoreCloseness: Number(value.score_closeness), continuity: Number(value.continuity), goalAchievementIndex: Number(value.goal_achievement_index), totalStudyMinutes: Number(value.total_study_minutes) });
 const toMemory = (value: Json): StudentMemory => ({ id: String(value.id), memoryType: value.memory_type as StudentMemory['memoryType'], subject: value.subject as string | undefined, content: String(value.content), importance: Number(value.importance), confidence: Number(value.confidence), createdAt: String(value.created_at), updatedAt: String(value.updated_at) });
 const toMemoryOverview = (value: Json): MemoryOverview => ({ enabled: Boolean(value.enabled), conversationSummary: value.conversation_summary as string | undefined, memories: (value.memories as Json[] || []).map(toMemory) });
+const toAccount = (value: Json): AccountOverview => {
+  const entitlement = value.entitlement as Json;
+  return {
+    userId: String(value.user_id),
+    identities: (value.identities as Json[] || []).map((item) => ({ provider: item.provider as AccountOverview['identities'][number]['provider'], email: item.email as string | undefined })),
+    entitlement: {
+      tier: entitlement.tier as AccountOverview['entitlement']['tier'],
+      status: entitlement.status as AccountOverview['entitlement']['status'],
+      aiDailyMessageLimit: Number(entitlement.ai_daily_message_limit),
+      aiMessagesUsedToday: Number(entitlement.ai_messages_used_today),
+      aiMessagesRemainingToday: Number(entitlement.ai_messages_remaining_today),
+    },
+  };
+};
 
 export const api = {
   health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
+  getAccount: async (token: string) => toAccount(await request<Json>('/api/v1/account', token)),
+  createAccountLinkCode: async (token: string): Promise<AccountLinkCode> => {
+    const value = await request<Json>('/api/v1/account/link-code', token, { method: 'POST' });
+    return { code: String(value.code), expiresAt: String(value.expires_at) };
+  },
   saveProfile: (token: string, profile: StudentProfile) =>
     request('/api/v1/profile', token, { method: 'PUT', body: JSON.stringify(toApiProfile(profile)) }),
   getProfile: async (token: string) => fromApiProfile(await request<Record<string, unknown>>('/api/v1/profile', token)),

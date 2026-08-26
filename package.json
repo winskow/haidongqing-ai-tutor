@@ -1,12 +1,14 @@
 {
   "name": "haidongqing-ai-tutor",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "mobile": "pnpm --dir apps/mobile start",
     "mobile:web": "pnpm --dir apps/mobile web",
-    "typecheck": "pnpm --dir apps/mobile typecheck",
+    "mini": "pnpm --dir apps/miniprogram dev:weapp",
+    "mini:build": "pnpm --dir apps/miniprogram build:weapp",
+    "typecheck": "pnpm --dir packages/contracts typecheck && pnpm --dir apps/mobile typecheck && pnpm --dir apps/miniprogram typecheck",
     "lint": "pnpm --dir apps/mobile lint"
   },
-  "packageManager": "pnpm@10.15.1"
+  "packageManager": "pnpm@11.19.0"
 }

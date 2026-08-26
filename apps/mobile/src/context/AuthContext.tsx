@@ -88,9 +88,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   };
   const saveProfile = async (nextProfile: StudentProfile) => {
     if (!user || !token) throw new Error('登录已失效，请重新登录。');
+    await api.saveProfile(token, nextProfile);
     await storage.setProfile(user.id, nextProfile);
     setProfile(nextProfile);
-    await api.saveProfile(token, nextProfile);
   };
 
   const value: AuthValue = { user, token, profile, loading, isDemoMode: !isSupabaseConfigured, signIn, signUp, signOut, saveProfile };

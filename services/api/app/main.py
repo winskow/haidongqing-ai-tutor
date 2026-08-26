@@ -1,27 +1,32 @@
+import hashlib
 import logging
-from datetime import date
+import secrets
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from .auth import CurrentUser, get_current_user
+from .auth import AuthenticatedIdentity, CurrentUser, get_authenticated_identity, issue_session_token
 from .config import Settings, get_settings
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord, GoalInput,
-    LearningDashboard, LearningGoal, MemoryOverview, MemorySettingsUpdate,
-    PlanRequest, Profile, ProfileInput, StudyTask, TaskUpdate, WeeklyReview,
+    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AuthSession,
+    AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
+    GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
+    MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, StudyTask,
+    TaskUpdate, WechatLoginInput, WeeklyReview,
 )
 from .learning import LearningService
 from .tutor import TutorService
 
 logger = logging.getLogger(__name__)
+LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.3.0", docs_url="/docs" if settings.app_env == "development" else None)
-app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
+app = FastAPI(title="海冬青升学 AI API", version="0.4.0", docs_url="/docs" if settings.app_env == "development" else None)
+app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
 @lru_cache
@@ -48,9 +53,111 @@ def get_learning_service() -> LearningService:
     return LearningService(get_repository())
 
 
+async def get_current_user(
+    identity: AuthenticatedIdentity = Depends(get_authenticated_identity),
+    repository: Repository = Depends(get_repository),
+) -> CurrentUser:
+    user_id = await repository.resolve_identity(
+        identity.provider, identity.subject, identity.email,
+        settings.free_ai_daily_message_limit,
+    )
+    return CurrentUser(id=user_id, email=identity.email, provider=identity.provider, subject=identity.subject)
+
+
+async def build_account_overview(user_id: str, repository: Repository) -> AccountOverview:
+    return AccountOverview(
+        user_id=user_id,
+        identities=await repository.list_identities(user_id),
+        entitlement=await repository.get_entitlement(user_id, settings.free_ai_daily_message_limit),
+    )
+
+
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": "0.3.0", "ai_provider": type(get_tutor_service().provider).__name__, "data_store": type(get_repository()).__name__}
+    return {
+        "status": "ok", "version": "0.4.0",
+        "ai_provider": type(get_tutor_service().provider).__name__,
+        "data_store": type(get_repository()).__name__,
+        "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
+    }
+
+
+@app.post("/api/v1/auth/wechat", response_model=AuthSession)
+async def wechat_login(payload: WechatLoginInput, repository: Repository = Depends(get_repository)):
+    if not settings.wechat_miniprogram_configured:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="微信小程序登录尚未配置")
+    if settings.session_signing_key == "development-only-change-me" or len(settings.session_signing_key) < 32:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="服务端会话签名密钥尚未安全配置")
+    try:
+        async with httpx.AsyncClient(timeout=8) as client:
+            response = await client.get(
+                "https://api.weixin.qq.com/sns/jscode2session",
+                params={
+                    "appid": settings.wechat_miniprogram_app_id,
+                    "secret": settings.wechat_miniprogram_app_secret,
+                    "js_code": payload.code,
+                    "grant_type": "authorization_code",
+                },
+            )
+        response.raise_for_status()
+        result = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="微信登录服务暂时不可用") from exc
+    openid = result.get("openid")
+    if not openid:
+        logger.warning("WeChat login rejected: %s", result.get("errcode"))
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="微信登录凭据无效")
+    user_id = await repository.resolve_identity(
+        "wechat_miniprogram", str(openid), free_daily_limit=settings.free_ai_daily_message_limit,
+    )
+    account = await build_account_overview(user_id, repository)
+    return AuthSession(
+        access_token=issue_session_token(str(openid), "wechat_miniprogram", settings),
+        expires_in=settings.session_ttl_seconds,
+        user=AuthUser(id=user_id),
+        account=account,
+    )
+
+
+@app.get("/api/v1/account", response_model=AccountOverview)
+async def read_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    return await build_account_overview(user.id, repository)
+
+
+@app.post("/api/v1/account/link-code", response_model=AccountLinkCode, status_code=201)
+async def create_account_link_code(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    if user.provider == "wechat_miniprogram":
+        raise HTTPException(status_code=409, detail="请在 APP 中生成绑定码")
+    raw_code = "".join(secrets.choice(LINK_CODE_ALPHABET) for _ in range(10))
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    await repository.create_account_link_code(
+        user.id, hashlib.sha256(raw_code.encode("ascii")).hexdigest(), expires_at,
+    )
+    return AccountLinkCode(code=f"{raw_code[:5]}-{raw_code[5:]}", expires_at=expires_at)
+
+
+@app.post("/api/v1/account/link-code/claim", response_model=AuthSession)
+async def claim_account_link_code(payload: AccountLinkClaimInput, user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    if user.provider != "wechat_miniprogram":
+        raise HTTPException(status_code=409, detail="绑定码只能由微信小程序账号认领")
+    raw_code = "".join(character for character in payload.code.upper() if character.isalnum())
+    if len(raw_code) != 10:
+        raise HTTPException(status_code=422, detail="绑定码格式不正确")
+    try:
+        target_user_id = await repository.claim_account_link_code(
+            user.id, hashlib.sha256(raw_code.encode("ascii")).hexdigest(),
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    account = await build_account_overview(target_user_id, repository)
+    return AuthSession(
+        access_token=issue_session_token(user.subject, "wechat_miniprogram", settings),
+        expires_in=settings.session_ttl_seconds,
+        user=AuthUser(id=target_user_id),
+        account=account,
+    )
 
 
 @app.put("/api/v1/profile", response_model=Profile)

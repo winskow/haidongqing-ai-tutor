@@ -1,12 +1,13 @@
-# V0.3 架构与安全边界
+# V0.4 APP + 微信小程序架构与安全边界
 
 ```text
-Expo App
-  ├─ Supabase Auth（配置后）
-  └─ Bearer Token
+Expo App ── Supabase Auth ──┐
+                            ├─ Bearer Token → 统一内部 user_id
+微信小程序 ── wx.login ─────┘
           ↓
 FastAPI /api/v1
-  ├─ 验证 Token，并由 Token 得到 user_id
+  ├─ 验证 Supabase Token / 微信 code，并解析 account_identities
+  ├─ Entitlement：会员等级、每日 AI 次数硬限制、用量台账
   ├─ Repository：Supabase 或本地 SQLite
   ├─ TutorService：档案 + 最近8条消息 + 摘要 + 相关记忆 → Tutor Context
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
@@ -14,6 +15,7 @@ FastAPI /api/v1
   └─ AIProvider：Mock 或 OpenAI
           ↓
 Supabase PostgreSQL（RLS） / SQLite（仅开发）
+  └─ app_users → account_identities → 全部业务数据
 ```
 
 V0.2 的计算边界：
@@ -40,5 +42,8 @@ V0.3 的记忆边界：
 - Supabase 所有业务表均启用 RLS，子资源通过父资源所有权判断。
 - Repository 的会话读写方法必须同时接收 user_id 和 conversation_id，防止仅凭可猜测资源 ID 越权。
 - `ALLOW_DEMO_AUTH` 只在 `APP_ENV=development` 时生效。
+- 微信 AppSecret 与 `SESSION_SIGNING_KEY` 只存在于 FastAPI；小程序只持有服务端签发的限时 HMAC 会话。
+- APP 和小程序不能提交 user_id；所有业务表只接受认证层解析得到的内部统一 user_id。
+- Tutor 调用前由服务端读取 `entitlements` 和当天用量，客户端修改界面数字不能绕过额度。
 - 摘要和记忆属于未成年人学习数据；生产环境必须加密传输、限制后台访问并提供删除能力。
 - 生产应设置 `APP_ENV=production`、`ALLOW_DEMO_AUTH=false`，并通过秘密管理服务注入 Service Role 与模型 Key。

@@ -1,0 +1,10 @@
+.tutorPage { height: 100vh; display: flex; flex-direction: column; box-sizing: border-box; }
+.messages { flex: 1; padding: 28px; box-sizing: border-box; }
+.bubble { max-width: 78%; padding: 22px 24px; border-radius: 24px; margin-bottom: 18px; font-size: 28px; line-height: 1.55; }
+.bubble.user { margin-left: auto; background: #176b4d; color: white; border-bottom-right-radius: 8px; }
+.bubble.assistant { background: white; border-bottom-left-radius: 8px; }
+.composer { display: flex; gap: 14px; padding: 20px 24px 34px; background: white; align-items: center; }
+.input { flex: 1; background: #f1f5f2; border-radius: 22px; padding: 20px; font-size: 28px; }
+.send { width: 150px; margin: 0; border-radius: 22px; color: white; background: #176b4d; font-size: 26px; }
+.empty { padding: 80px 36px; color: #66756c; text-align: center; }
+.error { display: block; color: #b42318; text-align: center; margin: 20px; }

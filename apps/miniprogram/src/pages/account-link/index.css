@@ -1,0 +1,10 @@
+.page { padding: 54px 36px 80px; min-height: 100vh; box-sizing: border-box; }
+.eyebrow { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }
+.title { display: block; margin-top: 12px; font-size: 46px; font-weight: 800; }
+.copy { display: block; color: #66756c; font-size: 26px; line-height: 1.65; margin: 20px 0 30px; }
+.notice { background: #e3eee8; border-radius: 24px; padding: 24px; margin-bottom: 30px; }
+.noticeTitle { display: block; color: #176b4d; font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.noticeText { color: #4e6258; font-size: 24px; line-height: 1.6; }
+.input { background: white; border: 2px solid #cbdad2; border-radius: 22px; padding: 24px; text-align: center; font-size: 34px; font-weight: 800; letter-spacing: 3px; }
+.primary { color: white; background: #176b4d; border-radius: 24px; font-size: 28px; font-weight: 700; margin-top: 30px; }
+.error { display: block; color: #b42318; font-size: 24px; margin-top: 18px; }

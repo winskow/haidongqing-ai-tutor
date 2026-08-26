@@ -1,0 +1,18 @@
+export default defineAppConfig({
+  pages: ['pages/home/index', 'pages/onboarding/index', 'pages/account-link/index', 'pages/tutor/index'],
+  window: {
+    navigationBarTitleText: '海冬青升学 AI',
+    navigationBarBackgroundColor: '#F5F8F4',
+    navigationBarTextStyle: 'black',
+    backgroundColor: '#F5F8F4',
+  },
+  tabBar: {
+    color: '#66756C',
+    selectedColor: '#176B4D',
+    backgroundColor: '#FFFFFF',
+    list: [
+      { pagePath: 'pages/home/index', text: '学习' },
+      { pagePath: 'pages/tutor/index', text: 'Tutor' },
+    ],
+  },
+});

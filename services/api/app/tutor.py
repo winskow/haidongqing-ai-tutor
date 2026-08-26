@@ -72,6 +72,11 @@ class TutorService:
         self.memory_service = MemoryService(repository, provider)
 
     async def chat(self, user_id: str, text: str, requested_conversation_id: str | None = None):
+        entitlement = await self.repository.get_entitlement(user_id)
+        if entitlement.status != "active":
+            raise PermissionError("会员权益当前不可用")
+        if entitlement.ai_messages_remaining_today <= 0:
+            raise PermissionError("今天的 AI Tutor 次数已用完，请明天继续")
         profile = await self.repository.get_profile(user_id)
         if not profile:
             raise LookupError("请先建立学生档案")
@@ -88,6 +93,7 @@ class TutorService:
             memories = select_relevant_memories(await self.repository.list_memories(user_id), text)
         context = build_tutor_context(profile, recent, dashboard, summary, memories)
         answer = await self.provider.generate_response(context, text, max_output_tokens=800)
+        await self.repository.record_ai_usage(user_id, len(context) + len(text), len(answer))
         await self.repository.add_message(user_id, conversation_id, "user", text)
         return conversation_id, await self.repository.add_message(user_id, conversation_id, "assistant", answer)
 

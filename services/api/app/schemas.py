@@ -5,6 +5,54 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+IdentityProvider = Literal["demo", "supabase", "wechat_miniprogram"]
+MembershipTier = Literal["free", "plus", "pro"]
+
+
+class AccountIdentity(BaseModel):
+    provider: IdentityProvider
+    email: str | None = None
+
+
+class MembershipEntitlement(BaseModel):
+    tier: MembershipTier
+    status: Literal["active", "paused", "expired"]
+    ai_daily_message_limit: int = Field(ge=0)
+    ai_messages_used_today: int = Field(ge=0)
+    ai_messages_remaining_today: int = Field(ge=0)
+
+
+class AccountOverview(BaseModel):
+    user_id: str
+    identities: list[AccountIdentity]
+    entitlement: MembershipEntitlement
+
+
+class WechatLoginInput(BaseModel):
+    code: str = Field(min_length=1, max_length=256)
+
+
+class AuthUser(BaseModel):
+    id: str
+    email: str = ""
+
+
+class AuthSession(BaseModel):
+    access_token: str
+    expires_in: int = Field(gt=0)
+    user: AuthUser
+    account: AccountOverview
+
+
+class AccountLinkCode(BaseModel):
+    code: str
+    expires_at: datetime
+
+
+class AccountLinkClaimInput(BaseModel):
+    code: str = Field(min_length=8, max_length=20)
+
+
 class ProfileInput(BaseModel):
     nickname: str = Field(min_length=1, max_length=50)
     grade: Literal["高一", "高二", "高三"] | None = None

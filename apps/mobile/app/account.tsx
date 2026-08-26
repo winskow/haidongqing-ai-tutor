@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Screen } from '@/components/Screen';
+import { Button } from '@/components/Button';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+import type { AccountLinkCode, AccountOverview, IdentityProvider } from '@/types';
+import { colors, radius } from '@/theme';
+
+const providerLabel: Record<IdentityProvider, string> = {
+  demo: '本地演示账号',
+  supabase: 'APP 邮箱账号',
+  wechat_miniprogram: '微信小程序',
+};
+
+export default function AccountScreen() {
+  const { token, signOut } = useAuth();
+  const [account, setAccount] = useState<AccountOverview>();
+  const [linkCode, setLinkCode] = useState<AccountLinkCode>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!token) return;
+    void api.getAccount(token).then(setAccount).catch((reason) => setError(reason instanceof Error ? reason.message : '账号信息加载失败'));
+  }, [token]);
+
+  const generateCode = async () => {
+    if (!token) return;
+    setLoading(true); setError('');
+    try { setLinkCode(await api.createAccountLinkCode(token)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '绑定码生成失败'); }
+    finally { setLoading(false); }
+  };
+
+  const logout = () => Alert.alert('退出登录', '确定要退出当前账号吗？', [
+    { text: '取消', style: 'cancel' },
+    { text: '退出', style: 'destructive', onPress: () => void signOut().then(() => router.replace('/')) },
+  ]);
+
+  return <Screen>
+    <Text style={styles.title}>一个账号，两端同步</Text>
+    <Text style={styles.copy}>绑定后，APP 与微信小程序会共享考试、任务、聊天记录、学习记忆和会员权益。</Text>
+
+    <Text style={styles.sectionTitle}>当前登录身份</Text>
+    <View style={styles.card}>
+      {(account?.identities || []).map((identity) => <View key={`${identity.provider}-${identity.email || ''}`} style={styles.identity}>
+        <View style={styles.dot} />
+        <View><Text style={styles.identityTitle}>{providerLabel[identity.provider]}</Text>{identity.email ? <Text style={styles.muted}>{identity.email}</Text> : null}</View>
+      </View>)}
+      {!account && !error ? <Text style={styles.muted}>正在读取账号…</Text> : null}
+    </View>
+
+    <Text style={styles.sectionTitle}>关联微信小程序</Text>
+    <View style={styles.linkCard}>
+      <Text style={styles.linkTitle}>在小程序中输入一次性绑定码</Text>
+      <Text style={styles.muted}>绑定码仅10分钟有效，只能使用一次。合并时以当前 APP 档案和目标为主，其他学习记录会安全合并。</Text>
+      {linkCode ? <View style={styles.codeBox}>
+        <Text selectable style={styles.code}>{linkCode.code}</Text>
+        <Text style={styles.expiry}>请在 {new Date(linkCode.expiresAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 前使用</Text>
+      </View> : null}
+      <Button title={linkCode ? '重新生成绑定码' : '生成绑定码'} loading={loading} onPress={() => void generateCode()} />
+    </View>
+
+    {error ? <Text style={styles.error}>{error}</Text> : null}
+    <Button title="退出当前账号" variant="ghost" onPress={logout} />
+  </Screen>;
+}
+
+const styles = StyleSheet.create({
+  title: { color: colors.text, fontSize: 28, fontWeight: '800', marginTop: 8 },
+  copy: { color: colors.textMuted, lineHeight: 22, marginTop: 10, marginBottom: 28 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: 12 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 18, marginBottom: 26, gap: 16 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  identityTitle: { color: colors.text, fontWeight: '700' },
+  muted: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  linkCard: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 20, marginBottom: 14, gap: 14 },
+  linkTitle: { color: colors.primary, fontSize: 18, fontWeight: '800' },
+  codeBox: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 18, alignItems: 'center' },
+  code: { color: colors.primary, fontSize: 30, fontWeight: '800', letterSpacing: 3 },
+  expiry: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
+  error: { color: colors.danger, marginVertical: 12 },
+});

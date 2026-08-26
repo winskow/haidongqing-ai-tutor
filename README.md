@@ -1,6 +1,6 @@
-# 海冬青 AI Tutor
+# 海冬青升学 AI（APP + 微信小程序）
 
-面向中国高中生的升学目标驱动型 AI 学习产品。V0.3 已形成可运行闭环：欢迎页 → 注册/登录 → 学生档案 → 录入考试 → 设置院校与各科目标 → 差距分析 → 七天学习计划 → 完成任务 → 周复盘 → 带长期学习记忆的 AI Tutor 对话。
+面向中国高中生的升学目标驱动型 AI 学习产品。V0.4 在原有学习闭环上增加了 APP + 微信小程序双端基础：两端共享 FastAPI、统一账号、学生数据、会员权益、AI 每日额度和长期学习记忆。
 
 当前工程默认无需任何云端密钥即可运行：移动端进入 Demo Auth，FastAPI 使用 SQLite 和 `MockProvider`。配置 Supabase 后会自动切换为真实邮箱认证、PostgreSQL、Auth 与 RLS；AI 请求始终经过 FastAPI。
 
@@ -11,6 +11,9 @@
 ├─ apps/mobile/                 Expo + React Native + TypeScript + Expo Router
 │  ├─ app/                     页面与路由
 │  └─ src/                     组件、认证上下文、API、主题、类型
+├─ apps/miniprogram/            Taro + React + TypeScript 微信小程序
+│  └─ src/                     微信登录、学生建档、今日学习、AI Tutor
+├─ packages/contracts/          APP/小程序共享的 TypeScript 数据契约
 ├─ services/api/               FastAPI
 │  ├─ app/providers/           AIProvider / MockProvider / OpenAIProvider
 │  ├─ app/repositories.py      SQLite / Supabase 数据仓库
@@ -81,6 +84,22 @@ pnpm --dir apps/mobile start
 
 按终端提示用 Expo Go 扫码，或按 `a` / `i` / `w` 打开 Android、iOS、Web。Demo 模式可使用界面预填账号；档案、考试、目标、任务、复盘和聊天历史会持续保存在 API 的 `services/api/data/haidongqing.db`。
 
+### 4. 构建微信小程序
+
+复制 `apps/miniprogram/.env.example` 为 `apps/miniprogram/.env`，填写可通过 HTTPS 访问的 FastAPI 地址。然后执行：
+
+```bash
+pnpm mini:build
+```
+
+使用微信开发者工具导入 `apps/miniprogram` 目录；其中的 `project.config.json` 会把小程序根目录指向 `dist`。开发时执行 `pnpm mini` 可持续编译。
+
+正式微信登录还需要：
+
+1. 把 `apps/miniprogram/project.config.json` 中的 `touristappid` 替换为小程序 AppID。
+2. 在服务端配置 `WECHAT_MINIPROGRAM_APP_ID`、`WECHAT_MINIPROGRAM_APP_SECRET` 和至少 32 字符的随机 `SESSION_SIGNING_KEY`。
+3. 在微信公众平台配置 HTTPS request 合法域名；AppSecret 只能放在 FastAPI 服务端。
+
 ## 配置 Supabase
 
 1. 新建 Supabase 项目。
@@ -118,7 +137,7 @@ supabase link --project-ref YOUR_PROJECT_REF
 supabase db push
 ```
 
-也可以在 Supabase SQL Editor 中按文件名顺序执行 `supabase/migrations` 下的三个 SQL 文件。V0.3 Migration 会额外创建记忆设置、结构化学习记忆和滚动摘要表，并为它们启用 RLS。
+也可以在 Supabase SQL Editor 中按文件名顺序执行 `supabase/migrations` 下的五个 SQL 文件。V0.4 Migration 会把既有 Supabase 用户无损映射为内部统一账号，并创建登录身份、会员权益、AI 用量表与一次性账号关联码。最后一个账号关联 Migration 必须在开放微信小程序前执行。
 
 ## Mock AI 与真实 AI
 
@@ -146,6 +165,10 @@ OPENAI_MODEL=gpt-4.1-mini
 | Method | Path | 用途 |
 |---|---|---|
 | GET | `/health` | 健康状态、当前 Provider 与数据仓库 |
+| POST | `/api/v1/auth/wechat` | 用微信临时 code 换取海冬青服务端会话 |
+| GET | `/api/v1/account` | 获取统一账号、登录身份、会员和今日 AI 额度 |
+| POST | `/api/v1/account/link-code` | 在 APP 端生成十分钟有效的一次性账号关联码 |
+| POST | `/api/v1/account/link-code/claim` | 在微信小程序端核销关联码并原子合并账号数据 |
 | PUT | `/api/v1/profile` | 按 Token 用户创建或更新学生档案 |
 | GET | `/api/v1/profile` | 获取自己的档案 |
 | POST / GET | `/api/v1/exams` | 新增考试、读取自己的考试历史 |
@@ -177,20 +200,26 @@ OPENAI_MODEL=gpt-4.1-mini
 - `memory_settings`：学生是否允许 Tutor 提取和读取长期记忆。
 - `student_memories`：学习偏好、稳定难点、习惯、动机和学习约定。
 - `conversation_summaries`：分批增量生成的对话滚动摘要。
+- `app_users`：跨 APP、小程序的内部统一用户。
+- `account_identities`：Supabase、微信等登录身份到内部用户的映射。
+- `account_link_codes`：仅保存关联码哈希、目标账号、有效期和核销时间；不保存明文关联码。
+- `entitlements`：会员等级、状态与每日 AI 次数上限。
+- `ai_usage_daily`：按用户、日期记录 AI 调用次数和输入输出字符量。
 
 RLS 通过 `auth.uid()` 限制顶层资源；`subject_scores` 和 `tutor_messages` 通过父表归属关系限制。FastAPI 使用 Service Role 时会再次按已验证的 user_id 检查资源归属。
 
 ## 质量检查
 
 ```bash
-pnpm --dir apps/mobile typecheck
-pnpm --dir apps/mobile lint
+pnpm typecheck
+pnpm lint
+pnpm mini:build
 
 cd services/api
 pytest -q
 ```
 
-测试覆盖 Demo Token、档案保存、三次考试、目标设置、加权差距、七天计划、任务完成、周复盘、个性化 Mock 回复、结构化记忆、滚动摘要、记忆开关/删除和跨用户隔离。
+测试覆盖 Demo Token、统一账号、服务端 AI 额度、微信配置保护、账号关联码过期与单次核销、跨端数据合并、旧微信会话重定向、档案保存、三次考试、目标设置、加权差距、七天计划、任务完成、周复盘、个性化 Mock 回复、结构化记忆、滚动摘要、记忆控制和跨用户隔离。
 
 ## 常见问题
 
@@ -223,15 +252,19 @@ Demo Auth 只用于无 Supabase 凭据时跑通本地闭环，不是生产认证
 - 学生可以在 Tutor 的“记忆”入口查看、逐条删除、全部清除或关闭长期记忆。
 - 真实 OpenAI Provider 的记忆整理使用 Responses API Structured Outputs，普通 Tutor 回答仍限制为最多 800 输出 Token。
 
-## V0.3 边界与已知限制
+## V0.4 双端边界与已知限制
 
 - 目标达成指数只衡量成绩接近度、任务完成率和学习连续性，不是录取概率。
 - 七天计划采用确定性差距权重分配，任务内容仍是初级模板，尚未细化到知识点。
 - 每个学生默认使用一个 Tutor 会话，数据结构已允许扩展多个会话。
-- 未实现流式输出、离线发送队列、手机号/微信/Apple 登录。
+- APP 与微信小程序的账号关联和冲突合并已完成：APP 生成十分钟有效的一次性关联码，小程序核销后保留 APP 为主账号，并迁移微信端考试、任务、聊天、记忆、身份、会员和用量数据。
+- 合并冲突规则为“APP 已有档案与学习目标优先、空字段由小程序补齐、会员取更高等级、AI 用量累加、重复长期记忆去重”；旧微信会话会自动解析到合并后的主账号。
+- 正式环境仍需部署第五个 Supabase Migration，并配置微信 AppID、AppSecret、HTTPS API 域名后进行真机联调。
+- 小程序首版已有微信登录、学生建档、今日任务概览、目标指数、AI 剩余额度和 Tutor 对话；考试录入、目标编辑、记忆管理等完整页面仍在 Expo App 中。
+- 未实现流式输出、离线发送队列、手机号/Apple 登录。
 - 尚未接入生产监控、崩溃报告和 E2E 真机自动化。
 - 省份与选科暂用自由输入，后续应使用受控选项并考虑各省差异。
-- 尚未实现会员等级、每日回复额度和按用户 Token 成本台账；当前先通过上下文裁剪、批量摘要和输出上限控制成本。
+- 已实现会员等级、每日回复次数硬限制和字符量台账；真实模型返回的精确 Token 数与人民币成本核算仍需在 Provider 层接入。
 
 ## V0.4 建议（本阶段不实现）
 

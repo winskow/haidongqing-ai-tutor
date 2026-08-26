@@ -12,6 +12,7 @@ export default function RootLayout() {
         <Stack.Screen name="auth" options={{ title: '' }} />
         <Stack.Screen name="onboarding" options={{ title: '建立学生档案', headerBackVisible: false }} />
         <Stack.Screen name="home" options={{ headerShown: false }} />
+        <Stack.Screen name="account" options={{ title: '账号与双端同步', headerBackTitle: '首页' }} />
         <Stack.Screen name="tutor" options={{ title: 'AI Tutor', headerBackTitle: '首页' }} />
         <Stack.Screen name="memory" options={{ title: '学习记忆', headerBackTitle: 'Tutor' }} />
         <Stack.Screen name="exam" options={{ title: '记录一次考试', headerBackTitle: '返回' }} />

@@ -6,14 +6,16 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
 
 from .schemas import (
-    ConversationSummary, ExamInput, ExamRecord, GoalInput, LearningDashboard,
-    LearningGoal, MemoryCandidate, Message, Profile, ProfileInput, StudentMemory,
-    StudyTask, SubjectScore, SubjectTarget, TaskUpdate, WeeklyReview,
+    AccountIdentity, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
+    Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
+    SubjectTarget, TaskUpdate, WeeklyReview,
 )
 
 
@@ -31,6 +33,18 @@ def memory_fingerprint(data: MemoryCandidate) -> str:
 
 
 class Repository(ABC):
+    @abstractmethod
+    async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str: ...
+    @abstractmethod
+    async def list_identities(self, user_id: str) -> list[AccountIdentity]: ...
+    @abstractmethod
+    async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement: ...
+    @abstractmethod
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement: ...
+    @abstractmethod
+    async def create_account_link_code(self, target_user_id: str, code_hash: str, expires_at: datetime) -> None: ...
+    @abstractmethod
+    async def claim_account_link_code(self, source_user_id: str, code_hash: str) -> str: ...
     @abstractmethod
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile: ...
     @abstractmethod
@@ -116,12 +130,231 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS memory_settings (user_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS student_memories (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, memory_type TEXT NOT NULL, subject TEXT, content TEXT NOT NULL, importance INTEGER NOT NULL, confidence REAL NOT NULL, source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, source_message_id TEXT REFERENCES messages(id) ON DELETE SET NULL, fingerprint TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, expires_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(user_id, fingerprint));
                 CREATE TABLE IF NOT EXISTS conversation_summaries (conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE, user_id TEXT NOT NULL, summary TEXT NOT NULL, processed_message_count INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS account_identities (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, provider TEXT NOT NULL, provider_subject TEXT NOT NULL, email TEXT, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, UNIQUE(provider, provider_subject));
+                CREATE TABLE IF NOT EXISTS entitlements (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, tier TEXT NOT NULL DEFAULT 'free', status TEXT NOT NULL DEFAULT 'active', ai_daily_message_limit INTEGER NOT NULL, updated_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
+                CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
                 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, exam_date DESC);
                 CREATE INDEX IF NOT EXISTS idx_tasks_user_date ON study_tasks(user_id, scheduled_date);
                 CREATE INDEX IF NOT EXISTS idx_memories_user_active ON student_memories(user_id, is_active, importance DESC, updated_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_account_identities_user ON account_identities(user_id);
+                CREATE INDEX IF NOT EXISTS idx_account_link_codes_expiry ON account_link_codes(expires_at, used_at);
             """)
+
+    async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
+        timestamp = now().isoformat()
+        with self._session() as db:
+            row = db.execute(
+                "SELECT user_id FROM account_identities WHERE provider=? AND provider_subject=?",
+                (provider, provider_subject),
+            ).fetchone()
+            if row:
+                user_id = row["user_id"]
+                db.execute(
+                    "UPDATE account_identities SET email=COALESCE(NULLIF(?,''),email),last_seen_at=? WHERE provider=? AND provider_subject=?",
+                    (email, timestamp, provider, provider_subject),
+                )
+            else:
+                user_id = provider_subject if provider in {"demo", "supabase"} else str(uuid4())
+                db.execute(
+                    "INSERT OR IGNORE INTO app_users(id,created_at,updated_at) VALUES(?,?,?)",
+                    (user_id, timestamp, timestamp),
+                )
+                db.execute(
+                    "INSERT INTO account_identities(id,user_id,provider,provider_subject,email,created_at,last_seen_at) VALUES(?,?,?,?,?,?,?)",
+                    (str(uuid4()), user_id, provider, provider_subject, email or None, timestamp, timestamp),
+                )
+            db.execute(
+                "INSERT OR IGNORE INTO entitlements(user_id,tier,status,ai_daily_message_limit,updated_at) VALUES(?,?,?,?,?)",
+                (user_id, "free", "active", free_daily_limit, timestamp),
+            )
+        return user_id
+
+    async def list_identities(self, user_id: str) -> list[AccountIdentity]:
+        with self._session() as db:
+            rows = db.execute(
+                "SELECT provider,email FROM account_identities WHERE user_id=? ORDER BY created_at",
+                (user_id,),
+            ).fetchall()
+        return [AccountIdentity(**dict(row)) for row in rows]
+
+    async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement:
+        timestamp = now().isoformat()
+        today = now().date().isoformat()
+        with self._session() as db:
+            db.execute(
+                "INSERT OR IGNORE INTO app_users(id,created_at,updated_at) VALUES(?,?,?)",
+                (user_id, timestamp, timestamp),
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO entitlements(user_id,tier,status,ai_daily_message_limit,updated_at) VALUES(?,?,?,?,?)",
+                (user_id, "free", "active", free_daily_limit, timestamp),
+            )
+            entitlement = db.execute("SELECT * FROM entitlements WHERE user_id=?", (user_id,)).fetchone()
+            usage = db.execute(
+                "SELECT message_count FROM ai_usage_daily WHERE user_id=? AND usage_date=?",
+                (user_id, today),
+            ).fetchone()
+        used = int(usage["message_count"]) if usage else 0
+        limit = int(entitlement["ai_daily_message_limit"])
+        return MembershipEntitlement(
+            tier=entitlement["tier"], status=entitlement["status"],
+            ai_daily_message_limit=limit, ai_messages_used_today=used,
+            ai_messages_remaining_today=max(limit - used, 0),
+        )
+
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
+        timestamp = now().isoformat()
+        today = now().date().isoformat()
+        with self._session() as db:
+            db.execute(
+                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,updated_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+1,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,updated_at=excluded.updated_at",
+                (user_id, today, 1, max(input_chars, 0), max(output_chars, 0), timestamp),
+            )
+        return await self.get_entitlement(user_id)
+
+    async def create_account_link_code(self, target_user_id: str, code_hash: str, expires_at: datetime) -> None:
+        timestamp = now().isoformat()
+        with self._session() as db:
+            if not db.execute("SELECT 1 FROM app_users WHERE id=?", (target_user_id,)).fetchone():
+                raise LookupError("账号不存在")
+            db.execute("DELETE FROM account_link_codes WHERE expires_at<=? OR used_at IS NOT NULL", (timestamp,))
+            db.execute(
+                "INSERT INTO account_link_codes(id,target_user_id,code_hash,expires_at,created_at) VALUES(?,?,?,?,?)",
+                (str(uuid4()), target_user_id, code_hash, expires_at.isoformat(), timestamp),
+            )
+
+    def _merge_accounts(self, db, target_user_id: str, source_user_id: str, timestamp: str) -> None:
+        if not db.execute("SELECT 1 FROM app_users WHERE id=?", (target_user_id,)).fetchone():
+            raise LookupError("目标账号不存在")
+        if not db.execute("SELECT 1 FROM app_users WHERE id=?", (source_user_id,)).fetchone():
+            raise LookupError("待合并账号不存在")
+
+        target_profile = db.execute("SELECT * FROM profiles WHERE user_id=?", (target_user_id,)).fetchone()
+        source_profile = db.execute("SELECT * FROM profiles WHERE user_id=?", (source_user_id,)).fetchone()
+        if source_profile and target_profile:
+            target_data = json.loads(target_profile["data"])
+            source_data = json.loads(source_profile["data"])
+            merged = dict(source_data)
+            merged.update({key: value for key, value in target_data.items() if value not in (None, "", [])})
+            db.execute(
+                "UPDATE profiles SET data=?,updated_at=? WHERE user_id=?",
+                (json.dumps(merged, ensure_ascii=False), timestamp, target_user_id),
+            )
+            db.execute("DELETE FROM profiles WHERE user_id=?", (source_user_id,))
+        elif source_profile:
+            db.execute("UPDATE profiles SET user_id=?,updated_at=? WHERE user_id=?", (target_user_id, timestamp, source_user_id))
+
+        target_goal = db.execute("SELECT id FROM goals WHERE user_id=?", (target_user_id,)).fetchone()
+        source_goal = db.execute("SELECT id FROM goals WHERE user_id=?", (source_user_id,)).fetchone()
+        if source_goal and target_goal:
+            db.execute("DELETE FROM goals WHERE id=?", (source_goal["id"],))
+        elif source_goal:
+            db.execute("UPDATE goals SET user_id=?,updated_at=? WHERE id=?", (target_user_id, timestamp, source_goal["id"]))
+
+        for review in db.execute("SELECT * FROM weekly_reviews WHERE user_id=?", (source_user_id,)).fetchall():
+            target_review = db.execute(
+                "SELECT * FROM weekly_reviews WHERE user_id=? AND week_start=?",
+                (target_user_id, review["week_start"]),
+            ).fetchone()
+            if target_review:
+                db.execute(
+                    "UPDATE weekly_reviews SET task_completion_rate=?,study_minutes=?,score_closeness=?,continuity=?,goal_achievement_index=? WHERE id=?",
+                    (
+                        max(target_review["task_completion_rate"], review["task_completion_rate"]),
+                        max(target_review["study_minutes"], review["study_minutes"]),
+                        max(target_review["score_closeness"], review["score_closeness"]),
+                        max(target_review["continuity"], review["continuity"]),
+                        max(target_review["goal_achievement_index"], review["goal_achievement_index"]),
+                        target_review["id"],
+                    ),
+                )
+                db.execute("DELETE FROM weekly_reviews WHERE id=?", (review["id"],))
+            else:
+                db.execute("UPDATE weekly_reviews SET user_id=? WHERE id=?", (target_user_id, review["id"]))
+
+        target_setting = db.execute("SELECT enabled FROM memory_settings WHERE user_id=?", (target_user_id,)).fetchone()
+        source_setting = db.execute("SELECT enabled FROM memory_settings WHERE user_id=?", (source_user_id,)).fetchone()
+        if source_setting and target_setting:
+            db.execute(
+                "UPDATE memory_settings SET enabled=?,updated_at=? WHERE user_id=?",
+                (int(bool(target_setting["enabled"]) and bool(source_setting["enabled"])), timestamp, target_user_id),
+            )
+            db.execute("DELETE FROM memory_settings WHERE user_id=?", (source_user_id,))
+        elif source_setting:
+            db.execute("UPDATE memory_settings SET user_id=?,updated_at=? WHERE user_id=?", (target_user_id, timestamp, source_user_id))
+
+        for memory in db.execute("SELECT * FROM student_memories WHERE user_id=?", (source_user_id,)).fetchall():
+            duplicate = db.execute(
+                "SELECT * FROM student_memories WHERE user_id=? AND fingerprint=?",
+                (target_user_id, memory["fingerprint"]),
+            ).fetchone()
+            if duplicate:
+                db.execute(
+                    "UPDATE student_memories SET importance=?,confidence=?,is_active=?,updated_at=? WHERE id=?",
+                    (
+                        max(duplicate["importance"], memory["importance"]),
+                        max(duplicate["confidence"], memory["confidence"]),
+                        max(duplicate["is_active"], memory["is_active"]),
+                        timestamp, duplicate["id"],
+                    ),
+                )
+                db.execute("DELETE FROM student_memories WHERE id=?", (memory["id"],))
+            else:
+                db.execute("UPDATE student_memories SET user_id=?,updated_at=? WHERE id=?", (target_user_id, timestamp, memory["id"]))
+
+        target_entitlement = db.execute("SELECT * FROM entitlements WHERE user_id=?", (target_user_id,)).fetchone()
+        source_entitlement = db.execute("SELECT * FROM entitlements WHERE user_id=?", (source_user_id,)).fetchone()
+        if source_entitlement and target_entitlement:
+            tier_rank = {"free": 0, "plus": 1, "pro": 2}
+            tier = max((target_entitlement["tier"], source_entitlement["tier"]), key=lambda item: tier_rank.get(item, 0))
+            status = "active" if "active" in {target_entitlement["status"], source_entitlement["status"]} else target_entitlement["status"]
+            db.execute(
+                "UPDATE entitlements SET tier=?,status=?,ai_daily_message_limit=?,updated_at=? WHERE user_id=?",
+                (tier, status, max(target_entitlement["ai_daily_message_limit"], source_entitlement["ai_daily_message_limit"]), timestamp, target_user_id),
+            )
+            db.execute("DELETE FROM entitlements WHERE user_id=?", (source_user_id,))
+        elif source_entitlement:
+            db.execute("UPDATE entitlements SET user_id=?,updated_at=? WHERE user_id=?", (target_user_id, timestamp, source_user_id))
+
+        for usage in db.execute("SELECT * FROM ai_usage_daily WHERE user_id=?", (source_user_id,)).fetchall():
+            db.execute(
+                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,updated_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+excluded.message_count,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,updated_at=excluded.updated_at",
+                (target_user_id, usage["usage_date"], usage["message_count"], usage["input_chars"], usage["output_chars"], timestamp),
+            )
+        db.execute("DELETE FROM ai_usage_daily WHERE user_id=?", (source_user_id,))
+
+        for table in ("conversations", "exams", "study_tasks", "conversation_summaries"):
+            db.execute(f"UPDATE {table} SET user_id=? WHERE user_id=?", (target_user_id, source_user_id))
+        db.execute("UPDATE account_identities SET user_id=?,last_seen_at=? WHERE user_id=?", (target_user_id, timestamp, source_user_id))
+        db.execute("UPDATE account_link_codes SET target_user_id=? WHERE target_user_id=?", (target_user_id, source_user_id))
+        db.execute("DELETE FROM app_users WHERE id=?", (source_user_id,))
+
+    async def claim_account_link_code(self, source_user_id: str, code_hash: str) -> str:
+        timestamp = now().isoformat()
+        with self._session() as db:
+            row = db.execute(
+                "SELECT id,target_user_id FROM account_link_codes WHERE code_hash=? AND used_at IS NULL AND expires_at>?",
+                (code_hash, timestamp),
+            ).fetchone()
+            if not row:
+                raise LookupError("绑定码无效或已过期")
+            target_user_id = row["target_user_id"]
+            if target_user_id == source_user_id:
+                raise ValueError("不能绑定同一个账号")
+            updated = db.execute(
+                "UPDATE account_link_codes SET used_at=? WHERE id=? AND used_at IS NULL",
+                (timestamp, row["id"]),
+            )
+            if updated.rowcount != 1:
+                raise LookupError("绑定码已被使用")
+            self._merge_accounts(db, target_user_id, source_user_id, timestamp)
+        return target_user_id
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:
         timestamp = now(); payload = data.model_dump_json(exclude_none=True)
@@ -356,6 +589,94 @@ class SupabaseRepository(Repository):
             response = await client.request(method, f"{self.base}{path}", headers={**self.headers, **kwargs.pop("headers", {})}, **kwargs)
         response.raise_for_status()
         return response.json() if response.content else None
+
+    async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
+        encoded_subject = quote(provider_subject, safe="")
+        rows = await self._request(
+            "GET", f"/account_identities?provider=eq.{provider}&provider_subject=eq.{encoded_subject}&select=user_id&limit=1",
+        )
+        if rows:
+            user_id = rows[0]["user_id"]
+            await self._request(
+                "PATCH", f"/account_identities?provider=eq.{provider}&provider_subject=eq.{encoded_subject}",
+                json={"last_seen_at": now().isoformat(), **({"email": email} if email else {})},
+            )
+        else:
+            user_id = provider_subject if provider == "supabase" else str(uuid4())
+            await self._request(
+                "POST", "/app_users?on_conflict=id", json={"id": user_id},
+                headers={"Prefer": "resolution=ignore-duplicates,return=minimal"},
+            )
+            await self._request(
+                "POST", "/account_identities", json={
+                    "user_id": user_id, "provider": provider,
+                    "provider_subject": provider_subject, "email": email or None,
+                }, headers={"Prefer": "return=minimal"},
+            )
+        await self._request(
+            "POST", "/entitlements?on_conflict=user_id", json={
+                "user_id": user_id, "tier": "free", "status": "active",
+                "ai_daily_message_limit": free_daily_limit,
+            }, headers={"Prefer": "resolution=ignore-duplicates,return=minimal"},
+        )
+        return user_id
+
+    async def list_identities(self, user_id: str) -> list[AccountIdentity]:
+        rows = await self._request(
+            "GET", f"/account_identities?user_id=eq.{user_id}&select=provider,email&order=created_at.asc",
+        )
+        return [AccountIdentity(**row) for row in rows]
+
+    async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement:
+        rows = await self._request(
+            "GET", f"/entitlements?user_id=eq.{user_id}&select=tier,status,ai_daily_message_limit&limit=1",
+        )
+        if not rows:
+            await self._request(
+                "POST", "/entitlements", json={
+                    "user_id": user_id, "tier": "free", "status": "active",
+                    "ai_daily_message_limit": free_daily_limit,
+                }, headers={"Prefer": "return=minimal"},
+            )
+            rows = [{"tier": "free", "status": "active", "ai_daily_message_limit": free_daily_limit}]
+        usage = await self._request(
+            "GET", f"/ai_usage_daily?user_id=eq.{user_id}&usage_date=eq.{now().date().isoformat()}&select=message_count&limit=1",
+        )
+        used = int(usage[0]["message_count"]) if usage else 0
+        limit = int(rows[0]["ai_daily_message_limit"])
+        return MembershipEntitlement(
+            tier=rows[0]["tier"], status=rows[0]["status"],
+            ai_daily_message_limit=limit, ai_messages_used_today=used,
+            ai_messages_remaining_today=max(limit - used, 0),
+        )
+
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
+        await self._request(
+            "POST", "/rpc/record_ai_usage", json={
+                "p_user_id": user_id, "p_input_chars": max(input_chars, 0),
+                "p_output_chars": max(output_chars, 0),
+            }, headers={"Prefer": "return=minimal"},
+        )
+        return await self.get_entitlement(user_id)
+
+    async def create_account_link_code(self, target_user_id: str, code_hash: str, expires_at: datetime) -> None:
+        await self._request(
+            "POST", "/account_link_codes", json={
+                "target_user_id": target_user_id, "code_hash": code_hash,
+                "expires_at": expires_at.isoformat(),
+            }, headers={"Prefer": "return=minimal"},
+        )
+
+    async def claim_account_link_code(self, source_user_id: str, code_hash: str) -> str:
+        try:
+            target_user_id = await self._request(
+                "POST", "/rpc/claim_account_link_code", json={
+                    "p_source_user_id": source_user_id, "p_code_hash": code_hash,
+                },
+            )
+        except httpx.HTTPStatusError as exc:
+            raise LookupError("绑定码无效、已过期或已被使用") from exc
+        return str(target_user_id)
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:
         rows = await self._request("POST", "/profiles?on_conflict=user_id", json={"user_id": user_id, **data.model_dump(exclude_none=True)}, headers={"Prefer": "resolution=merge-duplicates,return=representation"})

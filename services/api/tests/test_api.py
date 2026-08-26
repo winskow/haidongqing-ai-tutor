@@ -1,4 +1,6 @@
+import asyncio
 import os
+import sqlite3
 import tempfile
 from pathlib import Path
 
@@ -10,6 +12,7 @@ os.environ["DATABASE_PATH"] = str(Path(tempfile.gettempdir()) / "haidongqing-api
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+from app.auth import issue_session_token
 from app.main import app, get_learning_service, get_repository, get_tutor_service
 
 
@@ -120,3 +123,101 @@ def test_v03_rolling_summary_batches_messages():
         assert client.delete("/api/v1/tutor/memory", headers=headers).status_code == 204
         cleared = client.get("/api/v1/tutor/memory", headers=headers).json()
         assert cleared["conversation_summary"] is None
+
+
+def test_v04_account_identity_and_server_side_ai_quota():
+    headers = {"Authorization": "Bearer demo:demo-multiplatform"}
+    with TestClient(app) as client:
+        account = client.get("/api/v1/account", headers=headers)
+        assert account.status_code == 200
+        assert account.json()["user_id"] == "demo-multiplatform"
+        assert account.json()["identities"][0]["provider"] == "demo"
+        assert account.json()["entitlement"]["ai_messages_used_today"] == 0
+
+        assert client.put("/api/v1/profile", headers=headers, json={"nickname": "双端学生", "grade": "高二"}).status_code == 200
+        assert client.post("/api/v1/tutor/chat", headers=headers, json={"message": "今天先学什么？"}).status_code == 200
+        assert client.get("/api/v1/account", headers=headers).json()["entitlement"]["ai_messages_used_today"] == 1
+
+        db = sqlite3.connect(os.environ["DATABASE_PATH"])
+        try:
+            db.execute("UPDATE entitlements SET ai_daily_message_limit=1 WHERE user_id=?", ("demo-multiplatform",))
+            db.commit()
+        finally:
+            db.close()
+        limited = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "再给我一个建议。"})
+        assert limited.status_code == 403
+        assert "次数已用完" in limited.json()["detail"]
+
+
+def test_v04_wechat_login_requires_server_credentials():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/auth/wechat", json={"code": "temporary-code"})
+        assert response.status_code == 503
+
+
+def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
+    app_headers = {"Authorization": "Bearer demo:demo-link-target"}
+    repository = get_repository()
+    source_user_id = asyncio.run(repository.resolve_identity("wechat_miniprogram", "openid-link-source"))
+    old_mini_token = issue_session_token("openid-link-source", "wechat_miniprogram", get_settings())
+    mini_headers = {"Authorization": f"Bearer {old_mini_token}"}
+
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=app_headers, json={
+            "nickname": "APP学生", "target_university": "浙江大学",
+        }).status_code == 200
+        assert client.put("/api/v1/profile", headers=mini_headers, json={
+            "nickname": "小程序学生", "grade": "高一", "weakest_subject": "英语",
+        }).status_code == 200
+        assert client.post("/api/v1/exams", headers=mini_headers, json={
+            "exam_name": "小程序月考", "exam_date": "2026-08-01", "total_score": 110,
+            "subjects": [{"subject": "英语", "score": 110, "full_score": 150}],
+        }).status_code == 201
+        assert client.post("/api/v1/tutor/chat", headers=mini_headers, json={
+            "message": "请记住，我背英语时更喜欢先听后读。",
+        }).status_code == 200
+
+        link = client.post("/api/v1/account/link-code", headers=app_headers)
+        assert link.status_code == 201
+        code = link.json()["code"]
+        claimed = client.post("/api/v1/account/link-code/claim", headers=mini_headers, json={"code": code})
+        assert claimed.status_code == 200
+        assert claimed.json()["user"]["id"] == "demo-link-target"
+        new_headers = {"Authorization": f"Bearer {claimed.json()['access_token']}"}
+
+        merged_profile = client.get("/api/v1/profile", headers=new_headers).json()
+        assert merged_profile["nickname"] == "APP学生"
+        assert merged_profile["grade"] == "高一"
+        assert merged_profile["weakest_subject"] == "英语"
+        assert client.get("/api/v1/exams", headers=app_headers).json()[0]["exam_name"] == "小程序月考"
+        assert len(client.get("/api/v1/tutor/conversation", headers=app_headers).json()["messages"]) == 2
+        providers = {item["provider"] for item in client.get("/api/v1/account", headers=new_headers).json()["identities"]}
+        assert providers == {"demo", "wechat_miniprogram"}
+
+        # 旧小程序 Token 仍按 openid 解析，因此会自动落到合并后的统一账号，不会复活来源账号。
+        assert client.get("/api/v1/account", headers=mini_headers).json()["user_id"] == "demo-link-target"
+        assert client.post("/api/v1/account/link-code/claim", headers=mini_headers, json={"code": code}).status_code == 404
+        db = sqlite3.connect(os.environ["DATABASE_PATH"])
+        try:
+            assert db.execute("SELECT 1 FROM app_users WHERE id=?", (source_user_id,)).fetchone() is None
+        finally:
+            db.close()
+
+
+def test_v04_account_link_rejects_expired_code():
+    app_headers = {"Authorization": "Bearer demo:demo-expired-target"}
+    repository = get_repository()
+    asyncio.run(repository.resolve_identity("wechat_miniprogram", "openid-expired-source"))
+    mini_token = issue_session_token("openid-expired-source", "wechat_miniprogram", get_settings())
+    mini_headers = {"Authorization": f"Bearer {mini_token}"}
+    with TestClient(app) as client:
+        link = client.post("/api/v1/account/link-code", headers=app_headers)
+        assert link.status_code == 201
+        db = sqlite3.connect(os.environ["DATABASE_PATH"])
+        try:
+            db.execute("UPDATE account_link_codes SET expires_at='2000-01-01T00:00:00+00:00' WHERE target_user_id=?", ("demo-expired-target",))
+            db.commit()
+        finally:
+            db.close()
+        response = client.post("/api/v1/account/link-code/claim", headers=mini_headers, json={"code": link.json()["code"]})
+        assert response.status_code == 404
