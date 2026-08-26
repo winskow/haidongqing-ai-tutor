@@ -1,0 +1,23 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from '@/context/AuthContext';
+import { colors } from '@/theme';
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="auth" options={{ title: '' }} />
+        <Stack.Screen name="onboarding" options={{ title: '建立学生档案', headerBackVisible: false }} />
+        <Stack.Screen name="home" options={{ headerShown: false }} />
+        <Stack.Screen name="tutor" options={{ title: 'AI Tutor', headerBackTitle: '首页' }} />
+        <Stack.Screen name="memory" options={{ title: '学习记忆', headerBackTitle: 'Tutor' }} />
+        <Stack.Screen name="exam" options={{ title: '记录一次考试', headerBackTitle: '返回' }} />
+        <Stack.Screen name="goal" options={{ title: '设置目标', headerBackTitle: '返回' }} />
+        <Stack.Screen name="learning" options={{ title: '目标进度', headerBackTitle: '首页' }} />
+      </Stack>
+    </AuthProvider>
+  );
+}

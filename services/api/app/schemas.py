@@ -1,0 +1,256 @@
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+class ProfileInput(BaseModel):
+    nickname: str = Field(min_length=1, max_length=50)
+    grade: Literal["高一", "高二", "高三"] | None = None
+    province: str | None = Field(default=None, max_length=50)
+    subject_combination: str | None = Field(default=None, max_length=100)
+    current_total_score: float | None = Field(default=None, ge=0, le=1000)
+    rank: int | None = Field(default=None, ge=1)
+    total_students: int | None = Field(default=None, ge=1)
+    target_university: str | None = Field(default=None, max_length=100)
+    target_major: str | None = Field(default=None, max_length=100)
+    daily_study_minutes: int | None = Field(default=None, ge=0, le=1440)
+    weakest_subject: str | None = Field(default=None, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_rank(self):
+        if self.rank and self.total_students and self.rank > self.total_students:
+            raise ValueError("rank cannot exceed total_students")
+        return self
+
+
+class Profile(ProfileInput):
+    id: str
+    user_id: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    conversation_id: str | None = None
+
+    @field_validator("message")
+    @classmethod
+    def strip_message(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("message cannot be empty")
+        return value
+
+
+class Message(BaseModel):
+    id: str
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: datetime
+
+
+class ChatResponse(BaseModel):
+    conversation_id: str
+    message: Message
+
+
+class Conversation(BaseModel):
+    id: str
+    title: str
+    messages: list[Message]
+
+
+MemoryType = Literal[
+    "learning_preference",
+    "learning_difficulty",
+    "study_habit",
+    "motivation",
+    "commitment",
+    "other",
+]
+
+
+class MemoryCandidate(BaseModel):
+    memory_type: MemoryType
+    subject: str | None = Field(default=None, max_length=30)
+    content: str = Field(min_length=2, max_length=300)
+    importance: int = Field(default=3, ge=1, le=5)
+    confidence: float = Field(default=0.8, ge=0, le=1)
+
+
+class StudentMemory(MemoryCandidate):
+    id: str
+    user_id: str
+    source_conversation_id: str | None = None
+    source_message_id: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime | None = None
+
+
+class ConversationSummary(BaseModel):
+    conversation_id: str
+    summary: str
+    processed_message_count: int = Field(ge=0)
+    updated_at: datetime
+
+
+class MemorySettingsUpdate(BaseModel):
+    enabled: bool
+
+
+class MemoryOverview(BaseModel):
+    enabled: bool
+    conversation_summary: str | None = None
+    memories: list[StudentMemory]
+
+
+class SubjectScoreInput(BaseModel):
+    subject: str = Field(min_length=1, max_length=30)
+    score: float = Field(ge=0, le=300)
+    full_score: float = Field(gt=0, le=300)
+
+    @model_validator(mode="after")
+    def score_within_full_score(self):
+        if self.score > self.full_score:
+            raise ValueError("score cannot exceed full_score")
+        return self
+
+
+class ExamInput(BaseModel):
+    exam_name: str = Field(min_length=1, max_length=100)
+    exam_date: date
+    total_score: float = Field(ge=0, le=1500)
+    rank: int | None = Field(default=None, ge=1)
+    total_students: int | None = Field(default=None, ge=1)
+    subjects: list[SubjectScoreInput] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def validate_exam(self):
+        if self.rank and self.total_students and self.rank > self.total_students:
+            raise ValueError("rank cannot exceed total_students")
+        names = [item.subject for item in self.subjects]
+        if len(names) != len(set(names)):
+            raise ValueError("subjects must be unique")
+        return self
+
+
+class SubjectScore(SubjectScoreInput):
+    id: str
+
+
+class ExamRecord(BaseModel):
+    id: str
+    user_id: str
+    exam_name: str
+    exam_date: date
+    total_score: float
+    rank: int | None = None
+    total_students: int | None = None
+    subjects: list[SubjectScore]
+    created_at: datetime
+
+
+class SubjectTargetInput(BaseModel):
+    subject: str = Field(min_length=1, max_length=30)
+    target_score: float = Field(gt=0, le=300)
+    full_score: float = Field(gt=0, le=300)
+
+    @model_validator(mode="after")
+    def target_within_full_score(self):
+        if self.target_score > self.full_score:
+            raise ValueError("target_score cannot exceed full_score")
+        return self
+
+
+class GoalInput(BaseModel):
+    title: str = Field(default="我的升学目标", min_length=1, max_length=100)
+    target_university: str | None = Field(default=None, max_length=100)
+    target_major: str | None = Field(default=None, max_length=100)
+    target_total_score: float | None = Field(default=None, ge=0, le=1500)
+    target_rank: int | None = Field(default=None, ge=1)
+    target_date: date | None = None
+    subject_targets: list[SubjectTargetInput] = Field(min_length=1, max_length=12)
+
+
+class SubjectTarget(SubjectTargetInput):
+    id: str
+
+
+class LearningGoal(BaseModel):
+    id: str
+    user_id: str
+    title: str
+    target_university: str | None = None
+    target_major: str | None = None
+    target_total_score: float | None = None
+    target_rank: int | None = None
+    target_date: date | None = None
+    status: str
+    subject_targets: list[SubjectTarget]
+    created_at: datetime
+    updated_at: datetime
+
+
+class SubjectGap(BaseModel):
+    subject: str
+    current_rate: float | None = None
+    target_rate: float
+    gap: float | None = None
+    priority: Literal["高", "中", "低", "待录入"]
+    recent_rates: list[float]
+
+
+class StudyTask(BaseModel):
+    id: str
+    user_id: str
+    title: str
+    subject: str | None = None
+    content: str | None = None
+    scheduled_date: date
+    estimated_minutes: int
+    actual_minutes: int | None = None
+    status: Literal["pending", "in_progress", "completed", "cancelled"]
+    result_note: str | None = None
+    source_reason: str | None = None
+    completed_at: datetime | None = None
+    created_at: datetime
+
+
+class TaskUpdate(BaseModel):
+    status: Literal["pending", "in_progress", "completed", "cancelled"]
+    actual_minutes: int | None = Field(default=None, ge=0, le=1440)
+    result_note: str | None = Field(default=None, max_length=1000)
+
+
+class PlanRequest(BaseModel):
+    start_date: date | None = None
+
+
+class WeeklyReview(BaseModel):
+    id: str
+    user_id: str
+    week_start: date
+    task_completion_rate: float
+    study_minutes: int
+    score_closeness: float
+    continuity: float
+    goal_achievement_index: float
+    summary: str
+    created_at: datetime
+
+
+class LearningDashboard(BaseModel):
+    goal: LearningGoal | None
+    recent_exams: list[ExamRecord]
+    gaps: list[SubjectGap]
+    today_tasks: list[StudyTask]
+    weekly_tasks: list[StudyTask]
+    task_completion_rate: float
+    score_closeness: float
+    continuity: float
+    goal_achievement_index: float
+    total_study_minutes: int

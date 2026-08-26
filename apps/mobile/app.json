@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "海冬青 AI Tutor",
+    "slug": "haidongqing-ai-tutor",
+    "version": "0.3.0",
+    "orientation": "portrait",
+    "scheme": "haidongqing",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true },
+    "android": {
+      "adaptiveIcon": { "backgroundColor": "#F4F7F2" },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "bundler": "metro", "output": "static" },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}

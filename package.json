@@ -1,0 +1,12 @@
+{
+  "name": "haidongqing-ai-tutor",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "mobile": "pnpm --dir apps/mobile start",
+    "mobile:web": "pnpm --dir apps/mobile web",
+    "typecheck": "pnpm --dir apps/mobile typecheck",
+    "lint": "pnpm --dir apps/mobile lint"
+  },
+  "packageManager": "pnpm@10.15.1"
+}
