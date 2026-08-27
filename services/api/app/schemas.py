@@ -302,3 +302,104 @@ class LearningDashboard(BaseModel):
     continuity: float
     goal_achievement_index: float
     total_study_minutes: int
+
+
+class ProvincePolicy(BaseModel):
+    code: str = Field(min_length=2, max_length=10)
+    name: str
+    admission_year: int = Field(ge=2020, le=2100)
+    choice_unit: str
+    max_choices: int = Field(gt=0, le=200)
+    ranking_basis: str
+    selectable_subjects: list[str]
+    official_source_url: str
+    status: Literal["pilot", "active", "archived"] = "pilot"
+
+
+class AdmissionProgram(BaseModel):
+    id: str
+    province_code: str
+    admission_year: int
+    batch: str
+    university_code: str
+    university_name: str
+    major_code: str
+    major_name: str
+    city: str | None = None
+    university_type: str | None = None
+    education_level: str
+    required_subjects: list[str]
+    requirement_mode: Literal["all", "any", "none"]
+    plan_count: int | None = None
+    tuition: int | None = None
+    min_score: float | None = None
+    min_rank: int | None = None
+    source_label: str
+    source_url: str | None = None
+    data_status: Literal["demo", "official", "expired"]
+
+
+class AdmissionRecommendationInput(BaseModel):
+    province_code: str = Field(default="ZJ", min_length=2, max_length=10)
+    admission_year: int | None = Field(default=None, ge=2020, le=2100)
+    rank: int = Field(ge=1, le=10_000_000)
+    score: float | None = Field(default=None, ge=0, le=1500)
+    selected_subjects: list[str] = Field(min_length=1, max_length=7)
+    keyword: str | None = Field(default=None, max_length=100)
+    limit: int = Field(default=30, ge=1, le=100)
+
+    @field_validator("selected_subjects")
+    @classmethod
+    def normalize_subjects(cls, value: list[str]) -> list[str]:
+        normalized = [item.strip() for item in value if item.strip()]
+        if len(normalized) != len(set(normalized)):
+            raise ValueError("selected_subjects must be unique")
+        return normalized
+
+
+class AdmissionRecommendation(BaseModel):
+    category: Literal["冲", "稳", "保"]
+    rank_gap: int
+    rationale: str
+    program: AdmissionProgram
+
+
+class AdmissionRecommendationResponse(BaseModel):
+    policy: ProvincePolicy
+    student_rank: int
+    score: float | None = None
+    selected_subjects: list[str]
+    data_notice: str
+    generated_at: datetime
+    recommendations: list[AdmissionRecommendation]
+
+
+class AdmissionFeature(BaseModel):
+    key: str
+    title: str
+    description: str
+    icon: str
+    group: Literal["catalog", "planning", "special"]
+    status: Literal["active", "official_reference", "planned"]
+    category_filter: str | None = None
+
+
+class AdmissionArticle(BaseModel):
+    id: str
+    province_code: str | None = None
+    category: str
+    title: str
+    summary: str
+    published_at: date | None = None
+    source_name: str
+    source_url: str
+    is_official: bool
+    is_pinned: bool
+    data_status: Literal["official", "editorial", "expired"]
+
+
+class AdmissionsHubResponse(BaseModel):
+    policy: ProvincePolicy
+    features: list[AdmissionFeature]
+    categories: list[str]
+    articles: list[AdmissionArticle]

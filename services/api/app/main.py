@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from .auth import AuthenticatedIdentity, CurrentUser, get_authenticated_identity, issue_session_token
@@ -13,19 +13,21 @@ from .config import Settings, get_settings
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AuthSession,
+    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionProgram, AdmissionsHubResponse,
+    AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
-    MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, StudyTask,
+    MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
     TaskUpdate, WechatLoginInput, WeeklyReview,
 )
 from .learning import LearningService
+from .admissions import AdmissionsService
 from .tutor import TutorService
 
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.4.0", docs_url="/docs" if settings.app_env == "development" else None)
+app = FastAPI(title="海冬青升学 AI API", version="0.6.0", docs_url="/docs" if settings.app_env == "development" else None)
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
@@ -53,6 +55,11 @@ def get_learning_service() -> LearningService:
     return LearningService(get_repository())
 
 
+@lru_cache
+def get_admissions_service() -> AdmissionsService:
+    return AdmissionsService(get_repository())
+
+
 async def get_current_user(
     identity: AuthenticatedIdentity = Depends(get_authenticated_identity),
     repository: Repository = Depends(get_repository),
@@ -75,7 +82,7 @@ async def build_account_overview(user_id: str, repository: Repository) -> Accoun
 @app.get("/health")
 async def health():
     return {
-        "status": "ok", "version": "0.4.0",
+        "status": "ok", "version": "0.6.0",
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
@@ -122,6 +129,55 @@ async def wechat_login(payload: WechatLoginInput, repository: Repository = Depen
 @app.get("/api/v1/account", response_model=AccountOverview)
 async def read_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     return await build_account_overview(user.id, repository)
+
+
+@app.get("/api/v1/admissions/provinces", response_model=list[ProvincePolicy])
+async def list_admission_provinces(
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    return service.list_policies()
+
+
+@app.get("/api/v1/admissions/hub", response_model=AdmissionsHubResponse)
+async def read_admissions_hub(
+    province_code: str = Query(default="ZJ", min_length=2, max_length=10),
+    category: str = Query(default="全部", max_length=20),
+    limit: int = Query(default=30, ge=1, le=100),
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    try:
+        return await service.hub(province_code, category, limit)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/admissions/programs", response_model=list[AdmissionProgram])
+async def list_admission_programs(
+    province_code: str = Query(default="ZJ", min_length=2, max_length=10),
+    admission_year: int | None = Query(default=None, ge=2020, le=2100),
+    keyword: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=100, ge=1, le=100),
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    try:
+        return await service.list_programs(province_code, admission_year, keyword, limit)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/admissions/recommendations", response_model=AdmissionRecommendationResponse)
+async def recommend_admission_programs(
+    payload: AdmissionRecommendationInput,
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    try:
+        return await service.recommend(payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/api/v1/account/link-code", response_model=AccountLinkCode, status_code=201)

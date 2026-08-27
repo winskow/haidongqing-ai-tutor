@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -93,6 +93,48 @@ const toAccount = (value: Json): AccountOverview => {
     },
   };
 };
+const toProvincePolicy = (value: Json): ProvincePolicy => ({
+  code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
+  choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices),
+  rankingBasis: String(value.ranking_basis), selectableSubjects: (value.selectable_subjects as string[]) || [],
+  officialSourceUrl: String(value.official_source_url), status: value.status as ProvincePolicy['status'],
+});
+const toAdmissionProgram = (value: Json): AdmissionProgram => ({
+  id: String(value.id), provinceCode: String(value.province_code), admissionYear: Number(value.admission_year),
+  batch: String(value.batch), universityCode: String(value.university_code), universityName: String(value.university_name),
+  majorCode: String(value.major_code), majorName: String(value.major_name), city: value.city as string | undefined,
+  universityType: value.university_type as string | undefined, educationLevel: String(value.education_level),
+  requiredSubjects: (value.required_subjects as string[]) || [], requirementMode: value.requirement_mode as AdmissionProgram['requirementMode'],
+  planCount: optionalNumber(value.plan_count), tuition: optionalNumber(value.tuition), minScore: optionalNumber(value.min_score),
+  minRank: optionalNumber(value.min_rank), sourceLabel: String(value.source_label), sourceUrl: value.source_url as string | undefined,
+  dataStatus: value.data_status as AdmissionProgram['dataStatus'],
+});
+const toAdmissionResponse = (value: Json): AdmissionRecommendationResponse => ({
+  policy: toProvincePolicy(value.policy as Json), studentRank: Number(value.student_rank),
+  score: optionalNumber(value.score), selectedSubjects: (value.selected_subjects as string[]) || [],
+  dataNotice: String(value.data_notice), generatedAt: String(value.generated_at),
+  recommendations: ((value.recommendations as Json[]) || []).map((item) => ({
+    category: item.category as '冲' | '稳' | '保', rankGap: Number(item.rank_gap),
+    rationale: String(item.rationale), program: toAdmissionProgram(item.program as Json),
+  })),
+});
+const toAdmissionFeature = (value: Json): AdmissionFeature => ({
+  key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
+  group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
+  categoryFilter: value.category_filter as string | undefined,
+});
+const toAdmissionArticle = (value: Json): AdmissionArticle => ({
+  id: String(value.id), provinceCode: value.province_code as string | undefined, category: String(value.category),
+  title: String(value.title), summary: String(value.summary), publishedAt: value.published_at as string | undefined,
+  sourceName: String(value.source_name), sourceUrl: String(value.source_url), isOfficial: Boolean(value.is_official),
+  isPinned: Boolean(value.is_pinned), dataStatus: value.data_status as AdmissionArticle['dataStatus'],
+});
+const toAdmissionsHub = (value: Json): AdmissionsHubResponse => ({
+  policy: toProvincePolicy(value.policy as Json),
+  features: ((value.features as Json[]) || []).map(toAdmissionFeature),
+  categories: (value.categories as string[]) || [],
+  articles: ((value.articles as Json[]) || []).map(toAdmissionArticle),
+});
 
 export const api = {
   health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
@@ -101,6 +143,18 @@ export const api = {
     const value = await request<Json>('/api/v1/account/link-code', token, { method: 'POST' });
     return { code: String(value.code), expiresAt: String(value.expires_at) };
   },
+  getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(toProvincePolicy),
+  getAdmissionsHub: async (token: string, category = '全部') => {
+    const query = new URLSearchParams({ province_code: 'ZJ', category });
+    return toAdmissionsHub(await request<Json>(`/api/v1/admissions/hub?${query}`, token));
+  },
+  listAdmissionPrograms: async (token: string, provinceCode = 'ZJ', keyword = '') => {
+    const query = new URLSearchParams({ province_code: provinceCode, ...(keyword ? { keyword } : {}) });
+    return (await request<Json[]>(`/api/v1/admissions/programs?${query}`, token)).map(toAdmissionProgram);
+  },
+  recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; score?: number; selectedSubjects: string[]; keyword?: string; limit?: number }) => toAdmissionResponse(await request<Json>('/api/v1/admissions/recommendations', token, {
+    method: 'POST', body: JSON.stringify({ province_code: input.provinceCode || 'ZJ', rank: input.rank, score: input.score, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: input.limit || 30 }),
+  })),
   saveProfile: (token: string, profile: StudentProfile) =>
     request('/api/v1/profile', token, { method: 'PUT', body: JSON.stringify(toApiProfile(profile)) }),
   getProfile: async (token: string) => fromApiProfile(await request<Record<string, unknown>>('/api/v1/profile', token)),

@@ -12,11 +12,12 @@ from uuid import uuid4
 import httpx
 
 from .schemas import (
-    AccountIdentity, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AccountIdentity, AdmissionArticle, AdmissionProgram, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
 )
+from .admissions_seed import ADMISSION_ARTICLES, ZHEJIANG_DEMO_PROGRAMS
 
 
 def now() -> datetime:
@@ -45,6 +46,10 @@ class Repository(ABC):
     async def create_account_link_code(self, target_user_id: str, code_hash: str, expires_at: datetime) -> None: ...
     @abstractmethod
     async def claim_account_link_code(self, source_user_id: str, code_hash: str) -> str: ...
+    @abstractmethod
+    async def list_admission_programs(self, province_code: str, admission_year: int, keyword: str = "", limit: int = 100) -> list[AdmissionProgram]: ...
+    @abstractmethod
+    async def list_admission_articles(self, province_code: str | None = None, category: str = "", limit: int = 30) -> list[AdmissionArticle]: ...
     @abstractmethod
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile: ...
     @abstractmethod
@@ -135,6 +140,8 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS entitlements (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, tier TEXT NOT NULL DEFAULT 'free', status TEXT NOT NULL DEFAULT 'active', ai_daily_message_limit INTEGER NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
                 CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
+                CREATE TABLE IF NOT EXISTS admission_articles (id TEXT PRIMARY KEY, province_code TEXT, category TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, published_at TEXT, source_name TEXT NOT NULL, source_url TEXT UNIQUE NOT NULL, is_official INTEGER NOT NULL, is_pinned INTEGER NOT NULL, data_status TEXT NOT NULL, created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
                 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, exam_date DESC);
@@ -142,7 +149,58 @@ class SQLiteRepository(Repository):
                 CREATE INDEX IF NOT EXISTS idx_memories_user_active ON student_memories(user_id, is_active, importance DESC, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_account_identities_user ON account_identities(user_id);
                 CREATE INDEX IF NOT EXISTS idx_account_link_codes_expiry ON account_link_codes(expires_at, used_at);
+                CREATE INDEX IF NOT EXISTS idx_admission_programs_lookup ON admission_programs(province_code, admission_year, min_rank);
+                CREATE INDEX IF NOT EXISTS idx_admission_articles_feed ON admission_articles(category, province_code, is_pinned DESC, published_at DESC);
             """)
+            for program in ZHEJIANG_DEMO_PROGRAMS:
+                payload = {**program, "required_subjects": json.dumps(program["required_subjects"], ensure_ascii=False)}
+                columns = ",".join(payload)
+                placeholders = ",".join("?" for _ in payload)
+                db.execute(
+                    f"INSERT OR IGNORE INTO admission_programs({columns}) VALUES({placeholders})",
+                    tuple(payload.values()),
+                )
+            for article in ADMISSION_ARTICLES:
+                db.execute(
+                    "INSERT OR IGNORE INTO admission_articles(id,province_code,category,title,summary,published_at,source_name,source_url,is_official,is_pinned,data_status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        article["id"], article["province_code"], article["category"], article["title"],
+                        article["summary"], article["published_at"], article["source_name"], article["source_url"],
+                        article["is_official"], article["is_pinned"], article["data_status"], now().isoformat(),
+                    ),
+                )
+
+    async def list_admission_programs(self, province_code: str, admission_year: int, keyword: str = "", limit: int = 100) -> list[AdmissionProgram]:
+        clause = "province_code=? AND admission_year=?"
+        values: list[Any] = [province_code.upper(), admission_year]
+        if keyword.strip():
+            clause += " AND (university_name LIKE ? OR major_name LIKE ?)"
+            pattern = f"%{keyword.strip()}%"
+            values.extend([pattern, pattern])
+        values.append(max(1, min(limit, 500)))
+        with self._session() as db:
+            rows = db.execute(
+                f"SELECT * FROM admission_programs WHERE {clause} ORDER BY min_rank ASC LIMIT ?",
+                tuple(values),
+            ).fetchall()
+        return [AdmissionProgram(**{**dict(row), "required_subjects": json.loads(row["required_subjects"])}) for row in rows]
+
+    async def list_admission_articles(self, province_code: str | None = None, category: str = "", limit: int = 30) -> list[AdmissionArticle]:
+        clauses = ["data_status!='expired'"]
+        values: list[Any] = []
+        if province_code:
+            clauses.append("(province_code=? OR province_code IS NULL)")
+            values.append(province_code.upper())
+        if category and category != "全部":
+            clauses.append("category=?")
+            values.append(category)
+        values.append(max(1, min(limit, 100)))
+        with self._session() as db:
+            rows = db.execute(
+                f"SELECT * FROM admission_articles WHERE {' AND '.join(clauses)} ORDER BY is_pinned DESC, published_at DESC LIMIT ?",
+                tuple(values),
+            ).fetchall()
+        return [AdmissionArticle(**{**dict(row), "is_official": bool(row["is_official"]), "is_pinned": bool(row["is_pinned"])}) for row in rows]
 
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
         timestamp = now().isoformat()
@@ -677,6 +735,26 @@ class SupabaseRepository(Repository):
         except httpx.HTTPStatusError as exc:
             raise LookupError("绑定码无效、已过期或已被使用") from exc
         return str(target_user_id)
+
+    async def list_admission_programs(self, province_code: str, admission_year: int, keyword: str = "", limit: int = 100) -> list[AdmissionProgram]:
+        path = (
+            f"/admission_programs?province_code=eq.{quote(province_code.upper(), safe='')}"
+            f"&admission_year=eq.{admission_year}&select=*&order=min_rank.asc&limit={max(1, min(limit, 500))}"
+        )
+        if keyword.strip():
+            encoded = quote(f"*{keyword.strip()}*", safe="*")
+            path += f"&or=(university_name.ilike.{encoded},major_name.ilike.{encoded})"
+        rows = await self._request("GET", path)
+        return [AdmissionProgram(**row) for row in rows]
+
+    async def list_admission_articles(self, province_code: str | None = None, category: str = "", limit: int = 30) -> list[AdmissionArticle]:
+        path = f"/admission_articles?data_status=neq.expired&select=*&order=is_pinned.desc,published_at.desc&limit={max(1, min(limit, 100))}"
+        if province_code:
+            path += f"&or=(province_code.eq.{quote(province_code.upper(), safe='')},province_code.is.null)"
+        if category and category != "全部":
+            path += f"&category=eq.{quote(category, safe='')}"
+        rows = await self._request("GET", path)
+        return [AdmissionArticle(**row) for row in rows]
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:
         rows = await self._request("POST", "/profiles?on_conflict=user_id", json={"user_id": user_id, **data.model_dump(exclude_none=True)}, headers={"Prefer": "resolution=merge-duplicates,return=representation"})

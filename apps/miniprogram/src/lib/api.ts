@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
-  AccountOverview, AuthSession, LearningDashboard, TutorConversation, TutorMessage,
-  StudentProfile,
+  AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, AuthSession,
+  LearningDashboard, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -95,6 +95,48 @@ const mapAuthSession = (value: Json): AuthSession => ({
   user: { id: String((value.user as Json).id), email: String((value.user as Json).email || '') },
   account: mapAccount(value.account as Json),
 });
+const optionalNumber = (value: unknown) => value == null ? undefined : Number(value);
+const mapProvincePolicy = (value: Json): ProvincePolicy => ({
+  code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
+  choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices), rankingBasis: String(value.ranking_basis),
+  selectableSubjects: (value.selectable_subjects as string[]) || [], officialSourceUrl: String(value.official_source_url),
+  status: value.status as ProvincePolicy['status'],
+});
+const mapAdmissionProgram = (value: Json): AdmissionProgram => ({
+  id: String(value.id), provinceCode: String(value.province_code), admissionYear: Number(value.admission_year), batch: String(value.batch),
+  universityCode: String(value.university_code), universityName: String(value.university_name), majorCode: String(value.major_code),
+  majorName: String(value.major_name), city: value.city as string | undefined, universityType: value.university_type as string | undefined,
+  educationLevel: String(value.education_level), requiredSubjects: (value.required_subjects as string[]) || [],
+  requirementMode: value.requirement_mode as AdmissionProgram['requirementMode'], planCount: optionalNumber(value.plan_count),
+  tuition: optionalNumber(value.tuition), minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank),
+  sourceLabel: String(value.source_label), sourceUrl: value.source_url as string | undefined,
+  dataStatus: value.data_status as AdmissionProgram['dataStatus'],
+});
+const mapAdmissionResponse = (value: Json): AdmissionRecommendationResponse => ({
+  policy: mapProvincePolicy(value.policy as Json), studentRank: Number(value.student_rank), score: optionalNumber(value.score),
+  selectedSubjects: (value.selected_subjects as string[]) || [], dataNotice: String(value.data_notice), generatedAt: String(value.generated_at),
+  recommendations: ((value.recommendations as Json[]) || []).map((item) => ({
+    category: item.category as '冲' | '稳' | '保', rankGap: Number(item.rank_gap), rationale: String(item.rationale),
+    program: mapAdmissionProgram(item.program as Json),
+  })),
+});
+const mapAdmissionFeature = (value: Json): AdmissionFeature => ({
+  key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
+  group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
+  categoryFilter: value.category_filter as string | undefined,
+});
+const mapAdmissionArticle = (value: Json): AdmissionArticle => ({
+  id: String(value.id), provinceCode: value.province_code as string | undefined, category: String(value.category),
+  title: String(value.title), summary: String(value.summary), publishedAt: value.published_at as string | undefined,
+  sourceName: String(value.source_name), sourceUrl: String(value.source_url), isOfficial: Boolean(value.is_official),
+  isPinned: Boolean(value.is_pinned), dataStatus: value.data_status as AdmissionArticle['dataStatus'],
+});
+const mapAdmissionsHub = (value: Json): AdmissionsHubResponse => ({
+  policy: mapProvincePolicy(value.policy as Json),
+  features: ((value.features as Json[]) || []).map(mapAdmissionFeature),
+  categories: (value.categories as string[]) || [],
+  articles: ((value.articles as Json[]) || []).map(mapAdmissionArticle),
+});
 
 export const api = {
   wechatLogin: async (code: string): Promise<AuthSession> => {
@@ -105,6 +147,15 @@ export const api = {
     await request<Json>('/api/v1/account/link-code/claim', token, 'POST', { code }),
   ),
   getAccount: async (token: string) => mapAccount(await request<Json>('/api/v1/account', token)),
+  getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(mapProvincePolicy),
+  getAdmissionsHub: async (token: string, category = '全部') => mapAdmissionsHub(
+    await request<Json>(`/api/v1/admissions/hub?province_code=ZJ&category=${encodeURIComponent(category)}`, token),
+  ),
+  recommendAdmissions: async (token: string, input: { rank: number; selectedSubjects: string[]; keyword?: string }) => mapAdmissionResponse(
+    await request<Json>('/api/v1/admissions/recommendations', token, 'POST', {
+      province_code: 'ZJ', rank: input.rank, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: 30,
+    }),
+  ),
   getProfile: async (token: string) => mapProfile(await request<Json>('/api/v1/profile', token)),
   saveProfile: async (token: string, profile: StudentProfile) => mapProfile(await request<Json>('/api/v1/profile', token, 'PUT', {
     nickname: profile.nickname, grade: profile.grade, province: profile.province,

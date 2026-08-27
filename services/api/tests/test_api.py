@@ -13,11 +13,11 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.auth import issue_session_token
-from app.main import app, get_learning_service, get_repository, get_tutor_service
+from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service
 
 
 def setup_module():
-    get_settings.cache_clear(); get_repository.cache_clear(); get_tutor_service.cache_clear(); get_learning_service.cache_clear()
+    get_settings.cache_clear(); get_repository.cache_clear(); get_tutor_service.cache_clear(); get_learning_service.cache_clear(); get_admissions_service.cache_clear()
     path = Path(os.environ["DATABASE_PATH"])
     if path.exists(): path.unlink()
 
@@ -221,3 +221,67 @@ def test_v04_account_link_rejects_expired_code():
             db.close()
         response = client.post("/api/v1/account/link-code/claim", headers=mini_headers, json={"code": link.json()["code"]})
         assert response.status_code == 404
+
+
+def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():
+    headers = {"Authorization": "Bearer demo:demo-admissions-zj"}
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers)
+        assert policies.status_code == 200
+        assert policies.json()[0]["code"] == "ZJ"
+        assert policies.json()[0]["max_choices"] == 80
+
+        programs = client.get(
+            "/api/v1/admissions/programs?province_code=ZJ&keyword=计算机",
+            headers=headers,
+        )
+        assert programs.status_code == 200
+        assert [item["major_name"] for item in programs.json()] == ["计算机科学与技术"]
+        assert programs.json()[0]["data_status"] == "demo"
+
+        response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "ZJ", "rank": 15000,
+            "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+        })
+        assert response.status_code == 200
+        payload = response.json()
+        assert set(item["category"] for item in payload["recommendations"]) == {"冲", "稳", "保"}
+        assert all(item["program"]["data_status"] == "demo" for item in payload["recommendations"])
+        assert all("新闻传播" not in item["program"]["major_name"] for item in payload["recommendations"])
+        assert "不构成真实报考建议" in payload["data_notice"]
+
+        no_physics = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "ZJ", "rank": 15000,
+            "selected_subjects": ["政治", "历史", "地理"], "limit": 30,
+        }).json()
+        assert all(
+            item["program"]["requirement_mode"] != "all" or not item["program"]["required_subjects"]
+            for item in no_physics["recommendations"]
+        )
+        assert client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "AH", "rank": 15000, "selected_subjects": ["物理"],
+        }).status_code == 404
+
+
+def test_v06_admissions_hub_exposes_features_and_official_content():
+    headers = {"Authorization": "Bearer demo:demo-admissions-hub"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/hub?province_code=ZJ", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["policy"]["code"] == "ZJ"
+        assert len(payload["features"]) == 10
+        assert {item["status"] for item in payload["features"]} == {"active", "official_reference", "planned"}
+        assert "志愿填报" in payload["categories"]
+        assert all(item["source_url"].startswith("https://") for item in payload["articles"])
+        assert all(item["is_official"] for item in payload["articles"])
+
+        filtered = client.get(
+            "/api/v1/admissions/hub?province_code=ZJ&category=强基计划", headers=headers,
+        )
+        assert filtered.status_code == 200
+        assert filtered.json()["articles"]
+        assert {item["category"] for item in filtered.json()["articles"]} == {"强基计划"}
+        assert client.get(
+            "/api/v1/admissions/hub?province_code=ZJ&category=不存在", headers=headers,
+        ).status_code == 404

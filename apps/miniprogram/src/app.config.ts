@@ -1,5 +1,5 @@
 export default defineAppConfig({
-  pages: ['pages/home/index', 'pages/onboarding/index', 'pages/account-link/index', 'pages/tutor/index'],
+  pages: ['pages/home/index', 'pages/admissions/index', 'pages/onboarding/index', 'pages/account-link/index', 'pages/tutor/index'],
   window: {
     navigationBarTitleText: '海冬青升学 AI',
     navigationBarBackgroundColor: '#F5F8F4',
@@ -12,6 +12,7 @@ export default defineAppConfig({
     backgroundColor: '#FFFFFF',
     list: [
       { pagePath: 'pages/home/index', text: '学习' },
+      { pagePath: 'pages/admissions/index', text: '升学' },
       { pagePath: 'pages/tutor/index', text: 'Tutor' },
     ],
   },

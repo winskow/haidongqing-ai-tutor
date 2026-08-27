@@ -41,6 +41,89 @@ export interface AccountLinkCode {
   expiresAt: string;
 }
 
+export interface ProvincePolicy {
+  code: string;
+  name: string;
+  admissionYear: number;
+  choiceUnit: string;
+  maxChoices: number;
+  rankingBasis: string;
+  selectableSubjects: string[];
+  officialSourceUrl: string;
+  status: 'pilot' | 'active' | 'archived';
+}
+
+export interface AdmissionFeature {
+  key: string;
+  title: string;
+  description: string;
+  icon: string;
+  group: 'catalog' | 'planning' | 'special';
+  status: 'active' | 'official_reference' | 'planned';
+  categoryFilter?: string;
+}
+
+export interface AdmissionArticle {
+  id: string;
+  provinceCode?: string;
+  category: string;
+  title: string;
+  summary: string;
+  publishedAt?: string;
+  sourceName: string;
+  sourceUrl: string;
+  isOfficial: boolean;
+  isPinned: boolean;
+  dataStatus: 'official' | 'editorial' | 'expired';
+}
+
+export interface AdmissionsHubResponse {
+  policy: ProvincePolicy;
+  features: AdmissionFeature[];
+  categories: string[];
+  articles: AdmissionArticle[];
+}
+
+export interface AdmissionProgram {
+  id: string;
+  provinceCode: string;
+  admissionYear: number;
+  batch: string;
+  universityCode: string;
+  universityName: string;
+  majorCode: string;
+  majorName: string;
+  city?: string;
+  universityType?: string;
+  educationLevel: string;
+  requiredSubjects: string[];
+  requirementMode: 'all' | 'any' | 'none';
+  planCount?: number;
+  tuition?: number;
+  minScore?: number;
+  minRank?: number;
+  sourceLabel: string;
+  sourceUrl?: string;
+  dataStatus: 'demo' | 'official' | 'expired';
+}
+
+export interface AdmissionRecommendation {
+  category: '冲' | '稳' | '保';
+  rankGap: number;
+  rationale: string;
+  program: AdmissionProgram;
+}
+
+export interface AdmissionRecommendationResponse {
+  policy: ProvincePolicy;
+  studentRank: number;
+  score?: number;
+  selectedSubjects: string[];
+  dataNotice: string;
+  generatedAt: string;
+  recommendations: AdmissionRecommendation[];
+}
+
 export interface StudentProfile {
   nickname: string;
   grade?: Grade;

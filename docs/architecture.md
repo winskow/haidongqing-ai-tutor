@@ -1,4 +1,4 @@
-# V0.4 APP + 微信小程序架构与安全边界
+# V0.6 APP + 微信小程序 + 升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -12,6 +12,9 @@ FastAPI /api/v1
   ├─ TutorService：档案 + 最近8条消息 + 摘要 + 相关记忆 → Tutor Context
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
   ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
+  ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
+  │    └─ ProvinceAdmissionPolicy Registry：ZJ 首个试点，后续按省份注册适配器
+  ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
   └─ AIProvider：Mock 或 OpenAI
           ↓
 Supabase PostgreSQL（RLS） / SQLite（仅开发）
@@ -34,6 +37,23 @@ V0.3 的记忆边界：
 - 学生关闭记忆时，Tutor 不读取记忆，也不提取新记忆；重新开启时从当前消息位置继续。
 - 删除记忆会清空原内容并保留不可见指纹墓碑，避免旧聊天在后台整理时自动恢复已删除内容。
 - 清除全部记忆会同时清除滚动摘要并把处理游标推进到当前历史末尾，原始聊天仍按聊天历史功能保留。
+
+V0.5 的志愿边界：
+
+- `admission_programs` 使用 `province_code + admission_year` 分区语义，省级数据与省级规则解耦。
+- 省份策略只负责志愿单位、选考匹配和位次分层阈值；Repository 负责 SQLite/Supabase 数据读取。
+- 浙江试点按官方规则采用“院校＋专业（类）”志愿单位、选科前置校验和位次定位，但内置目录为虚构演示数据。
+- 推荐结果只分“冲、稳、保”候选区间，不生成录取概率；AI Tutor 不参与数值计算。
+- 每条目录数据必须携带 `data_status`、`source_label`、`source_url` 和年份；过期数据必须可禁用。
+- 新增省份时新增 ProvinceAdmissionPolicy 并导入同结构年度目录，不在客户端复制省级业务规则。
+
+V0.6 的内容边界：
+
+- 工具能力由后端注册为 `active`、`official_reference` 或 `planned`，客户端不把未完成能力伪装成可用功能。
+- `admission_articles` 只保存标题、短摘要、分类、发布时间和来源链接，不存储第三方正文。
+- 省级内容使用 `province_code` 隔离；全国政策使用空省份并可被所有省级 Hub 复用。
+- 资讯按 `data_status` 控制有效性，过期内容不出现在 Feed；正式运营需要审核、校验和撤回流程。
+- 小程序不代理或镜像不在业务域名白名单内的第三方网页，当前通过复制官方链接交付原文入口。
 
 安全边界：
 

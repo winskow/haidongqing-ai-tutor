@@ -1,0 +1,140 @@
+from abc import ABC, abstractmethod
+
+from .repositories import Repository
+from .schemas import (
+    AdmissionFeature, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
+    AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy,
+)
+from .repositories import now
+
+
+class ProvinceAdmissionPolicy(ABC):
+    policy: ProvincePolicy
+    reach_ratio: float
+    safe_ratio: float
+    maximum_ratio: float
+
+    @abstractmethod
+    def subjects_match(self, selected: set[str], program: AdmissionProgram) -> bool: ...
+
+    def classify(self, student_rank: int, historical_rank: int) -> str | None:
+        ratio = student_rank / historical_rank
+        if ratio <= self.safe_ratio:
+            return "保"
+        if ratio <= self.reach_ratio:
+            return "稳"
+        if ratio <= self.maximum_ratio:
+            return "冲"
+        return None
+
+
+class ZhejiangAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="ZJ",
+        name="浙江省",
+        admission_year=2026,
+        choice_unit="1所院校的1个专业（类）",
+        max_choices=80,
+        ranking_basis="普通类专业平行志愿以位次为核心参考，并先校验选考科目要求",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理", "技术"],
+        official_source_url="https://www.zjzs.net/art/2026/6/17/art_159_12390.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+    def subjects_match(self, selected: set[str], program: AdmissionProgram) -> bool:
+        required = set(program.required_subjects)
+        if program.requirement_mode == "none" or not required:
+            return True
+        if program.requirement_mode == "all":
+            return required.issubset(selected)
+        return bool(required & selected)
+
+
+PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
+    "ZJ": ZhejiangAdmissionPolicy(),
+}
+
+ADMISSION_FEATURES = [
+    AdmissionFeature(key="universities", title="查大学", description="院校目录与专业计划", icon="school", group="catalog", status="active"),
+    AdmissionFeature(key="majors", title="查专业", description="专业、选科与院校", icon="book", group="catalog", status="active"),
+    AdmissionFeature(key="employment", title="查就业", description="等待权威就业数据", icon="briefcase", group="catalog", status="planned"),
+    AdmissionFeature(key="early_batch", title="提前批", description="政策与报考提醒", icon="calendar", group="special", status="official_reference", category_filter="志愿填报"),
+    AdmissionFeature(key="rank", title="位次查询", description="按位次生成候选池", icon="trending-up", group="planning", status="active"),
+    AdmissionFeature(key="batch_lines", title="批次线", description="官方分数线入口", icon="stats-chart", group="planning", status="official_reference", category_filter="浙江"),
+    AdmissionFeature(key="subjects", title="选科助手", description="校验专业选科要求", icon="checkbox", group="planning", status="active"),
+    AdmissionFeature(key="major_fit", title="专业定位", description="兴趣能力测评待建设", icon="locate", group="planning", status="planned"),
+    AdmissionFeature(key="strong_base", title="强基计划", description="简章与报考流程", icon="ribbon", group="special", status="official_reference", category_filter="强基计划"),
+    AdmissionFeature(key="military", title="军警校", description="政审面试体检资讯", icon="shield", group="special", status="official_reference", category_filter="军警校"),
+]
+
+ADMISSION_CATEGORIES = [
+    "全部", "大事件", "热门", "浙江", "志愿填报", "军警校", "强基计划", "综合评价",
+    "专项计划", "三大招飞", "选科", "高职提前", "竞赛", "家庭教育",
+]
+
+
+class AdmissionsService:
+    def __init__(self, repository: Repository):
+        self.repository = repository
+
+    def list_policies(self) -> list[ProvincePolicy]:
+        return [adapter.policy for adapter in PROVINCE_POLICIES.values()]
+
+    async def hub(self, province_code: str = "ZJ", category: str = "全部", limit: int = 30) -> AdmissionsHubResponse:
+        adapter = self._policy(province_code)
+        if category not in ADMISSION_CATEGORIES:
+            raise LookupError("资讯频道不存在")
+        articles = await self.repository.list_admission_articles(adapter.policy.code, category, limit)
+        return AdmissionsHubResponse(
+            policy=adapter.policy, features=ADMISSION_FEATURES,
+            categories=ADMISSION_CATEGORIES, articles=articles,
+        )
+
+    async def list_programs(
+        self, province_code: str, admission_year: int | None = None,
+        keyword: str | None = None, limit: int = 100,
+    ) -> list[AdmissionProgram]:
+        adapter = self._policy(province_code)
+        return await self.repository.list_admission_programs(
+            adapter.policy.code, admission_year or adapter.policy.admission_year,
+            keyword or "", limit,
+        )
+
+    async def recommend(self, data: AdmissionRecommendationInput) -> AdmissionRecommendationResponse:
+        adapter = self._policy(data.province_code)
+        year = data.admission_year or adapter.policy.admission_year
+        programs = await self.repository.list_admission_programs(
+            adapter.policy.code, year, data.keyword or "", 500,
+        )
+        selected = set(data.selected_subjects)
+        recommendations: list[AdmissionRecommendation] = []
+        for program in programs:
+            if not adapter.subjects_match(selected, program) or program.min_rank is None:
+                continue
+            category = adapter.classify(data.rank, program.min_rank)
+            if category is None:
+                continue
+            rank_gap = program.min_rank - data.rank
+            requirement = "不限选考科目" if not program.required_subjects else f"要求{'、'.join(program.required_subjects)}"
+            rationale = f"参考位次 {program.min_rank}，与你当前位次相差 {abs(rank_gap)}；{requirement}。"
+            recommendations.append(AdmissionRecommendation(
+                category=category, rank_gap=rank_gap, rationale=rationale, program=program,
+            ))
+        order = {"冲": 0, "稳": 1, "保": 2}
+        recommendations.sort(key=lambda item: (order[item.category], abs(item.rank_gap), item.program.university_name))
+        return AdmissionRecommendationResponse(
+            policy=adapter.policy, student_rank=data.rank, score=data.score,
+            selected_subjects=data.selected_subjects,
+            data_notice="当前浙江试点使用功能演示数据，只用于验证筛选与冲稳保流程，不构成真实报考建议。",
+            generated_at=now(), recommendations=recommendations[:data.limit],
+        )
+
+    @staticmethod
+    def _policy(province_code: str) -> ProvinceAdmissionPolicy:
+        adapter = PROVINCE_POLICIES.get(province_code.upper())
+        if not adapter:
+            raise LookupError("该省份尚未开放试点")
+        return adapter

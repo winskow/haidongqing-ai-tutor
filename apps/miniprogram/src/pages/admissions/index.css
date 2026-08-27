@@ -1,0 +1,55 @@
+.page { min-height: 100vh; padding: 28px 22px 50px; box-sizing: border-box; background: #f5f8f4; color: #17201c; }
+.hero { padding: 25px 22px; border-radius: 24px; background: #163f32; margin-bottom: 16px; display: flex; flex-direction: column; }
+.eyebrow { color: #b8cec4; font-size: 11px; letter-spacing: 1px; }
+.title { color: #fff; font-size: 27px; font-weight: 800; margin-top: 8px; }
+.heroCopy { color: #c9d8d1; font-size: 13px; line-height: 1.7; margin-top: 9px; }
+.sectionHead { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 13px; }
+.sectionTitle.compact { margin: 0; }
+.sectionNote { color: #7a8880; font-size: 10px; }
+.tools { display: flex; flex-wrap: wrap; padding: 10px 4px; }
+.tool { width: 20%; display: flex; flex-direction: column; align-items: center; padding: 8px 1px; box-sizing: border-box; }
+.toolIcon { width: 39px; height: 39px; border-radius: 13px; background: #e6f1ec; color: #176b4d; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.toolIconPlanned { background: #edf0ee; color: #7a8880; }
+.toolTitle { color: #1d2a24; font-size: 11px; font-weight: 700; margin-top: 6px; text-align: center; white-space: nowrap; }
+.toolStatus { font-size: 8px; margin-top: 2px; }
+.status-active { color: #176b4d; }
+.status-official_reference { color: #2c6687; }
+.status-planned { color: #7a8880; }
+.card { background: #fff; border: 1px solid #e1e7e2; border-radius: 18px; padding: 17px; box-sizing: border-box; }
+.policy { margin-bottom: 24px; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.cardTitle, .university { font-size: 16px; font-weight: 800; }
+.pilot { color: #176b4d; background: #dce9e2; padding: 4px 9px; border-radius: 20px; font-size: 11px; }
+.muted { color: #66736c; font-size: 12px; line-height: 1.7; margin-top: 7px; }
+.label { display: block; font-size: 13px; font-weight: 700; margin: 15px 0 7px; }
+.input { height: 48px; padding: 0 13px; background: #fff; border: 1px solid #e1e7e2; border-radius: 12px; box-sizing: border-box; }
+.primary { margin-top: 20px; border: 0; border-radius: 14px; background: #163f32; color: #fff; font-size: 15px; font-weight: 700; }
+.primary::after { border: 0; }
+.error { display: block; color: #b44343; margin-top: 12px; }
+.notice { color: #a44732; background: #faedea; border-radius: 14px; padding: 14px; font-size: 12px; line-height: 1.7; margin-top: 18px; }
+.summary { display: flex; margin-top: 13px; padding: 0; }
+.summaryItem { width: 33.33%; text-align: center; padding: 13px 0; display: flex; flex-direction: column; }
+.summaryValue { font-size: 24px; font-weight: 800; }
+.category-冲 { color: #b04a35; } .category-稳 { color: #176b4d; } .category-保 { color: #2c6687; }
+.sectionTitle { display: block; font-size: 19px; font-weight: 800; margin: 25px 0 13px; }
+.program { margin-bottom: 11px; }
+.programTop { display: flex; align-items: flex-start; }
+.badge { width: 34px; height: 34px; line-height: 34px; text-align: center; color: #fff; border-radius: 10px; font-weight: 800; }
+.badge-冲 { background: #b04a35; } .badge-稳 { background: #176b4d; } .badge-保 { background: #2c6687; }
+.programMain { flex: 1; margin-left: 11px; display: flex; flex-direction: column; }
+.major { color: #176b4d; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.rank { color: #66736c; font-size: 10px; }
+.rationale { display: block; color: #66736c; font-size: 12px; line-height: 1.7; margin-top: 11px; }
+.source { display: block; color: #b44343; font-size: 9px; margin-top: 10px; }
+.newsHead { margin-top: 34px; }
+.categoryScroll { width: 100%; white-space: nowrap; margin-bottom: 13px; }
+.categories { display: inline-flex; gap: 8px; padding-right: 22px; }
+.categoryTab { display: inline-flex; padding: 8px 14px; border-radius: 999px; border: 1px solid #dce4df; background: #fff; color: #66756c; font-size: 12px; font-weight: 700; }
+.categoryTabActive { background: #176b4d; border-color: #176b4d; color: #fff; }
+.article { margin-bottom: 12px; }
+.articleMeta { display: flex; justify-content: space-between; gap: 10px; }
+.articleCategory { color: #b04a35; font-size: 10px; font-weight: 800; }
+.articleDate { color: #7a8880; font-size: 10px; }
+.articleTitle { display: block; color: #1d2a24; font-size: 16px; line-height: 1.45; font-weight: 800; margin-top: 8px; }
+.articleSummary { display: block; color: #66756c; font-size: 12px; line-height: 1.65; margin-top: 6px; }
+.articleSource { display: block; color: #176b4d; font-size: 10px; font-weight: 700; margin-top: 9px; }

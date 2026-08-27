@@ -43,6 +43,13 @@ export default function AccountScreen() {
     <Text style={styles.title}>一个账号，两端同步</Text>
     <Text style={styles.copy}>绑定后，APP 与微信小程序会共享考试、任务、聊天记录、学习记忆和会员权益。</Text>
 
+    <View style={styles.pilotCard}>
+      <Text style={styles.pilotKicker}>V0.6 · 浙江升学信息中心</Text>
+      <Text style={styles.pilotTitle}>体验志愿冲稳保推荐</Text>
+      <Text style={styles.pilotCopy}>输入位次和选考科目，查看院校专业筛选流程。当前数据明确标注为功能演示。</Text>
+      <Button title="进入浙江升学信息中心" variant="secondary" onPress={() => router.push('/admissions')} />
+    </View>
+
     <Text style={styles.sectionTitle}>当前登录身份</Text>
     <View style={styles.card}>
       {(account?.identities || []).map((identity) => <View key={`${identity.provider}-${identity.email || ''}`} style={styles.identity}>
@@ -71,6 +78,10 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 28, fontWeight: '800', marginTop: 8 },
   copy: { color: colors.textMuted, lineHeight: 22, marginTop: 10, marginBottom: 28 },
+  pilotCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 20, marginBottom: 26, gap: 10 },
+  pilotKicker: { color: '#B8CEC4', fontSize: 11, letterSpacing: 1.2 },
+  pilotTitle: { color: colors.white, fontSize: 20, fontWeight: '800' },
+  pilotCopy: { color: '#C9D8D1', fontSize: 13, lineHeight: 20 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: 12 },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 18, marginBottom: 26, gap: 16 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },

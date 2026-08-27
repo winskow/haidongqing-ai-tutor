@@ -1,0 +1,126 @@
+import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
+import Taro, { useDidShow } from '@tarojs/taro';
+import { useState } from 'react';
+import type { AdmissionFeature, AdmissionRecommendationResponse, AdmissionsHubResponse } from '@haidongqing/contracts';
+import { api } from '@/lib/api';
+import { session } from '@/lib/session';
+import './index.css';
+
+const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
+const featureMarks: Record<string, string> = {
+  universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
+  batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
+};
+
+export default function AdmissionsPage() {
+  const [rank, setRank] = useState('15000');
+  const [subjects, setSubjects] = useState('物理、化学、生物');
+  const [keyword, setKeyword] = useState('');
+  const [hub, setHub] = useState<AdmissionsHubResponse | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState('全部');
+  const [result, setResult] = useState<AdmissionRecommendationResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useDidShow(() => {
+    const token = session.getToken();
+    if (!token) { void Taro.switchTab({ url: '/pages/home/index' }); return; }
+    void api.getAdmissionsHub(token, selectedCategory).then(setHub).catch(() => setError('升学资讯暂时无法加载'));
+  });
+
+  const selectCategory = async (category: string) => {
+    const token = session.getToken();
+    if (!token) return;
+    setSelectedCategory(category);
+    try { setHub(await api.getAdmissionsHub(token, category)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '资讯加载失败'); }
+  };
+
+  const openFeature = (feature: AdmissionFeature) => {
+    if (feature.status === 'planned') {
+      void Taro.showModal({ title: `${feature.title}正在建设`, content: `${feature.description}。入口已预留，权威数据准备完成后开放。`, showCancel: false });
+      return;
+    }
+    if (feature.categoryFilter) { void selectCategory(feature.categoryFilter); return; }
+    void Taro.showModal({ title: feature.title, content: `${feature.description}。请使用下方浙江候选池填写位次、选考科目或关键词。`, showCancel: false });
+  };
+
+  const openArticle = (url: string) => {
+    void Taro.setClipboardData({ data: url }).then(() => Taro.showToast({ title: '官方原文链接已复制', icon: 'none' }));
+  };
+
+  const generate = async () => {
+    const token = session.getToken();
+    const numericRank = Number(rank);
+    const selectedSubjects = splitSubjects(subjects);
+    if (!token) return Taro.showToast({ title: '请先登录', icon: 'none' });
+    if (!Number.isInteger(numericRank) || numericRank < 1) return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
+    if (!selectedSubjects.length) return Taro.showToast({ title: '请填写选考科目', icon: 'none' });
+    setLoading(true); setError('');
+    try { setResult(await api.recommendAdmissions(token, { rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined })); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '生成失败'); }
+    finally { setLoading(false); }
+  };
+
+  const counts = result?.recommendations.reduce((value, item) => {
+    value[item.category] += 1; return value;
+  }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 };
+
+  return <View className='page'>
+    <View className='hero'>
+      <Text className='eyebrow'>V0.6 · ADMISSIONS HUB</Text>
+      <Text className='title'>浙江升学信息中心</Text>
+      <Text className='heroCopy'>志愿工具、官方资讯与原有 AI 学习闭环已经融合。</Text>
+    </View>
+    <View className='sectionHead'><Text className='sectionTitle compact'>升学工具</Text><Text className='sectionNote'>状态清晰标注</Text></View>
+    <View className='tools card'>
+      {hub?.features.map((feature) => <View className='tool' key={feature.key} onClick={() => openFeature(feature)}>
+        <View className={`toolIcon ${feature.status === 'planned' ? 'toolIconPlanned' : ''}`}><Text>{featureMarks[feature.key] || '升'}</Text></View>
+        <Text className='toolTitle'>{feature.title}</Text>
+        <Text className={`toolStatus status-${feature.status}`}>{feature.status === 'active' ? '可用' : feature.status === 'official_reference' ? '官方' : '建设中'}</Text>
+      </View>)}
+    </View>
+    <View className='policy card'>
+      <View className='row'><Text className='cardTitle'>{hub?.policy.name || '浙江省'}普通类</Text><Text className='pilot'>试点</Text></View>
+      <Text className='muted'>{hub?.policy.choiceUnit || '院校＋专业'}为一个志愿单位，最多 {hub?.policy.maxChoices || 80} 个。</Text>
+    </View>
+    <Text className='label'>浙江省内位次</Text>
+    <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
+    <Text className='label'>选考科目</Text>
+    <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder='物理、化学、生物' />
+    <Text className='label'>院校或专业关键词（选填）</Text>
+    <Input className='input' value={keyword} onInput={(event) => setKeyword(event.detail.value)} placeholder='例如 计算机、师范' />
+    <Button className='primary' loading={loading} onClick={generate}>生成冲稳保候选池</Button>
+    {error ? <Text className='error'>{error}</Text> : null}
+    {result ? <>
+      <View className='notice'><Text>{result.dataNotice}</Text></View>
+      <View className='summary card'>
+        {(['冲', '稳', '保'] as const).map((category) => <View className='summaryItem' key={category}>
+          <Text className={`summaryValue category-${category}`}>{counts[category]}</Text><Text className='muted'>{category}</Text>
+        </View>)}
+      </View>
+      <Text className='sectionTitle'>推荐结果</Text>
+      {result.recommendations.map((item) => <View className='program card' key={item.program.id}>
+        <View className='programTop'>
+          <Text className={`badge badge-${item.category}`}>{item.category}</Text>
+          <View className='programMain'><Text className='university'>{item.program.universityName}</Text><Text className='major'>{item.program.majorName}</Text></View>
+          <Text className='rank'>位次 {item.program.minRank || '—'}</Text>
+        </View>
+        <Text className='rationale'>{item.rationale}</Text>
+        <Text className='source'>{item.program.sourceLabel}</Text>
+      </View>)}
+      {!result.recommendations.length ? <View className='card muted'>没有匹配结果，请调整输入条件。</View> : null}
+    </> : null}
+    <View className='sectionHead newsHead'><Text className='sectionTitle compact'>升学资讯</Text><Text className='sectionNote'>官方来源</Text></View>
+    <ScrollView className='categoryScroll' scrollX enhanced showScrollbar={false}>
+      <View className='categories'>{hub?.categories.map((category) => <View key={category} className={`categoryTab ${selectedCategory === category ? 'categoryTabActive' : ''}`} onClick={() => void selectCategory(category)}><Text>{category}</Text></View>)}</View>
+    </ScrollView>
+    {hub?.articles.map((article) => <View className='article card' key={article.id} onClick={() => openArticle(article.sourceUrl)}>
+      <View className='articleMeta'><Text className='articleCategory'>{article.isPinned ? '置顶 · ' : ''}{article.category}</Text><Text className='articleDate'>{article.publishedAt || '持续更新'}</Text></View>
+      <Text className='articleTitle'>{article.title}</Text>
+      <Text className='articleSummary'>{article.summary}</Text>
+      <Text className='articleSource'>✓ {article.sourceName} · 点击复制官方原文链接</Text>
+    </View>)}
+    {hub && !hub.articles.length ? <View className='card muted'>该频道的官方内容正在整理。</View> : null}
+  </View>;
+}
