@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { AdmissionFeature, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionsHubResponse } from '@/types';
+import type { AdmissionFeature, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
 import { colors, radius } from '@/theme';
 
 const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
@@ -16,12 +16,15 @@ const featureIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
   'trending-up': 'trending-up-outline', 'stats-chart': 'stats-chart-outline', checkbox: 'checkbox-outline',
   locate: 'locate-outline', ribbon: 'ribbon-outline', shield: 'shield-checkmark-outline',
 };
+const provinceCodeFromName = (province?: string) => province?.includes('广东') ? 'GD' : province?.includes('江苏') ? 'JS' : 'ZJ';
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
   const [rank, setRank] = useState(profile?.rank?.toString() || '15000');
   const [subjects, setSubjects] = useState(profile?.subjectCombination || '物理、化学、生物');
   const [keyword, setKeyword] = useState('');
+  const [provinceCode, setProvinceCode] = useState(() => provinceCodeFromName(profile?.province));
+  const [policies, setPolicies] = useState<ProvincePolicy[]>([]);
   const [hub, setHub] = useState<AdmissionsHubResponse>();
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse>();
@@ -29,8 +32,19 @@ export default function AdmissionsScreen() {
 
   useEffect(() => {
     if (!token) return;
-    void api.getAdmissionsHub(token, selectedCategory).then(setHub).catch(() => undefined);
-  }, [token, selectedCategory]);
+    void api.getAdmissionProvinces(token).then(setPolicies).catch(() => undefined);
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    void api.getAdmissionsHub(token, provinceCode, selectedCategory).then(setHub).catch(() => undefined);
+  }, [token, provinceCode, selectedCategory]);
+
+  const selectProvince = (code: string) => {
+    setProvinceCode(code);
+    setSelectedCategory('全部');
+    setResult(undefined);
+  };
 
   const openFeature = (feature: AdmissionFeature) => {
     if (feature.status === 'planned') {
@@ -41,7 +55,7 @@ export default function AdmissionsScreen() {
       setSelectedCategory(feature.categoryFilter);
       return;
     }
-    Alert.alert(feature.title, `${feature.description}。该能力已经与下方浙江志愿候选池联动，请填写位次、选考科目或院校专业关键词。`);
+    Alert.alert(feature.title, `${feature.description}。该能力已经与下方${hub?.policy.name || '当前省份'}候选池联动，请填写位次、选考科目或院校专业关键词。`);
   };
 
   const counts = useMemo(() => result?.recommendations.reduce((value, item) => {
@@ -57,7 +71,7 @@ export default function AdmissionsScreen() {
     setLoading(true);
     try {
       setResult(await api.recommendAdmissions(token, {
-        provinceCode: 'ZJ', rank: numericRank, selectedSubjects,
+        provinceCode, rank: numericRank, selectedSubjects,
         keyword: keyword.trim() || undefined, limit: 30,
       }));
     } catch (reason) {
@@ -67,9 +81,16 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.6 · ADMISSIONS HUB</Text>
-      <Text style={styles.title}>浙江升学信息中心</Text>
-      <Text style={styles.heroCopy}>志愿工具、官方资讯与原有 AI 学习闭环已经融合。先从浙江试点，后续按省份扩展。</Text>
+      <Text style={styles.kicker}>V0.7 · THREE PROVINCES</Text>
+      <Text style={styles.title}>{hub?.policy.name || '三省'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>浙江、广东、江苏共用同一套志愿工具、官方资讯和 AI 学习闭环，可按省份规则动态切换。</Text>
+    </View>
+
+    <Text style={styles.provinceLabel}>选择高考省份</Text>
+    <View style={styles.provinceTabs}>
+      {policies.map((policy) => <Pressable key={policy.code} onPress={() => selectProvince(policy.code)} style={[styles.provinceTab, provinceCode === policy.code && styles.provinceTabActive]}>
+        <Text style={[styles.provinceTabText, provinceCode === policy.code && styles.provinceTabTextActive]}>{policy.name.replace('省', '')}</Text>
+      </Pressable>)}
     </View>
 
     <View style={styles.sectionRow}><Text style={styles.sectionCompact}>升学工具</Text><Text style={styles.sectionHint}>可用、官方入口与建设中均明确标注</Text></View>
@@ -88,13 +109,13 @@ export default function AdmissionsScreen() {
     </View>
 
     <View style={styles.policyCard}>
-      <View style={styles.policyTop}><Text style={styles.policyTitle}>{hub?.policy.name || '浙江省'}普通类</Text><Text style={styles.pilot}>试点</Text></View>
+      <View style={styles.policyTop}><Text style={styles.policyTitle}>{hub?.policy.name || '当前省份'}普通类</Text><Text style={styles.pilot}>试点</Text></View>
       <Text style={styles.muted}>{hub?.policy.choiceUnit || '院校＋专业'}作为一个志愿单位，最多 {hub?.policy.maxChoices || 80} 个志愿。</Text>
-      {hub?.policy ? <Pressable onPress={() => void Linking.openURL(hub.policy.officialSourceUrl)}><Text style={styles.link}>查看浙江省教育考试院规则 →</Text></Pressable> : null}
+      {hub?.policy ? <Pressable onPress={() => void Linking.openURL(hub.policy.officialSourceUrl)}><Text style={styles.link}>查看{hub.policy.name}官方规则 →</Text></Pressable> : null}
     </View>
 
     <Text style={styles.section}>生成候选方案</Text>
-    <Field label="浙江省内位次" value={rank} onChangeText={setRank} keyboardType="number-pad" placeholder="例如 15000" />
+    <Field label={`${hub?.policy.name || '省内'}位次`} value={rank} onChangeText={setRank} keyboardType="number-pad" placeholder="例如 15000" />
     <Field label="选考科目" value={subjects} onChangeText={setSubjects} placeholder="例如 物理、化学、生物" />
     <Field label="院校或专业关键词" optional value={keyword} onChangeText={setKeyword} placeholder="例如 计算机、师范" />
     <Button title="生成冲稳保候选池" loading={loading} onPress={() => void generate()} />
@@ -141,6 +162,7 @@ function ProgramCard({ value }: { value: AdmissionRecommendation }) {
     <Text style={styles.rationale}>{value.rationale}</Text>
     <View style={styles.tags}>
       <Text style={styles.tag}>{program.city || '地区待补'}</Text><Text style={styles.tag}>{program.educationLevel}</Text>
+      {program.choiceGroupCode ? <Text style={styles.tag}>专业组 {program.choiceGroupCode}</Text> : null}
       <Text style={styles.tag}>{program.requiredSubjects.length ? program.requiredSubjects.join('＋') : '选科不限'}</Text>
     </View>
     <Text style={styles.source}>{program.sourceLabel}</Text>
@@ -151,6 +173,7 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 24, marginTop: 8, marginBottom: 16 },
   kicker: { color: '#B8CEC4', fontSize: 11, letterSpacing: 1.3 }, title: { color: colors.white, fontSize: 29, fontWeight: '800', marginTop: 8 },
   heroCopy: { color: '#C9D8D1', lineHeight: 21, marginTop: 10 }, policyCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 18, marginBottom: 26, gap: 8 },
+  provinceLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 8 }, provinceTabs: { flexDirection: 'row', gap: 8, marginBottom: 4 }, provinceTab: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, provinceTabActive: { backgroundColor: colors.primary, borderColor: colors.primary }, provinceTabText: { color: colors.textMuted, fontWeight: '800', fontSize: 13 }, provinceTabTextActive: { color: colors.white },
   policyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, policyTitle: { color: colors.text, fontWeight: '800', fontSize: 17 }, pilot: { color: colors.primary, backgroundColor: colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, fontSize: 11, fontWeight: '700' },
   link: { color: colors.primary, fontWeight: '700', fontSize: 12 }, section: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 24, marginBottom: 14 },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 12, gap: 12 }, sectionCompact: { color: colors.text, fontWeight: '800', fontSize: 19 }, sectionHint: { color: colors.textMuted, fontSize: 10, flex: 1, textAlign: 'right' },

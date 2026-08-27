@@ -1,4 +1,4 @@
-from abc import ABC, abstractmethod
+from abc import ABC
 
 from .repositories import Repository
 from .schemas import (
@@ -14,8 +14,18 @@ class ProvinceAdmissionPolicy(ABC):
     safe_ratio: float
     maximum_ratio: float
 
-    @abstractmethod
-    def subjects_match(self, selected: set[str], program: AdmissionProgram) -> bool: ...
+    def validate_subjects(self, selected: set[str]) -> None:
+        allowed = set(self.policy.selectable_subjects)
+        if len(selected) != 3 or not selected.issubset(allowed):
+            raise ValueError(f"{self.policy.name}须填写3门有效选考科目")
+
+    def subjects_match(self, selected: set[str], program: AdmissionProgram) -> bool:
+        required = set(program.required_subjects)
+        if program.requirement_mode == "none" or not required:
+            return True
+        if program.requirement_mode == "all":
+            return required.issubset(selected)
+        return bool(required & selected)
 
     def classify(self, student_rank: int, historical_rank: int) -> str | None:
         ratio = student_rank / historical_rank
@@ -44,17 +54,55 @@ class ZhejiangAdmissionPolicy(ProvinceAdmissionPolicy):
     reach_ratio = 1.06
     maximum_ratio = 1.22
 
-    def subjects_match(self, selected: set[str], program: AdmissionProgram) -> bool:
-        required = set(program.required_subjects)
-        if program.requirement_mode == "none" or not required:
-            return True
-        if program.requirement_mode == "all":
-            return required.issubset(selected)
-        return bool(required & selected)
+
+
+class ThreePlusOnePlusTwoAdmissionPolicy(ProvinceAdmissionPolicy):
+    def validate_subjects(self, selected: set[str]) -> None:
+        allowed = set(self.policy.selectable_subjects)
+        first_choices = selected & {"物理", "历史"}
+        second_choices = selected & {"化学", "生物", "政治", "地理"}
+        if not selected.issubset(allowed) or len(first_choices) != 1 or len(second_choices) != 2 or len(selected) != 3:
+            raise ValueError(f"{self.policy.name}选科须为物理/历史二选一，再从化学、生物、政治、地理中选两门")
+
+
+class GuangdongAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="GD",
+        name="广东省",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内最多6个专业并可选择服从调剂）",
+        max_choices=45,
+        ranking_basis="普通类按物理、历史分别编制计划和投档，以院校专业组、选科要求及排位为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://eea.gd.gov.cn/attachment/0/579/579760/4709685.pdf",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class JiangsuAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="JS",
+        name="江苏省",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并设专业服从调剂）",
+        max_choices=40,
+        ranking_basis="普通类按物理、历史科目类分列，按分排序并依次检索院校专业组及选考科目要求",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.jseea.cn/webfile/index/index_zkxx/2026-07-25/7486762353556459520.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
 
 
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
+    "GD": GuangdongAdmissionPolicy(),
+    "JS": JiangsuAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [
@@ -70,10 +118,24 @@ ADMISSION_FEATURES = [
     AdmissionFeature(key="military", title="军警校", description="政审面试体检资讯", icon="shield", group="special", status="official_reference", category_filter="军警校"),
 ]
 
-ADMISSION_CATEGORIES = [
-    "全部", "大事件", "热门", "浙江", "志愿填报", "军警校", "强基计划", "综合评价",
+BASE_ADMISSION_CATEGORIES = [
+    "全部", "大事件", "热门", "志愿填报", "军警校", "强基计划", "综合评价",
     "专项计划", "三大招飞", "选科", "高职提前", "竞赛", "家庭教育",
 ]
+
+
+def province_categories(policy: ProvincePolicy) -> list[str]:
+    province_name = policy.name.removesuffix("省")
+    return [*BASE_ADMISSION_CATEGORIES[:3], province_name, *BASE_ADMISSION_CATEGORIES[3:]]
+
+
+def province_features(policy: ProvincePolicy) -> list[AdmissionFeature]:
+    province_name = policy.name.removesuffix("省")
+    return [
+        feature.model_copy(update={"category_filter": province_name})
+        if feature.key == "batch_lines" else feature
+        for feature in ADMISSION_FEATURES
+    ]
 
 
 class AdmissionsService:
@@ -85,12 +147,13 @@ class AdmissionsService:
 
     async def hub(self, province_code: str = "ZJ", category: str = "全部", limit: int = 30) -> AdmissionsHubResponse:
         adapter = self._policy(province_code)
-        if category not in ADMISSION_CATEGORIES:
+        categories = province_categories(adapter.policy)
+        if category not in categories:
             raise LookupError("资讯频道不存在")
         articles = await self.repository.list_admission_articles(adapter.policy.code, category, limit)
         return AdmissionsHubResponse(
-            policy=adapter.policy, features=ADMISSION_FEATURES,
-            categories=ADMISSION_CATEGORIES, articles=articles,
+            policy=adapter.policy, features=province_features(adapter.policy),
+            categories=categories, articles=articles,
         )
 
     async def list_programs(
@@ -110,6 +173,7 @@ class AdmissionsService:
             adapter.policy.code, year, data.keyword or "", 500,
         )
         selected = set(data.selected_subjects)
+        adapter.validate_subjects(selected)
         recommendations: list[AdmissionRecommendation] = []
         for program in programs:
             if not adapter.subjects_match(selected, program) or program.min_rank is None:
@@ -128,7 +192,7 @@ class AdmissionsService:
         return AdmissionRecommendationResponse(
             policy=adapter.policy, student_rank=data.rank, score=data.score,
             selected_subjects=data.selected_subjects,
-            data_notice="当前浙江试点使用功能演示数据，只用于验证筛选与冲稳保流程，不构成真实报考建议。",
+            data_notice=f"当前{adapter.policy.name}试点使用功能演示数据，只用于验证筛选与冲稳保流程，不构成真实报考建议。",
             generated_at=now(), recommendations=recommendations[:data.limit],
         )
 

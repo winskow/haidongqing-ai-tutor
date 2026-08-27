@@ -105,7 +105,7 @@ const mapProvincePolicy = (value: Json): ProvincePolicy => ({
 const mapAdmissionProgram = (value: Json): AdmissionProgram => ({
   id: String(value.id), provinceCode: String(value.province_code), admissionYear: Number(value.admission_year), batch: String(value.batch),
   universityCode: String(value.university_code), universityName: String(value.university_name), majorCode: String(value.major_code),
-  majorName: String(value.major_name), city: value.city as string | undefined, universityType: value.university_type as string | undefined,
+  majorName: String(value.major_name), choiceGroupCode: value.choice_group_code as string | undefined, city: value.city as string | undefined, universityType: value.university_type as string | undefined,
   educationLevel: String(value.education_level), requiredSubjects: (value.required_subjects as string[]) || [],
   requirementMode: value.requirement_mode as AdmissionProgram['requirementMode'], planCount: optionalNumber(value.plan_count),
   tuition: optionalNumber(value.tuition), minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank),
@@ -148,12 +148,12 @@ export const api = {
   ),
   getAccount: async (token: string) => mapAccount(await request<Json>('/api/v1/account', token)),
   getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(mapProvincePolicy),
-  getAdmissionsHub: async (token: string, category = '全部') => mapAdmissionsHub(
-    await request<Json>(`/api/v1/admissions/hub?province_code=ZJ&category=${encodeURIComponent(category)}`, token),
+  getAdmissionsHub: async (token: string, provinceCode = 'ZJ', category = '全部') => mapAdmissionsHub(
+    await request<Json>(`/api/v1/admissions/hub?province_code=${encodeURIComponent(provinceCode)}&category=${encodeURIComponent(category)}`, token),
   ),
-  recommendAdmissions: async (token: string, input: { rank: number; selectedSubjects: string[]; keyword?: string }) => mapAdmissionResponse(
+  recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; selectedSubjects: string[]; keyword?: string }) => mapAdmissionResponse(
     await request<Json>('/api/v1/admissions/recommendations', token, 'POST', {
-      province_code: 'ZJ', rank: input.rank, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: 30,
+      province_code: input.provinceCode || 'ZJ', rank: input.rank, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: 30,
     }),
   ),
   getProfile: async (token: string) => mapProfile(await request<Json>('/api/v1/profile', token)),

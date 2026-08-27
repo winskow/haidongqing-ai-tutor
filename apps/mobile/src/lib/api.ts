@@ -102,7 +102,7 @@ const toProvincePolicy = (value: Json): ProvincePolicy => ({
 const toAdmissionProgram = (value: Json): AdmissionProgram => ({
   id: String(value.id), provinceCode: String(value.province_code), admissionYear: Number(value.admission_year),
   batch: String(value.batch), universityCode: String(value.university_code), universityName: String(value.university_name),
-  majorCode: String(value.major_code), majorName: String(value.major_name), city: value.city as string | undefined,
+  majorCode: String(value.major_code), majorName: String(value.major_name), choiceGroupCode: value.choice_group_code as string | undefined, city: value.city as string | undefined,
   universityType: value.university_type as string | undefined, educationLevel: String(value.education_level),
   requiredSubjects: (value.required_subjects as string[]) || [], requirementMode: value.requirement_mode as AdmissionProgram['requirementMode'],
   planCount: optionalNumber(value.plan_count), tuition: optionalNumber(value.tuition), minScore: optionalNumber(value.min_score),
@@ -144,8 +144,8 @@ export const api = {
     return { code: String(value.code), expiresAt: String(value.expires_at) };
   },
   getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(toProvincePolicy),
-  getAdmissionsHub: async (token: string, category = '全部') => {
-    const query = new URLSearchParams({ province_code: 'ZJ', category });
+  getAdmissionsHub: async (token: string, provinceCode = 'ZJ', category = '全部') => {
+    const query = new URLSearchParams({ province_code: provinceCode, category });
     return toAdmissionsHub(await request<Json>(`/api/v1/admissions/hub?${query}`, token));
   },
   listAdmissionPrograms: async (token: string, provinceCode = 'ZJ', keyword = '') => {

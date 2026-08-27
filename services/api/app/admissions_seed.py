@@ -73,7 +73,103 @@ ZHEJIANG_DEMO_PROGRAMS = [
     },
 ]
 
-for program in ZHEJIANG_DEMO_PROGRAMS:
+GUANGDONG_DEMO_PROGRAMS = [
+    {
+        "id": "gd-demo-001", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G001", "university_name": "粤湾科技大学（演示）",
+        "choice_group_code": "201", "major_code": "001", "major_name": "计算机科学与技术", "city": "广州",
+        "university_type": "理工", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 24, "tuition": 6500, "min_score": 635, "min_rank": 13000,
+    },
+    {
+        "id": "gd-demo-002", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G001", "university_name": "粤湾科技大学（演示）",
+        "choice_group_code": "201", "major_code": "002", "major_name": "人工智能", "city": "广州",
+        "university_type": "理工", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 20, "tuition": 6500, "min_score": 628, "min_rank": 14500,
+    },
+    {
+        "id": "gd-demo-003", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G002", "university_name": "南粤工程学院（演示）",
+        "choice_group_code": "202", "major_code": "001", "major_name": "电子信息工程", "city": "深圳",
+        "university_type": "理工", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 40, "tuition": 6000, "min_score": 610, "min_rank": 20500,
+    },
+    {
+        "id": "gd-demo-004", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G003", "university_name": "珠江财经学院（演示）",
+        "choice_group_code": "101", "major_code": "001", "major_name": "会计学", "city": "佛山",
+        "university_type": "财经", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 36, "tuition": 5500, "min_score": 620, "min_rank": 14000,
+    },
+    {
+        "id": "gd-demo-005", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G004", "university_name": "岭南政法学院（演示）",
+        "choice_group_code": "101", "major_code": "001", "major_name": "法学", "city": "广州",
+        "university_type": "政法", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 30, "tuition": 5600, "min_score": 612, "min_rank": 16000,
+    },
+    {
+        "id": "gd-demo-006", "province_code": "GD", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "G005", "university_name": "韩江师范学院（演示）",
+        "choice_group_code": "102", "major_code": "001", "major_name": "汉语言文学（师范）", "city": "潮州",
+        "university_type": "师范", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 42, "tuition": 5000, "min_score": 598, "min_rank": 22000,
+    },
+]
+
+JIANGSU_DEMO_PROGRAMS = [
+    {
+        "id": "js-demo-001", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J001", "university_name": "金陵科技大学（演示）",
+        "choice_group_code": "05", "major_code": "001", "major_name": "软件工程", "city": "南京",
+        "university_type": "理工", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 25, "tuition": 6200, "min_score": 625, "min_rank": 12500,
+    },
+    {
+        "id": "js-demo-002", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J002", "university_name": "姑苏工程大学（演示）",
+        "choice_group_code": "03", "major_code": "001", "major_name": "智能制造工程", "city": "苏州",
+        "university_type": "理工", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 32, "tuition": 6100, "min_score": 615, "min_rank": 15000,
+    },
+    {
+        "id": "js-demo-003", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J003", "university_name": "江海应用大学（演示）",
+        "choice_group_code": "04", "major_code": "001", "major_name": "数据科学与大数据技术", "city": "南通",
+        "university_type": "综合", "education_level": "本科", "required_subjects": ["物理", "化学"],
+        "requirement_mode": "all", "plan_count": 45, "tuition": 6000, "min_score": 595, "min_rank": 22000,
+    },
+    {
+        "id": "js-demo-004", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J004", "university_name": "钟山财经学院（演示）",
+        "choice_group_code": "01", "major_code": "001", "major_name": "金融学", "city": "南京",
+        "university_type": "财经", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 34, "tuition": 5500, "min_score": 620, "min_rank": 13500,
+    },
+    {
+        "id": "js-demo-005", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J005", "university_name": "淮扬师范学院（演示）",
+        "choice_group_code": "02", "major_code": "001", "major_name": "历史学（师范）", "city": "扬州",
+        "university_type": "师范", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 30, "tuition": 5000, "min_score": 608, "min_rank": 16500,
+    },
+    {
+        "id": "js-demo-006", "province_code": "JS", "admission_year": 2026,
+        "batch": "普通类本科批", "university_code": "J006", "university_name": "彭城人文学院（演示）",
+        "choice_group_code": "01", "major_code": "001", "major_name": "新闻传播学类", "city": "徐州",
+        "university_type": "综合", "education_level": "本科", "required_subjects": ["历史"],
+        "requirement_mode": "all", "plan_count": 38, "tuition": 5200, "min_score": 590, "min_rank": 23000,
+    },
+]
+
+DEMO_ADMISSION_PROGRAMS = [
+    *ZHEJIANG_DEMO_PROGRAMS,
+    *GUANGDONG_DEMO_PROGRAMS,
+    *JIANGSU_DEMO_PROGRAMS,
+]
+
+for program in DEMO_ADMISSION_PROGRAMS:
     program.update({
         "source_label": "海冬青功能演示数据（非真实录取数据）",
         "source_url": None,
@@ -145,5 +241,45 @@ ADMISSION_ARTICLES = [
         "published_at": "2026-06-26", "source_name": "中华人民共和国教育部",
         "source_url": "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt08/mtbd/202606/t20260626_1441697.html",
         "is_official": 1, "is_pinned": 1, "data_status": "official",
+    },
+    {
+        "id": "article-gd-group-policy", "province_code": "GD", "category": "广东",
+        "title": "广东夏季高考院校专业组与选考科目规则",
+        "summary": "普通类按物理、历史分别编制计划、划线和投档，考生须符合院校专业组的选考科目要求。",
+        "published_at": None, "source_name": "广东省教育考试院",
+        "source_url": "https://eea.gd.gov.cn/tzgg/content/post_2282163.html",
+        "is_official": 1, "is_pinned": 1, "data_status": "official",
+    },
+    {
+        "id": "article-gd-parallel-reference", "province_code": "GD", "category": "志愿填报",
+        "title": "广东普通高校招生平行志愿投档规则参考",
+        "summary": "普通类本科和专科以院校专业组为志愿单位，每组设置专业志愿及服从调剂选项。",
+        "published_at": None, "source_name": "广东省教育考试院",
+        "source_url": "https://eea.gd.gov.cn/attachment/0/579/579760/4709685.pdf",
+        "is_official": 1, "is_pinned": 0, "data_status": "official",
+    },
+    {
+        "id": "article-js-2026-hot-questions", "province_code": "JS", "category": "江苏",
+        "title": "江苏省2026年志愿填报热点问题",
+        "summary": "说明普通类本科院校专业组检索顺序、平行志愿原则、专业服从调剂及填报注意事项。",
+        "published_at": "2026-07-25", "source_name": "江苏省教育考试院",
+        "source_url": "https://www.jseea.cn/webfile/index/index_zkxx/2026-07-25/7486762353556459520.html",
+        "is_official": 1, "is_pinned": 1, "data_status": "official",
+    },
+    {
+        "id": "article-js-2026-second-stage", "province_code": "JS", "category": "志愿填报",
+        "title": "江苏省2026年普通高校招生第二阶段志愿填报通告",
+        "summary": "查看专科批次志愿时间、填报流程、院校专业组和选考科目要求。",
+        "published_at": "2026-07-25", "source_name": "江苏省教育考试院",
+        "source_url": "https://www.jseea.cn/webfile/index/index_zkxx/2026-07-25/7486768708543582208.html",
+        "is_official": 1, "is_pinned": 0, "data_status": "official",
+    },
+    {
+        "id": "article-js-2026-reminder", "province_code": "JS", "category": "大事件",
+        "title": "江苏省2026年普通高考考后提醒",
+        "summary": "关注成绩发布、分阶段志愿填报和录取查询等官方安排。",
+        "published_at": "2026-06-10", "source_name": "江苏省教育考试院",
+        "source_url": "https://www.jseea.cn/webfile/index/index_zkxx/2026-06-10/7470370318775750656.html",
+        "is_official": 1, "is_pinned": 0, "data_status": "official",
     },
 ]

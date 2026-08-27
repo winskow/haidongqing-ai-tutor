@@ -325,6 +325,7 @@ class AdmissionProgram(BaseModel):
     university_name: str
     major_code: str
     major_name: str
+    choice_group_code: str | None = None
     city: str | None = None
     university_type: str | None = None
     education_level: str

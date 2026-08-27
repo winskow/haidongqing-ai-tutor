@@ -93,6 +93,7 @@ export interface AdmissionProgram {
   universityName: string;
   majorCode: string;
   majorName: string;
+  choiceGroupCode?: string;
   city?: string;
   universityType?: string;
   educationLevel: string;

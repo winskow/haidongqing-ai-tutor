@@ -285,3 +285,43 @@ def test_v06_admissions_hub_exposes_features_and_official_content():
         assert client.get(
             "/api/v1/admissions/hub?province_code=ZJ&category=不存在", headers=headers,
         ).status_code == 404
+
+
+def test_v07_guangdong_and_jiangsu_pilots_use_dynamic_rules_and_subject_validation():
+    headers = {"Authorization": "Bearer demo:demo-three-provinces"}
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {"ZJ", "GD", "JS"}
+        assert next(item for item in policies if item["code"] == "GD")["max_choices"] == 45
+        assert next(item for item in policies if item["code"] == "JS")["max_choices"] == 40
+
+        for province_code, category in (("GD", "广东"), ("JS", "江苏")):
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={province_code}&category={category}", headers=headers,
+            )
+            assert hub.status_code == 200
+            assert category in hub.json()["categories"]
+            assert hub.json()["articles"]
+            assert all(item["province_code"] == province_code for item in hub.json()["articles"])
+
+            programs = client.get(
+                f"/api/v1/admissions/programs?province_code={province_code}", headers=headers,
+            ).json()
+            assert programs
+            assert all(item["choice_group_code"] for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": province_code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+            assert all(item["program"]["province_code"] == province_code for item in response.json()["recommendations"])
+            assert province_code not in response.json()["data_notice"]
+
+        invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "GD", "rank": 15000,
+            "selected_subjects": ["物理", "历史", "化学"],
+        })
+        assert invalid.status_code == 422
+        assert "二选一" in invalid.json()["detail"]

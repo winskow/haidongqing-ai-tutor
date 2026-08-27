@@ -1,4 +1,4 @@
-# V0.6 APP + 微信小程序 + 升学信息中心架构与安全边界
+# V0.7 APP + 微信小程序 + 三省升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -13,7 +13,7 @@ FastAPI /api/v1
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
   ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
-  │    └─ ProvinceAdmissionPolicy Registry：ZJ 首个试点，后续按省份注册适配器
+  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS，后续按省份注册适配器
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
   └─ AIProvider：Mock 或 OpenAI
           ↓
@@ -46,6 +46,13 @@ V0.5 的志愿边界：
 - 推荐结果只分“冲、稳、保”候选区间，不生成录取概率；AI Tutor 不参与数值计算。
 - 每条目录数据必须携带 `data_status`、`source_label`、`source_url` 和年份；过期数据必须可禁用。
 - 新增省份时新增 ProvinceAdmissionPolicy 并导入同结构年度目录，不在客户端复制省级业务规则。
+
+V0.7 的三省扩展边界：
+
+- 浙江使用“院校＋专业（类）”直接志愿单位；广东和江苏使用院校专业组，统一目录以可空 `choice_group_code` 兼容两种模式。
+- 广东、江苏的 `ThreePlusOnePlusTwoAdmissionPolicy` 要求物理/历史二选一，并从化学、生物、政治、地理中选择两门。
+- APP 和微信小程序只传 `province_code`、位次和选科；省级志愿数量、志愿单位、频道和匹配规则全部由 FastAPI 返回。
+- 当前两省目录为虚构演示数据，位次分层阈值只用于验证产品闭环，不得用于真实填报。
 
 V0.6 的内容边界：
 

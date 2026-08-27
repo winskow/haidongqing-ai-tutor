@@ -17,7 +17,7 @@ from .schemas import (
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
 )
-from .admissions_seed import ADMISSION_ARTICLES, ZHEJIANG_DEMO_PROGRAMS
+from .admissions_seed import ADMISSION_ARTICLES, DEMO_ADMISSION_PROGRAMS
 
 
 def now() -> datetime:
@@ -140,7 +140,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS entitlements (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, tier TEXT NOT NULL DEFAULT 'free', status TEXT NOT NULL DEFAULT 'active', ai_daily_message_limit INTEGER NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
                 CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
+                CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, choice_group_code TEXT, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
                 CREATE TABLE IF NOT EXISTS admission_articles (id TEXT PRIMARY KEY, province_code TEXT, category TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, published_at TEXT, source_name TEXT NOT NULL, source_url TEXT UNIQUE NOT NULL, is_official INTEGER NOT NULL, is_pinned INTEGER NOT NULL, data_status TEXT NOT NULL, created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
@@ -152,7 +152,10 @@ class SQLiteRepository(Repository):
                 CREATE INDEX IF NOT EXISTS idx_admission_programs_lookup ON admission_programs(province_code, admission_year, min_rank);
                 CREATE INDEX IF NOT EXISTS idx_admission_articles_feed ON admission_articles(category, province_code, is_pinned DESC, published_at DESC);
             """)
-            for program in ZHEJIANG_DEMO_PROGRAMS:
+            program_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
+            if "choice_group_code" not in program_columns:
+                db.execute("ALTER TABLE admission_programs ADD COLUMN choice_group_code TEXT")
+            for program in DEMO_ADMISSION_PROGRAMS:
                 payload = {**program, "required_subjects": json.dumps(program["required_subjects"], ensure_ascii=False)}
                 columns = ",".join(payload)
                 placeholders = ",".join("?" for _ in payload)

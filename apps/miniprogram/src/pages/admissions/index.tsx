@@ -1,7 +1,7 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AdmissionFeature, AdmissionRecommendationResponse, AdmissionsHubResponse } from '@haidongqing/contracts';
+import type { AdmissionFeature, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -16,6 +16,8 @@ export default function AdmissionsPage() {
   const [rank, setRank] = useState('15000');
   const [subjects, setSubjects] = useState('物理、化学、生物');
   const [keyword, setKeyword] = useState('');
+  const [provinceCode, setProvinceCode] = useState('ZJ');
+  const [policies, setPolicies] = useState<ProvincePolicy[]>([]);
   const [hub, setHub] = useState<AdmissionsHubResponse | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse | null>(null);
@@ -25,14 +27,23 @@ export default function AdmissionsPage() {
   useDidShow(() => {
     const token = session.getToken();
     if (!token) { void Taro.switchTab({ url: '/pages/home/index' }); return; }
-    void api.getAdmissionsHub(token, selectedCategory).then(setHub).catch(() => setError('升学资讯暂时无法加载'));
+    void api.getAdmissionProvinces(token).then(setPolicies).catch(() => setError('省份规则暂时无法加载'));
+    void api.getAdmissionsHub(token, provinceCode, selectedCategory).then(setHub).catch(() => setError('升学资讯暂时无法加载'));
   });
+
+  const selectProvince = async (code: string) => {
+    const token = session.getToken();
+    if (!token) return;
+    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setError('');
+    try { setHub(await api.getAdmissionsHub(token, code, '全部')); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '省份切换失败'); }
+  };
 
   const selectCategory = async (category: string) => {
     const token = session.getToken();
     if (!token) return;
     setSelectedCategory(category);
-    try { setHub(await api.getAdmissionsHub(token, category)); }
+    try { setHub(await api.getAdmissionsHub(token, provinceCode, category)); }
     catch (reason) { setError(reason instanceof Error ? reason.message : '资讯加载失败'); }
   };
 
@@ -42,7 +53,7 @@ export default function AdmissionsPage() {
       return;
     }
     if (feature.categoryFilter) { void selectCategory(feature.categoryFilter); return; }
-    void Taro.showModal({ title: feature.title, content: `${feature.description}。请使用下方浙江候选池填写位次、选考科目或关键词。`, showCancel: false });
+    void Taro.showModal({ title: feature.title, content: `${feature.description}。请使用下方${hub?.policy.name || '当前省份'}候选池填写位次、选考科目或关键词。`, showCancel: false });
   };
 
   const openArticle = (url: string) => {
@@ -57,7 +68,7 @@ export default function AdmissionsPage() {
     if (!Number.isInteger(numericRank) || numericRank < 1) return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
     if (!selectedSubjects.length) return Taro.showToast({ title: '请填写选考科目', icon: 'none' });
     setLoading(true); setError('');
-    try { setResult(await api.recommendAdmissions(token, { rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined })); }
+    try { setResult(await api.recommendAdmissions(token, { provinceCode, rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined })); }
     catch (reason) { setError(reason instanceof Error ? reason.message : '生成失败'); }
     finally { setLoading(false); }
   };
@@ -68,10 +79,12 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.6 · ADMISSIONS HUB</Text>
-      <Text className='title'>浙江升学信息中心</Text>
-      <Text className='heroCopy'>志愿工具、官方资讯与原有 AI 学习闭环已经融合。</Text>
+      <Text className='eyebrow'>V0.7 · THREE PROVINCES</Text>
+      <Text className='title'>{hub?.policy.name || '三省'}升学信息中心</Text>
+      <Text className='heroCopy'>浙江、广东、江苏共用一套工具、资讯和 AI 学习闭环。</Text>
     </View>
+    <Text className='provinceLabel'>选择高考省份</Text>
+    <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace('省', '')}</Text></View>)}</View>
     <View className='sectionHead'><Text className='sectionTitle compact'>升学工具</Text><Text className='sectionNote'>状态清晰标注</Text></View>
     <View className='tools card'>
       {hub?.features.map((feature) => <View className='tool' key={feature.key} onClick={() => openFeature(feature)}>
@@ -81,10 +94,10 @@ export default function AdmissionsPage() {
       </View>)}
     </View>
     <View className='policy card'>
-      <View className='row'><Text className='cardTitle'>{hub?.policy.name || '浙江省'}普通类</Text><Text className='pilot'>试点</Text></View>
+      <View className='row'><Text className='cardTitle'>{hub?.policy.name || '当前省份'}普通类</Text><Text className='pilot'>试点</Text></View>
       <Text className='muted'>{hub?.policy.choiceUnit || '院校＋专业'}为一个志愿单位，最多 {hub?.policy.maxChoices || 80} 个。</Text>
     </View>
-    <Text className='label'>浙江省内位次</Text>
+    <Text className='label'>{hub?.policy.name || '省内'}位次</Text>
     <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
     <Text className='label'>选考科目</Text>
     <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder='物理、化学、生物' />
@@ -107,7 +120,7 @@ export default function AdmissionsPage() {
           <Text className='rank'>位次 {item.program.minRank || '—'}</Text>
         </View>
         <Text className='rationale'>{item.rationale}</Text>
-        <Text className='source'>{item.program.sourceLabel}</Text>
+        <Text className='source'>{item.program.choiceGroupCode ? `专业组 ${item.program.choiceGroupCode} · ` : ''}{item.program.sourceLabel}</Text>
       </View>)}
       {!result.recommendations.length ? <View className='card muted'>没有匹配结果，请调整输入条件。</View> : null}
     </> : null}

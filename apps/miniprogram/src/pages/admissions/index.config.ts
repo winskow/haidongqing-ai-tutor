@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '浙江志愿试点' });
+export default definePageConfig({ navigationBarTitleText: '三省升学信息中心' });
