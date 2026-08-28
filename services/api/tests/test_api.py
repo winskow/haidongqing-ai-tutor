@@ -354,7 +354,9 @@ def test_v08_shandong_shanxi_henan_hebei_pilots_share_registry_and_validate_rule
     province_categories = {"SD": "山东", "SX": "山西", "HA": "河南", "HB": "河北"}
     with TestClient(app) as client:
         policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
-        assert {item["code"] for item in policies} == {"ZJ", "GD", "JS", "SD", "SX", "HA", "HB"}
+        assert {"ZJ", "GD", "JS", "SD", "SX", "HA", "HB"}.issubset(
+            {item["code"] for item in policies}
+        )
         for code, maximum in expected_choices.items():
             assert next(item for item in policies if item["code"] == code)["max_choices"] == maximum
 
@@ -397,3 +399,47 @@ def test_v08_shandong_shanxi_henan_hebei_pilots_share_registry_and_validate_rule
         })
         assert invalid_shandong.status_code == 422
         assert "3门有效选考科目" in invalid_shandong.json()["detail"]
+
+
+def test_v09_beijing_shanghai_tianjin_use_three_plus_three_group_rules():
+    headers = {"Authorization": "Bearer demo:demo-ten-regions"}
+    expected_choices = {"BJ": 30, "SH": 24, "TJ": 50}
+    region_categories = {"BJ": "北京", "SH": "上海", "TJ": "天津"}
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {
+            "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
+        }
+        for code, maximum in expected_choices.items():
+            policy = next(item for item in policies if item["code"] == code)
+            assert policy["max_choices"] == maximum
+            assert set(policy["selectable_subjects"]) == {"物理", "化学", "生物", "政治", "历史", "地理"}
+
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={code}&category={region_categories[code]}",
+                headers=headers,
+            )
+            assert hub.status_code == 200
+            assert hub.json()["articles"]
+            assert all(item["province_code"] == code for item in hub.json()["articles"])
+
+            programs = client.get(
+                f"/api/v1/admissions/programs?province_code={code}", headers=headers,
+            ).json()
+            assert len(programs) == 6
+            assert all(item["choice_group_code"] for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+            assert all(item["program"]["province_code"] == code for item in response.json()["recommendations"])
+
+            invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "技术"],
+            })
+            assert invalid.status_code == 422
+            assert "3门有效选考科目" in invalid.json()["detail"]

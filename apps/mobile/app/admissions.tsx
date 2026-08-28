@@ -18,6 +18,7 @@ const featureIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
 };
 const provinceCodes = [
   ['广东', 'GD'], ['江苏', 'JS'], ['山东', 'SD'], ['山西', 'SX'], ['河南', 'HA'], ['河北', 'HB'],
+  ['北京', 'BJ'], ['上海', 'SH'], ['天津', 'TJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
 
@@ -84,15 +85,15 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.8 · SEVEN PROVINCES</Text>
-      <Text style={styles.title}>{hub?.policy.name || '七省'}升学信息中心</Text>
-      <Text style={styles.heroCopy}>浙江、广东、江苏、山东、山西、河南、河北共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
+      <Text style={styles.kicker}>V0.9 · TEN REGIONS</Text>
+      <Text style={styles.title}>{hub?.policy.name || '十省市'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀及北京、上海、天津共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
     </View>
 
     <Text style={styles.provinceLabel}>选择高考省份</Text>
     <View style={styles.provinceTabs}>
       {policies.map((policy) => <Pressable key={policy.code} onPress={() => selectProvince(policy.code)} style={[styles.provinceTab, provinceCode === policy.code && styles.provinceTabActive]}>
-        <Text style={[styles.provinceTabText, provinceCode === policy.code && styles.provinceTabTextActive]}>{policy.name.replace('省', '')}</Text>
+        <Text style={[styles.provinceTabText, provinceCode === policy.code && styles.provinceTabTextActive]}>{policy.name.replace(/[省市]$/, '')}</Text>
       </Pressable>)}
     </View>
 

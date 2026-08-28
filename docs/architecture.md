@@ -1,4 +1,4 @@
-# V0.8 APP + 微信小程序 + 七省升学信息中心架构与安全边界
+# V0.9 APP + 微信小程序 + 十省市升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -13,7 +13,7 @@ FastAPI /api/v1
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
   ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
-  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB
+  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB / BJ / SH / TJ
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
   └─ AIProvider：Mock 或 OpenAI
           ↓
@@ -60,6 +60,13 @@ V0.8 的七省扩展边界：
 - 山西、河南复用 `ThreePlusOnePlusTwoAdmissionPolicy`，分别配置 45、48 个院校专业组；专业组编号只用于组模式省份。
 - APP 和小程序从同一省级注册表动态渲染七省入口，省份增长不新增客户端业务分支；多省按钮采用自动换行布局。
 - 四个新增省份的院校、分数与位次均为虚构演示数据；官方来源只用于核验志愿结构和选科规则。
+
+V0.9 的十省市扩展边界：
+
+- 北京、上海、天津复用 3+3 校验并采用院校专业组志愿单位，但分别配置 30、24、50 个普通本科志愿。
+- 三地组内专业数量不同：北京一般 6 个、上海最多 4 个、天津 6 个；差异保存在服务端 `choice_unit`，双端不硬编码。
+- APP 和小程序根据注册表动态渲染十省市入口，并从学生档案自动识别京沪津。
+- 三地院校、分数和位次均为虚构演示数据；官方来源只用于核验志愿结构、选科和投档规则。
 
 V0.6 的内容边界：
 

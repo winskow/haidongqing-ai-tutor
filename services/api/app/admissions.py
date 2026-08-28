@@ -167,6 +167,57 @@ class HebeiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class BeijingAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="BJ",
+        name="北京市",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内一般6个专业并可选择服从调剂）",
+        max_choices=30,
+        ranking_basis="本科普通批按分数优先、遵循志愿投档，并校验院校专业组的选考科目要求",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理"],
+        official_source_url="https://www.bjeea.cn/html/gkgz/tzgg/2026/0505/88114.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class ShanghaiAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="SH",
+        name="上海市",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内最多4个专业并须填写愿否调剂）",
+        max_choices=24,
+        ranking_basis="本科普通批按高考总分排序，依次检索院校专业组并校验选考科目要求",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理"],
+        official_source_url="https://www.shmeea.edu.cn/page/02200/20260402/20155.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class TianjinAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="TJ",
+        name="天津市",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并设服从调剂志愿）",
+        max_choices=50,
+        ranking_basis="普通本科A阶段实行平行志愿，以院校专业组、选考科目和全市位次为核心参考",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260623/2293841403.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -175,6 +226,9 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "SX": ShanxiAdmissionPolicy(),
     "HA": HenanAdmissionPolicy(),
     "HB": HebeiAdmissionPolicy(),
+    "BJ": BeijingAdmissionPolicy(),
+    "SH": ShanghaiAdmissionPolicy(),
+    "TJ": TianjinAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [
@@ -196,13 +250,17 @@ BASE_ADMISSION_CATEGORIES = [
 ]
 
 
+def region_short_name(policy: ProvincePolicy) -> str:
+    return policy.name.removesuffix("省").removesuffix("市")
+
+
 def province_categories(policy: ProvincePolicy) -> list[str]:
-    province_name = policy.name.removesuffix("省")
+    province_name = region_short_name(policy)
     return [*BASE_ADMISSION_CATEGORIES[:3], province_name, *BASE_ADMISSION_CATEGORIES[3:]]
 
 
 def province_features(policy: ProvincePolicy) -> list[AdmissionFeature]:
-    province_name = policy.name.removesuffix("省")
+    province_name = region_short_name(policy)
     return [
         feature.model_copy(update={"category_filter": province_name})
         if feature.key == "batch_lines" else feature

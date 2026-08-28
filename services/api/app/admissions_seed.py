@@ -166,13 +166,13 @@ JIANGSU_DEMO_PROGRAMS = [
 
 def _build_province_demo_programs(
     code: str, prefix: str, universities: list[tuple[str, str, str, str, str, list[str], int]],
-    uses_groups: bool,
+    uses_groups: bool, batch: str | None = None,
 ) -> list[dict]:
     programs = []
     for index, (university, city, major, university_type, group, subjects, min_rank) in enumerate(universities, 1):
         program = {
             "id": f"{code.lower()}-demo-{index:03d}", "province_code": code, "admission_year": 2026,
-            "batch": "普通类本科批" if code != "SD" else "普通类常规批",
+            "batch": batch or ("普通类本科批" if code != "SD" else "普通类常规批"),
             "university_code": f"{prefix}{index:03d}", "university_name": f"{university}（演示）",
             "major_code": "001", "major_name": major, "city": city,
             "university_type": university_type, "education_level": "本科", "required_subjects": subjects,
@@ -221,6 +221,33 @@ HEBEI_DEMO_PROGRAMS = _build_province_demo_programs("HB", "B", [
     ("塞外人文学院", "张家口", "新闻传播学类", "综合", "", ["历史"], 23000),
 ], False)
 
+BEIJING_DEMO_PROGRAMS = _build_province_demo_programs("BJ", "P", [
+    ("京华科技大学", "北京", "计算机科学与技术", "理工", "02", ["物理", "化学"], 12500),
+    ("燕都工程大学", "北京", "人工智能", "理工", "03", ["物理", "化学"], 15000),
+    ("北辰应用大学", "北京", "电子信息工程", "综合", "04", ["物理", "化学"], 22000),
+    ("长安财经学院", "北京", "金融学", "财经", "01", [], 13500),
+    ("蓟门师范学院", "北京", "汉语言文学（师范）", "师范", "01", ["历史"], 16500),
+    ("首善人文学院", "北京", "法学", "政法", "05", ["政治"], 23000),
+], True, "本科普通批")
+
+SHANGHAI_DEMO_PROGRAMS = _build_province_demo_programs("SH", "S", [
+    ("沪江科技大学", "上海", "软件工程", "理工", "02", ["物理", "化学"], 12500),
+    ("申城工程大学", "上海", "智能制造工程", "理工", "03", ["物理", "化学"], 15000),
+    ("浦江应用大学", "上海", "数据科学与大数据技术", "综合", "04", ["物理", "化学"], 22000),
+    ("海上财经学院", "上海", "会计学", "财经", "01", [], 13500),
+    ("华亭师范学院", "上海", "历史学（师范）", "师范", "01", ["历史"], 16500),
+    ("吴淞人文学院", "上海", "新闻传播学类", "综合", "05", ["政治"], 23000),
+], True, "本科普通批次")
+
+TIANJIN_DEMO_PROGRAMS = _build_province_demo_programs("TJ", "T", [
+    ("津门科技大学", "天津", "计算机科学与技术", "理工", "02", ["物理", "化学"], 12500),
+    ("海河工程大学", "天津", "人工智能", "理工", "03", ["物理", "化学"], 15000),
+    ("渤津应用大学", "天津", "电子信息工程", "综合", "04", ["物理", "化学"], 22000),
+    ("天开财经学院", "天津", "金融学", "财经", "01", [], 13500),
+    ("卫津师范学院", "天津", "汉语言文学（师范）", "师范", "01", ["历史"], 16500),
+    ("沽上人文学院", "天津", "法学", "政法", "05", ["政治"], 23000),
+], True, "普通本科批次A阶段")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -229,6 +256,9 @@ DEMO_ADMISSION_PROGRAMS = [
     *SHANXI_DEMO_PROGRAMS,
     *HENAN_DEMO_PROGRAMS,
     *HEBEI_DEMO_PROGRAMS,
+    *BEIJING_DEMO_PROGRAMS,
+    *SHANGHAI_DEMO_PROGRAMS,
+    *TIANJIN_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -355,4 +385,13 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-ha-2026-consult", "province_code": "HA", "category": "志愿填报", "title": "河南省2026年普通高招咨询活动安排", "summary": "查看2026年普通本科批等招生咨询活动、官方渠道与时间安排。", "published_at": "2026-05-27", "source_name": "河南省教育考试院", "source_url": "https://www.haeea.cn/a/202605/43679_3f6632a0.shtml", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-hb-2026-guide", "province_code": "HB", "category": "河北", "title": "河北省2026年普通高考志愿填报须知", "summary": "本科批采用“专业（类）+学校”平行志愿模式，每次最多填报96个志愿。", "published_at": "2026-06-18", "source_name": "河北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260618/2293825993.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-hb-reference", "province_code": "HB", "category": "志愿填报", "title": "河北高考志愿智能参考系统说明", "summary": "官方参考系统提供计划查询、往年录取情况、筛选排序及报表导出，不能替代正式填报。", "published_at": "2025-06-25", "source_name": "河北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202506/20250625/2293390669.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-bj-2026-rules", "province_code": "BJ", "category": "北京", "title": "北京市2026年普通高校招生工作规定", "summary": "本科普通批设置30个院校专业组平行志愿，每组一般设置6个专业和组内调剂选项。", "published_at": "2026-05-08", "source_name": "北京教育考试院", "source_url": "https://www.bjeea.cn/html/gkgz/tzgg/2026/0505/88114.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-bj-2026-filing", "province_code": "BJ", "category": "志愿填报", "title": "北京市2026年普通高等学校招生志愿填报须知", "summary": "查看本科志愿填报时间、选科要求、专项计划与填报注意事项。", "published_at": "2026-06-15", "source_name": "北京教育考试院", "source_url": "https://bjksb.bjeea.cn/html/gkgz/tzgg/2026/0614/88216.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-sh-2026-rules", "province_code": "SH", "category": "上海", "title": "上海市2026年志愿填报与投档录取实施办法", "summary": "本科普通批采用院校专业组平行志愿，考生须满足专业组的选考科目要求。", "published_at": "2026-04-02", "source_name": "上海市教育考试院", "source_url": "https://www.shmeea.edu.cn/page/02200/20260402/20155.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-sh-2026-filing", "province_code": "SH", "category": "志愿填报", "title": "上海市2026年本科普通批次征求志愿问答", "summary": "本科普通批最多填报24个院校专业组，每组最多4个专业并填写愿否调剂。", "published_at": "2026-07-23", "source_name": "上海市教育考试院", "source_url": "https://www.shmeea.edu.cn/page/08000/20260723/20487.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-tj-2026-rules", "province_code": "TJ", "category": "天津", "title": "天津2026年普通本科批次志愿设置", "summary": "普通本科A阶段设置50个平行院校专业组，每组设置6个专业和1个服从调剂志愿。", "published_at": "2026-06-23", "source_name": "天津市教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260623/2293841403.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-tj-2026-guide", "province_code": "TJ", "category": "志愿填报", "title": "天津2026高考志愿填报服务清单", "summary": "汇总官方辅助系统、咨询周、模拟填报和招考信息发布渠道。", "published_at": "2026-06-12", "source_name": "天津市教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260612/2293726718.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

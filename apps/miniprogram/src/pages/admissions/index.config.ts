@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '七省升学信息中心' });
+export default definePageConfig({ navigationBarTitleText: '十省市升学信息中心' });
