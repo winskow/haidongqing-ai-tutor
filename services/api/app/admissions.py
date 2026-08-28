@@ -218,6 +218,58 @@ class TianjinAdmissionPolicy(ProvinceAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class AnhuiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="AH", name="安徽省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="普通本科批按物理、历史科目类分列，以院校专业组、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202605/20260519/2293475207-8.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class FujianAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="FJ", name="福建省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=50,
+        ranking_basis="普通类本科批按物理、历史科目类分列，以院校专业组、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.eeafj.cn/gkptgkgsgg/20260612/14670.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class HubeiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HU", name="湖北省", admission_year=2026,
+        choice_unit="1个院校专业组（组内不超过6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="本科普通批按物理、历史科目类分列，以院校专业组、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://jyt.hubei.gov.cn/bmdt/ztzl/gxzs/xxgk/ywgg/202607/t20260730_5986035.shtml", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class HunanAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HN", name="湖南省", admission_year=2026,
+        choice_unit="1个院校专业组（组内不超过6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="本科批按物理、历史科目类分列，以院校专业组、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/web/ksyzkzx/202606/t20260616_34004507.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -229,6 +281,10 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "BJ": BeijingAdmissionPolicy(),
     "SH": ShanghaiAdmissionPolicy(),
     "TJ": TianjinAdmissionPolicy(),
+    "AH": AnhuiAdmissionPolicy(),
+    "FJ": FujianAdmissionPolicy(),
+    "HU": HubeiAdmissionPolicy(),
+    "HN": HunanAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [

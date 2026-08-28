@@ -280,7 +280,7 @@ def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_band
             for item in no_physics["recommendations"]
         )
         assert client.post("/api/v1/admissions/recommendations", headers=headers, json={
-            "province_code": "AH", "rank": 15000, "selected_subjects": ["物理"],
+            "province_code": "CQ", "rank": 15000, "selected_subjects": ["物理"],
         }).status_code == 404
 
 
@@ -407,9 +407,9 @@ def test_v09_beijing_shanghai_tianjin_use_three_plus_three_group_rules():
     region_categories = {"BJ": "北京", "SH": "上海", "TJ": "天津"}
     with TestClient(app) as client:
         policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
-        assert {item["code"] for item in policies} == {
+        assert {
             "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
-        }
+        }.issubset({item["code"] for item in policies})
         for code, maximum in expected_choices.items():
             policy = next(item for item in policies if item["code"] == code)
             assert policy["max_choices"] == maximum
@@ -443,3 +443,49 @@ def test_v09_beijing_shanghai_tianjin_use_three_plus_three_group_rules():
             })
             assert invalid.status_code == 422
             assert "3门有效选考科目" in invalid.json()["detail"]
+
+
+def test_v010_anhui_fujian_hubei_hunan_use_three_plus_one_plus_two_group_rules():
+    headers = {"Authorization": "Bearer demo:demo-fourteen-regions"}
+    expected_choices = {"AH": 45, "FJ": 50, "HU": 45, "HN": 45}
+    region_categories = {"AH": "安徽", "FJ": "福建", "HU": "湖北", "HN": "湖南"}
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {
+            "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
+            "AH", "FJ", "HU", "HN",
+        }
+        for code, maximum in expected_choices.items():
+            policy = next(item for item in policies if item["code"] == code)
+            assert policy["max_choices"] == maximum
+            assert set(policy["selectable_subjects"]) == {"物理", "历史", "化学", "生物", "政治", "地理"}
+
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={code}&category={region_categories[code]}",
+                headers=headers,
+            )
+            assert hub.status_code == 200
+            assert hub.json()["articles"]
+            assert all(item["province_code"] == code for item in hub.json()["articles"])
+
+            programs = client.get(
+                f"/api/v1/admissions/programs?province_code={code}", headers=headers,
+            ).json()
+            assert len(programs) == 6
+            assert all(item["choice_group_code"] for item in programs)
+            assert all(item["data_status"] == "demo" for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+            assert all(item["program"]["province_code"] == code for item in response.json()["recommendations"])
+
+            invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "历史", "化学"],
+            })
+            assert invalid.status_code == 422
+            assert "二选一" in invalid.json()["detail"]

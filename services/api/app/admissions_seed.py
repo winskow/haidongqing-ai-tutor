@@ -248,6 +248,42 @@ TIANJIN_DEMO_PROGRAMS = _build_province_demo_programs("TJ", "T", [
     ("沽上人文学院", "天津", "法学", "政法", "05", ["政治"], 23000),
 ], True, "普通本科批次A阶段")
 
+ANHUI_DEMO_PROGRAMS = _build_province_demo_programs("AH", "C", [
+    ("江淮科技大学", "合肥", "计算机科学与技术", "理工", "003", ["物理", "化学"], 12500),
+    ("徽州工程大学", "芜湖", "智能制造工程", "理工", "004", ["物理", "化学"], 15000),
+    ("皖江应用大学", "安庆", "数据科学与大数据技术", "综合", "005", ["物理", "化学"], 22000),
+    ("庐州财经学院", "合肥", "会计学", "财经", "001", ["历史"], 13500),
+    ("淮上师范学院", "蚌埠", "历史学（师范）", "师范", "002", ["历史"], 16500),
+    ("黄山人文学院", "黄山", "新闻传播学类", "综合", "001", ["历史"], 23000),
+], True, "普通本科批")
+
+FUJIAN_DEMO_PROGRAMS = _build_province_demo_programs("FJ", "F", [
+    ("闽海科技大学", "福州", "软件工程", "理工", "500", ["物理", "化学"], 12500),
+    ("鹭岛工程大学", "厦门", "智能制造工程", "理工", "500", ["物理", "化学"], 15000),
+    ("海峡应用大学", "泉州", "电子信息工程", "综合", "500", ["物理", "化学"], 22000),
+    ("榕城财经学院", "福州", "金融学", "财经", "999", ["历史"], 13500),
+    ("武夷师范学院", "南平", "汉语言文学（师范）", "师范", "999", ["历史"], 16500),
+    ("刺桐人文学院", "泉州", "法学", "政法", "999", ["历史"], 23000),
+], True, "普通类本科批")
+
+HUBEI_DEMO_PROGRAMS = _build_province_demo_programs("HU", "U", [
+    ("荆楚科技大学", "武汉", "计算机科学与技术", "理工", "02", ["物理", "化学"], 12500),
+    ("江汉工程大学", "武汉", "人工智能", "理工", "03", ["物理", "化学"], 15000),
+    ("三峡应用大学", "宜昌", "数据科学与大数据技术", "综合", "04", ["物理", "化学"], 22000),
+    ("楚商财经学院", "武汉", "会计学", "财经", "01", ["历史"], 13500),
+    ("襄阳师范学院", "襄阳", "历史学（师范）", "师范", "02", ["历史"], 16500),
+    ("东湖人文学院", "武汉", "新闻传播学类", "综合", "01", ["历史"], 23000),
+], True, "本科普通批")
+
+HUNAN_DEMO_PROGRAMS = _build_province_demo_programs("HN", "N", [
+    ("湘江科技大学", "长沙", "软件工程", "理工", "105", ["物理", "化学"], 12500),
+    ("岳麓工程大学", "长沙", "智能制造工程", "理工", "106", ["物理", "化学"], 15000),
+    ("洞庭应用大学", "岳阳", "电子信息工程", "综合", "104", ["物理", "化学"], 22000),
+    ("星城财经学院", "长沙", "金融学", "财经", "101", ["历史"], 13500),
+    ("衡岳师范学院", "衡阳", "汉语言文学（师范）", "师范", "102", ["历史"], 16500),
+    ("潇湘人文学院", "永州", "法学", "政法", "101", ["历史"], 23000),
+], True, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -259,6 +295,10 @@ DEMO_ADMISSION_PROGRAMS = [
     *BEIJING_DEMO_PROGRAMS,
     *SHANGHAI_DEMO_PROGRAMS,
     *TIANJIN_DEMO_PROGRAMS,
+    *ANHUI_DEMO_PROGRAMS,
+    *FUJIAN_DEMO_PROGRAMS,
+    *HUBEI_DEMO_PROGRAMS,
+    *HUNAN_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -394,4 +434,15 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-sh-2026-filing", "province_code": "SH", "category": "志愿填报", "title": "上海市2026年本科普通批次征求志愿问答", "summary": "本科普通批最多填报24个院校专业组，每组最多4个专业并填写愿否调剂。", "published_at": "2026-07-23", "source_name": "上海市教育考试院", "source_url": "https://www.shmeea.edu.cn/page/08000/20260723/20487.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-tj-2026-rules", "province_code": "TJ", "category": "天津", "title": "天津2026年普通本科批次志愿设置", "summary": "普通本科A阶段设置50个平行院校专业组，每组设置6个专业和1个服从调剂志愿。", "published_at": "2026-06-23", "source_name": "天津市教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260623/2293841403.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-tj-2026-guide", "province_code": "TJ", "category": "志愿填报", "title": "天津2026高考志愿填报服务清单", "summary": "汇总官方辅助系统、咨询周、模拟填报和招考信息发布渠道。", "published_at": "2026-06-12", "source_name": "天津市教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260612/2293726718.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-ah-2026-rules", "province_code": "AH", "category": "安徽", "title": "安徽省2026年普通高校招生录取工作实施办法", "summary": "普通本科批设置45个院校专业组志愿，每组设置6个专业并可选择专业服从。", "published_at": "2026-05-19", "source_name": "安徽省教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202605/20260519/2293475207-8.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-ah-2026-guide", "province_code": "AH", "category": "志愿填报", "title": "安徽省2026年普通高校招生考生志愿网上填报办法", "summary": "查看各批次填报时间、院校专业组设置和网上填报注意事项。", "published_at": "2026-06-15", "source_name": "安徽省教育招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293808939.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-fj-2026-rules", "province_code": "FJ", "category": "福建", "title": "福建省2026年普通高校招生录取实施办法", "summary": "普通类本科批常规志愿设置50个院校专业组，每组设置6个专业并可选择服从调剂。", "published_at": "2026-06-12", "source_name": "福建省教育考试院", "source_url": "https://www.eeafj.cn/gkptgkgsgg/20260612/14670.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-fj-2026-guide", "province_code": "FJ", "category": "志愿填报", "title": "福建省2026年普通高校招生志愿填报问答", "summary": "官方问答说明院校专业组志愿单位、专业数量和服从调剂规则。", "published_at": "2026-06-25", "source_name": "福建省教育考试院", "source_url": "https://www.eeafj.cn/gkptgkzkdt/20260625/14693.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-hu-2026-rules", "province_code": "HU", "category": "湖北", "title": "湖北省2026年本科普通批志愿设置", "summary": "本科普通批平行志愿以院校专业组为单位，最多可填报45个院校专业组。", "published_at": "2026-07-30", "source_name": "湖北省教育厅", "source_url": "https://jyt.hubei.gov.cn/bmdt/ztzl/gxzs/xxgk/ywgg/202607/t20260730_5986035.shtml", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-hu-2026-guide", "province_code": "HU", "category": "志愿填报", "title": "湖北省2026年普通高考志愿填报操作指南", "summary": "查看志愿填报时间、系统操作、院校专业组选择和安全注意事项。", "published_at": "2026-06-29", "source_name": "湖北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260629/2293848479.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-hn-2026-rules", "province_code": "HN", "category": "湖南", "title": "湖南省2026年高考志愿填报问答", "summary": "本科批设置45个院校专业组平行志愿，并按首选科目分别编制计划。", "published_at": "2026-06-16", "source_name": "湖南省教育考试院", "source_url": "https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/web/ksyzkzx/202606/t20260616_34004507.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-hn-2026-plan", "province_code": "HN", "category": "志愿填报", "title": "湖南省2026年普通高校招生录取投档操作办法", "summary": "查看院校专业组投档、平行志愿排序和录取流程的官方规定。", "published_at": "2026-06-04", "source_name": "湖南省教育考试院", "source_url": "https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/web/ksyzcfg/202606/t20260604_33993922.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

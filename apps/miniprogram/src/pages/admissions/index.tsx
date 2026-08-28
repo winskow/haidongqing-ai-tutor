@@ -79,9 +79,9 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.9 · TEN REGIONS</Text>
-      <Text className='title'>{hub?.policy.name || '十省市'}升学信息中心</Text>
-      <Text className='heroCopy'>浙粤苏鲁晋豫冀及北京、上海、天津共用一套工具、资讯和 AI 学习闭环。</Text>
+      <Text className='eyebrow'>V0.10 · FOURTEEN REGIONS</Text>
+      <Text className='title'>{hub?.policy.name || '十四省市'}升学信息中心</Text>
+      <Text className='heroCopy'>浙粤苏鲁晋豫冀、京沪津及皖闽鄂湘共用一套工具、资讯和 AI 学习闭环。</Text>
     </View>
     <Text className='provinceLabel'>选择高考省份</Text>
     <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace(/[省市]$/, '')}</Text></View>)}</View>
