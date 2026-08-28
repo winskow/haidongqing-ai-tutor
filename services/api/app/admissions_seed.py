@@ -284,6 +284,24 @@ HUNAN_DEMO_PROGRAMS = _build_province_demo_programs("HN", "N", [
     ("潇湘人文学院", "永州", "法学", "政法", "101", ["历史"], 23000),
 ], True, "本科批")
 
+JIANGXI_DEMO_PROGRAMS = _build_province_demo_programs("JX", "J", [
+    ("赣江科技大学", "南昌", "计算机科学与技术", "理工", "105", ["物理", "化学"], 12500),
+    ("庐山工程大学", "九江", "智能制造工程", "理工", "106", ["物理", "化学"], 15000),
+    ("瓷都应用大学", "景德镇", "数据科学与大数据技术", "综合", "104", ["物理", "化学"], 22000),
+    ("洪城财经学院", "南昌", "会计学", "财经", "101", ["历史"], 13500),
+    ("井冈师范学院", "吉安", "汉语言文学（师范）", "师范", "102", ["历史"], 16500),
+    ("章贡人文学院", "赣州", "法学", "政法", "101", ["历史"], 23000),
+], True, "本科批")
+
+LIAONING_DEMO_PROGRAMS = _build_province_demo_programs("LN", "L", [
+    ("辽河科技大学", "沈阳", "软件工程", "理工", "", ["物理", "化学"], 12500),
+    ("滨城工程大学", "大连", "人工智能", "理工", "", ["物理", "化学"], 15000),
+    ("渤海应用大学", "锦州", "电子信息工程", "综合", "", ["物理", "化学"], 22000),
+    ("盛京财经学院", "沈阳", "金融学", "财经", "", ["历史"], 13500),
+    ("辽西师范学院", "朝阳", "历史学（师范）", "师范", "", ["历史"], 16500),
+    ("鸭绿江人文学院", "丹东", "新闻传播学类", "综合", "", ["历史"], 23000),
+], False, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -299,6 +317,8 @@ DEMO_ADMISSION_PROGRAMS = [
     *FUJIAN_DEMO_PROGRAMS,
     *HUBEI_DEMO_PROGRAMS,
     *HUNAN_DEMO_PROGRAMS,
+    *JIANGXI_DEMO_PROGRAMS,
+    *LIAONING_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -445,4 +465,11 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-hu-2026-guide", "province_code": "HU", "category": "志愿填报", "title": "湖北省2026年普通高考志愿填报操作指南", "summary": "查看志愿填报时间、系统操作、院校专业组选择和安全注意事项。", "published_at": "2026-06-29", "source_name": "湖北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260629/2293848479.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-hn-2026-rules", "province_code": "HN", "category": "湖南", "title": "湖南省2026年高考志愿填报问答", "summary": "本科批设置45个院校专业组平行志愿，并按首选科目分别编制计划。", "published_at": "2026-06-16", "source_name": "湖南省教育考试院", "source_url": "https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/web/ksyzkzx/202606/t20260616_34004507.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-hn-2026-plan", "province_code": "HN", "category": "志愿填报", "title": "湖南省2026年普通高校招生录取投档操作办法", "summary": "查看院校专业组投档、平行志愿排序和录取流程的官方规定。", "published_at": "2026-06-04", "source_name": "湖南省教育考试院", "source_url": "https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/web/ksyzcfg/202606/t20260604_33993922.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-jx-2026-rules", "province_code": "JX", "category": "江西", "title": "江西省2026年普通高考志愿填报及投档规则", "summary": "本科批设置45个院校专业组平行志愿，每组设置6个专业并选择是否服从调剂。", "published_at": "2026-06-15", "source_name": "江西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293810225.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-jx-2026-simulation", "province_code": "JX", "category": "志愿填报", "title": "江西省2026年普通高考模拟志愿填报公告", "summary": "查看模拟填报时间、普通高考综合管理平台和操作演示入口。", "published_at": "2026-06-05", "source_name": "江西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260605/2293582787.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-ln-2026-rules", "province_code": "LN", "category": "辽宁", "title": "辽宁省2026年普通高等学校招生简章", "summary": "本科批设置112个“专业+学校”平行志愿，考生可填满或选择填报其中部分志愿。", "published_at": "2026-03-04", "source_name": "辽宁招生考试之窗", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202603/20260304/2293449167.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-ln-2026-guide", "province_code": "LN", "category": "志愿填报", "title": "辽宁省2026年普通高校招生志愿填报须知", "summary": "查看112个本科批志愿设置、填报系统操作、密码管理和招生章程核对要求。", "published_at": "2026-06-22", "source_name": "辽宁招生考试之窗", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260622/2293833143.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

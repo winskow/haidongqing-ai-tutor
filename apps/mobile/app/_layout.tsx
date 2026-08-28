@@ -18,7 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="exam" options={{ title: '记录一次考试', headerBackTitle: '返回' }} />
         <Stack.Screen name="goal" options={{ title: '设置目标', headerBackTitle: '返回' }} />
         <Stack.Screen name="learning" options={{ title: '目标进度', headerBackTitle: '首页' }} />
-        <Stack.Screen name="admissions" options={{ title: '十四省市升学信息中心', headerBackTitle: '返回' }} />
+        <Stack.Screen name="admissions" options={{ title: '十六省市升学信息中心', headerBackTitle: '返回' }} />
       </Stack>
     </AuthProvider>
   );

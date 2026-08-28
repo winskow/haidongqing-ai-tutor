@@ -48,7 +48,7 @@ export default function HomeScreen() {
 
     <Pressable style={styles.admissions} onPress={() => router.push('/admissions')}>
       <View style={styles.admissionsIcon}><Ionicons name="map-outline" size={22} color={colors.primary} /></View>
-      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.10 · 十四省市试点</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>十四省市规则、资讯与志愿单位动态切换</Text></View>
+      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.11 · 十六省市试点</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>十六省市规则、资讯与志愿单位动态切换</Text></View>
       <Ionicons name="chevron-forward" size={19} color={colors.primary} />
     </Pressable>
 
@@ -72,7 +72,7 @@ export default function HomeScreen() {
       <Action icon="document-text-outline" title="录入考试" caption={`${dashboard?.recentExams.length || 0}/3 次趋势基线`} onPress={() => router.push('/exam')} />
       <Action icon="flag-outline" title="设置目标" caption={dashboard?.goal ? '目标已建立' : '设置各科目标分'} onPress={() => router.push('/goal')} />
       <Action icon="analytics-outline" title="差距与计划" caption={biggestGap ? `${biggestGap.subject}优先` : '等待成绩数据'} onPress={() => router.push('/learning')} />
-      <Action icon="school-outline" title="升学中心" caption="十四省市 · 工具、志愿与资讯" onPress={() => router.push('/admissions')} />
+      <Action icon="school-outline" title="升学中心" caption="十六省市 · 工具、志愿与资讯" onPress={() => router.push('/admissions')} />
     </View>
 
     <Text style={styles.sectionTitle}>我的学习状态</Text>

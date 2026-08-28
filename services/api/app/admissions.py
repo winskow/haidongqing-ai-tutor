@@ -270,6 +270,32 @@ class HunanAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class JiangxiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="JX", name="江西省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="本科批按物理、历史科目组分列，以院校专业组、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293810225.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class LiaoningAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="LN", name="辽宁省", admission_year=2026,
+        choice_unit="1个“专业+学校”", max_choices=112,
+        ranking_basis="本科批按物理、历史学科类分列，以专业选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202603/20260304/2293449167.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -285,6 +311,8 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "FJ": FujianAdmissionPolicy(),
     "HU": HubeiAdmissionPolicy(),
     "HN": HunanAdmissionPolicy(),
+    "JX": JiangxiAdmissionPolicy(),
+    "LN": LiaoningAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [
