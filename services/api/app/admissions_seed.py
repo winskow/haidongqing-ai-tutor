@@ -163,10 +163,72 @@ JIANGSU_DEMO_PROGRAMS = [
     },
 ]
 
+
+def _build_province_demo_programs(
+    code: str, prefix: str, universities: list[tuple[str, str, str, str, str, list[str], int]],
+    uses_groups: bool,
+) -> list[dict]:
+    programs = []
+    for index, (university, city, major, university_type, group, subjects, min_rank) in enumerate(universities, 1):
+        program = {
+            "id": f"{code.lower()}-demo-{index:03d}", "province_code": code, "admission_year": 2026,
+            "batch": "普通类本科批" if code != "SD" else "普通类常规批",
+            "university_code": f"{prefix}{index:03d}", "university_name": f"{university}（演示）",
+            "major_code": "001", "major_name": major, "city": city,
+            "university_type": university_type, "education_level": "本科", "required_subjects": subjects,
+            "requirement_mode": "all" if subjects else "none", "plan_count": 20 + index * 4,
+            "tuition": 5000 + index * 200, "min_score": 630 - index * 7, "min_rank": min_rank,
+        }
+        if uses_groups:
+            program["choice_group_code"] = group
+        programs.append(program)
+    return programs
+
+
+SHANDONG_DEMO_PROGRAMS = _build_province_demo_programs("SD", "R", [
+    ("齐鲁科技大学", "济南", "计算机科学与技术", "理工", "", ["物理", "化学"], 12500),
+    ("海岱工程大学", "青岛", "智能制造工程", "理工", "", ["物理", "化学"], 15000),
+    ("鲁中应用大学", "淄博", "数据科学与大数据技术", "综合", "", ["物理", "化学"], 22000),
+    ("泉城财经学院", "济南", "金融学", "财经", "", [], 13500),
+    ("胶东师范学院", "烟台", "汉语言文学（师范）", "师范", "", ["历史"], 16500),
+    ("沂蒙人文学院", "临沂", "新闻传播学类", "综合", "", ["政治"], 23000),
+], False)
+
+SHANXI_DEMO_PROGRAMS = _build_province_demo_programs("SX", "X", [
+    ("晋阳科技大学", "太原", "软件工程", "理工", "05", ["物理", "化学"], 12500),
+    ("并州工程大学", "太原", "智能制造工程", "理工", "06", ["物理", "化学"], 15000),
+    ("河东应用大学", "运城", "数据科学与大数据技术", "综合", "04", ["物理", "化学"], 22000),
+    ("晋商财经学院", "太原", "会计学", "财经", "01", ["历史"], 13500),
+    ("上党师范学院", "长治", "历史学（师范）", "师范", "02", ["历史"], 16500),
+    ("云中人文学院", "大同", "新闻传播学类", "综合", "01", ["历史"], 23000),
+], True)
+
+HENAN_DEMO_PROGRAMS = _build_province_demo_programs("HA", "A", [
+    ("中原科技大学", "郑州", "计算机科学与技术", "理工", "105", ["物理", "化学"], 12500),
+    ("嵩岳工程大学", "郑州", "人工智能", "理工", "106", ["物理", "化学"], 15000),
+    ("河洛应用大学", "洛阳", "电子信息工程", "综合", "104", ["物理", "化学"], 22000),
+    ("商都财经学院", "郑州", "金融学", "财经", "101", ["历史"], 13500),
+    ("牧野师范学院", "新乡", "汉语言文学（师范）", "师范", "102", ["历史"], 16500),
+    ("汴梁人文学院", "开封", "法学", "政法", "101", ["历史"], 23000),
+], True)
+
+HEBEI_DEMO_PROGRAMS = _build_province_demo_programs("HB", "B", [
+    ("燕赵科技大学", "石家庄", "软件工程", "理工", "", ["物理", "化学"], 12500),
+    ("渤海工程大学", "秦皇岛", "智能制造工程", "理工", "", ["物理", "化学"], 15000),
+    ("冀中应用大学", "保定", "数据科学与大数据技术", "综合", "", ["物理", "化学"], 22000),
+    ("滹沱财经学院", "石家庄", "会计学", "财经", "", ["历史"], 13500),
+    ("赵州师范学院", "邯郸", "历史学（师范）", "师范", "", ["历史"], 16500),
+    ("塞外人文学院", "张家口", "新闻传播学类", "综合", "", ["历史"], 23000),
+], False)
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
     *JIANGSU_DEMO_PROGRAMS,
+    *SHANDONG_DEMO_PROGRAMS,
+    *SHANXI_DEMO_PROGRAMS,
+    *HENAN_DEMO_PROGRAMS,
+    *HEBEI_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -283,3 +345,14 @@ ADMISSION_ARTICLES = [
         "is_official": 1, "is_pinned": 0, "data_status": "official",
     },
 ]
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-sd-2026-rules", "province_code": "SD", "category": "山东", "title": "山东省2026年普通类常规批志愿规则", "summary": "普通类常规批以“专业（专业类）+学校”为志愿单位，每次最多填报96个志愿。", "published_at": "2026-06-26", "source_name": "山东省教育招生考试院", "source_url": "https://www.sdzk.cn/NewsInfo.aspx?NewsID=7285", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-sd-2026-opinions", "province_code": "SD", "category": "志愿填报", "title": "山东省2026年普通高校招生录取工作意见", "summary": "查看2026年普通高校招生批次、志愿设置、投档与录取安排。", "published_at": "2026-06-19", "source_name": "山东省教育招生考试院", "source_url": "https://www.sdzk.cn/NewsInfo.aspx?BCID=20&CID=1117&NewsID=7251", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-sx-2026-rules", "province_code": "SX", "category": "山西", "title": "山西省2026年普通本科批院校专业组规则", "summary": "普通本科批可填报45个院校专业组，每组可填6个专业并选择是否服从调剂。", "published_at": "2026-07-25", "source_name": "山西省招生考试管理中心", "source_url": "https://oa.sxjyksfw.cn/news/ptgk/20260725/n2026072530904134.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-sx-reform", "province_code": "SX", "category": "选科", "title": "山西新高考3+1+2与院校专业组说明", "summary": "选考科目由物理、历史二选一，再从化学、生物、政治、地理中选择两门。", "published_at": "2025-01-23", "source_name": "山西省招生考试管理中心", "source_url": "https://oa.sxjyksfw.cn/news/ptgk/20250123/n2025012312083257.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-ha-reform", "province_code": "HA", "category": "河南", "title": "河南普通本科批院校专业组与新高考规则", "summary": "普通本科批设置48个院校专业组志愿，并按物理、历史首选科目分别编制计划。", "published_at": "2025-01-22", "source_name": "河南省教育考试院", "source_url": "https://www.haeea.cn/a/202501/43452_db58ed70.shtml", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-ha-2026-consult", "province_code": "HA", "category": "志愿填报", "title": "河南省2026年普通高招咨询活动安排", "summary": "查看2026年普通本科批等招生咨询活动、官方渠道与时间安排。", "published_at": "2026-05-27", "source_name": "河南省教育考试院", "source_url": "https://www.haeea.cn/a/202605/43679_3f6632a0.shtml", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-hb-2026-guide", "province_code": "HB", "category": "河北", "title": "河北省2026年普通高考志愿填报须知", "summary": "本科批采用“专业（类）+学校”平行志愿模式，每次最多填报96个志愿。", "published_at": "2026-06-18", "source_name": "河北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260618/2293825993.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-hb-reference", "province_code": "HB", "category": "志愿填报", "title": "河北高考志愿智能参考系统说明", "summary": "官方参考系统提供计划查询、往年录取情况、筛选排序及报表导出，不能替代正式填报。", "published_at": "2025-06-25", "source_name": "河北省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202506/20250625/2293390669.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])

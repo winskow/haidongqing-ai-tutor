@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from urllib.parse import quote
 from uuid import uuid4
@@ -18,6 +19,8 @@ from .schemas import (
     SubjectTarget, TaskUpdate, WeeklyReview,
 )
 from .admissions_seed import ADMISSION_ARTICLES, DEMO_ADMISSION_PROGRAMS
+
+SQLITE_INITIALIZE_LOCK = Lock()
 
 
 def now() -> datetime:
@@ -100,7 +103,10 @@ class SQLiteRepository(Repository):
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        self._initialize()
+        # FastAPI may resolve the cached dependency concurrently on first load.
+        # Serialize schema upgrades so two workers cannot add the same legacy column.
+        with SQLITE_INITIALIZE_LOCK:
+            self._initialize()
 
     def _connect(self):
         connection = sqlite3.connect(self.path)

@@ -16,7 +16,10 @@ const featureIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
   'trending-up': 'trending-up-outline', 'stats-chart': 'stats-chart-outline', checkbox: 'checkbox-outline',
   locate: 'locate-outline', ribbon: 'ribbon-outline', shield: 'shield-checkmark-outline',
 };
-const provinceCodeFromName = (province?: string) => province?.includes('广东') ? 'GD' : province?.includes('江苏') ? 'JS' : 'ZJ';
+const provinceCodes = [
+  ['广东', 'GD'], ['江苏', 'JS'], ['山东', 'SD'], ['山西', 'SX'], ['河南', 'HA'], ['河北', 'HB'],
+] as const;
+const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
@@ -81,9 +84,9 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.7 · THREE PROVINCES</Text>
-      <Text style={styles.title}>{hub?.policy.name || '三省'}升学信息中心</Text>
-      <Text style={styles.heroCopy}>浙江、广东、江苏共用同一套志愿工具、官方资讯和 AI 学习闭环，可按省份规则动态切换。</Text>
+      <Text style={styles.kicker}>V0.8 · SEVEN PROVINCES</Text>
+      <Text style={styles.title}>{hub?.policy.name || '七省'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>浙江、广东、江苏、山东、山西、河南、河北共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
     </View>
 
     <Text style={styles.provinceLabel}>选择高考省份</Text>
@@ -173,7 +176,7 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 24, marginTop: 8, marginBottom: 16 },
   kicker: { color: '#B8CEC4', fontSize: 11, letterSpacing: 1.3 }, title: { color: colors.white, fontSize: 29, fontWeight: '800', marginTop: 8 },
   heroCopy: { color: '#C9D8D1', lineHeight: 21, marginTop: 10 }, policyCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 18, marginBottom: 26, gap: 8 },
-  provinceLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 8 }, provinceTabs: { flexDirection: 'row', gap: 8, marginBottom: 4 }, provinceTab: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, provinceTabActive: { backgroundColor: colors.primary, borderColor: colors.primary }, provinceTabText: { color: colors.textMuted, fontWeight: '800', fontSize: 13 }, provinceTabTextActive: { color: colors.white },
+  provinceLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 8 }, provinceTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 }, provinceTab: { width: '23%', alignItems: 'center', paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, provinceTabActive: { backgroundColor: colors.primary, borderColor: colors.primary }, provinceTabText: { color: colors.textMuted, fontWeight: '800', fontSize: 13 }, provinceTabTextActive: { color: colors.white },
   policyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, policyTitle: { color: colors.text, fontWeight: '800', fontSize: 17 }, pilot: { color: colors.primary, backgroundColor: colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, fontSize: 11, fontWeight: '700' },
   link: { color: colors.primary, fontWeight: '700', fontSize: 12 }, section: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 24, marginBottom: 14 },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 12, gap: 12 }, sectionCompact: { color: colors.text, fontWeight: '800', fontSize: 19 }, sectionHint: { color: colors.textMuted, fontSize: 10, flex: 1, textAlign: 'right' },

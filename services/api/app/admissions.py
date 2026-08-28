@@ -99,10 +99,82 @@ class JiangsuAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class ShandongAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="SD",
+        name="山东省",
+        admission_year=2026,
+        choice_unit="1个“专业（专业类）+学校”",
+        max_choices=96,
+        ranking_basis="普通类常规批按位次优先、遵循志愿投档，并先校验专业选考科目要求",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理"],
+        official_source_url="https://www.sdzk.cn/NewsInfo.aspx?NewsID=7285",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class ShanxiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="SX",
+        name="山西省",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内最多6个专业并可选择服从调剂）",
+        max_choices=45,
+        ranking_basis="普通类按物理、历史分别编制计划，依次检索院校专业组并校验选考科目要求",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://oa.sxjyksfw.cn/news/ptgk/20260725/n2026072530904134.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class HenanAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HA",
+        name="河南省",
+        admission_year=2026,
+        choice_unit="1个院校专业组（组内1—6个专业并可选择服从调剂）",
+        max_choices=48,
+        ranking_basis="普通本科批按物理、历史分别编制计划，以院校专业组、选科要求及位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.haeea.cn/a/202501/43452_db58ed70.shtml",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class HebeiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HB",
+        name="河北省",
+        admission_year=2026,
+        choice_unit="1个“专业（类）+学校”",
+        max_choices=96,
+        ranking_basis="普通本科批按物理、历史科目组合分别投档，以专业（类）、选科要求和位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260618/2293825993.html",
+        status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
     "JS": JiangsuAdmissionPolicy(),
+    "SD": ShandongAdmissionPolicy(),
+    "SX": ShanxiAdmissionPolicy(),
+    "HA": HenanAdmissionPolicy(),
+    "HB": HebeiAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [

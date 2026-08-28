@@ -2,6 +2,7 @@ import asyncio
 import os
 import sqlite3
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 os.environ["APP_ENV"] = "development"
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.auth import issue_session_token
 from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service
+from app.repositories import SQLiteRepository
 
 
 def setup_module():
@@ -25,6 +27,25 @@ def setup_module():
 def teardown_module():
     path = Path(os.environ["DATABASE_PATH"])
     if path.exists(): path.unlink()
+
+
+def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
+    path = Path(tempfile.gettempdir()) / "haidongqing-api-concurrent-init.db"
+    if path.exists():
+        path.unlink()
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            repositories = list(pool.map(lambda _: SQLiteRepository(path), range(4)))
+        assert len(repositories) == 4
+        db = sqlite3.connect(path)
+        try:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
+            assert "choice_group_code" in columns
+        finally:
+            db.close()
+    finally:
+        if path.exists():
+            path.unlink()
 
 
 def test_complete_demo_flow_and_isolation():
@@ -291,7 +312,7 @@ def test_v07_guangdong_and_jiangsu_pilots_use_dynamic_rules_and_subject_validati
     headers = {"Authorization": "Bearer demo:demo-three-provinces"}
     with TestClient(app) as client:
         policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
-        assert {item["code"] for item in policies} == {"ZJ", "GD", "JS"}
+        assert {"ZJ", "GD", "JS"}.issubset({item["code"] for item in policies})
         assert next(item for item in policies if item["code"] == "GD")["max_choices"] == 45
         assert next(item for item in policies if item["code"] == "JS")["max_choices"] == 40
 
@@ -325,3 +346,54 @@ def test_v07_guangdong_and_jiangsu_pilots_use_dynamic_rules_and_subject_validati
         })
         assert invalid.status_code == 422
         assert "二选一" in invalid.json()["detail"]
+
+
+def test_v08_shandong_shanxi_henan_hebei_pilots_share_registry_and_validate_rules():
+    headers = {"Authorization": "Bearer demo:demo-seven-provinces"}
+    expected_choices = {"SD": 96, "SX": 45, "HA": 48, "HB": 96}
+    province_categories = {"SD": "山东", "SX": "山西", "HA": "河南", "HB": "河北"}
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {"ZJ", "GD", "JS", "SD", "SX", "HA", "HB"}
+        for code, maximum in expected_choices.items():
+            assert next(item for item in policies if item["code"] == code)["max_choices"] == maximum
+
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={code}&category={province_categories[code]}",
+                headers=headers,
+            )
+            assert hub.status_code == 200
+            assert hub.json()["articles"]
+            assert all(item["province_code"] == code for item in hub.json()["articles"])
+
+            programs = client.get(
+                f"/api/v1/admissions/programs?province_code={code}", headers=headers,
+            ).json()
+            assert len(programs) == 6
+            if code in {"SX", "HA"}:
+                assert all(item["choice_group_code"] for item in programs)
+            else:
+                assert all(item["choice_group_code"] is None for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+            assert all(item["program"]["province_code"] == code for item in response.json()["recommendations"])
+
+        for code in ("SX", "HA", "HB"):
+            invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "历史", "化学"],
+            })
+            assert invalid.status_code == 422
+            assert "二选一" in invalid.json()["detail"]
+
+        invalid_shandong = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "SD", "rank": 15000,
+            "selected_subjects": ["物理", "化学", "技术"],
+        })
+        assert invalid_shandong.status_code == 422
+        assert "3门有效选考科目" in invalid_shandong.json()["detail"]

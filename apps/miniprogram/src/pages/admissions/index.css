@@ -4,8 +4,8 @@
 .title { color: #fff; font-size: 27px; font-weight: 800; margin-top: 8px; }
 .heroCopy { color: #c9d8d1; font-size: 13px; line-height: 1.7; margin-top: 9px; }
 .provinceLabel { display: block; color: #66736c; font-size: 11px; font-weight: 700; margin: 4px 0 8px; }
-.provinceTabs { display: flex; gap: 8px; margin-bottom: 5px; }
-.provinceTab { flex: 1; text-align: center; padding: 11px 0; border: 1px solid #e1e7e2; border-radius: 13px; background: #fff; color: #66736c; font-size: 13px; font-weight: 800; }
+.provinceTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+.provinceTab { width: calc(25% - 6px); box-sizing: border-box; text-align: center; padding: 11px 0; border: 1px solid #e1e7e2; border-radius: 13px; background: #fff; color: #66736c; font-size: 13px; font-weight: 800; }
 .provinceTabActive { color: #fff; background: #176b4d; border-color: #176b4d; }
 .sectionHead { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 13px; }
 .sectionTitle.compact { margin: 0; }

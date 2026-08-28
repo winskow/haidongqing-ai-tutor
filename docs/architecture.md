@@ -1,4 +1,4 @@
-# V0.7 APP + 微信小程序 + 三省升学信息中心架构与安全边界
+# V0.8 APP + 微信小程序 + 七省升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -13,7 +13,7 @@ FastAPI /api/v1
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
   ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
-  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS，后续按省份注册适配器
+  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
   └─ AIProvider：Mock 或 OpenAI
           ↓
@@ -53,6 +53,13 @@ V0.7 的三省扩展边界：
 - 广东、江苏的 `ThreePlusOnePlusTwoAdmissionPolicy` 要求物理/历史二选一，并从化学、生物、政治、地理中选择两门。
 - APP 和微信小程序只传 `province_code`、位次和选科；省级志愿数量、志愿单位、频道和匹配规则全部由 FastAPI 返回。
 - 当前两省目录为虚构演示数据，位次分层阈值只用于验证产品闭环，不得用于真实填报。
+
+V0.8 的七省扩展边界：
+
+- 山东继续使用 3+3 选科并采用“专业（专业类）+学校”单位；河北使用 3+1+2 并采用“专业（类）+学校”单位，两省均配置 96 个普通类本科志愿。
+- 山西、河南复用 `ThreePlusOnePlusTwoAdmissionPolicy`，分别配置 45、48 个院校专业组；专业组编号只用于组模式省份。
+- APP 和小程序从同一省级注册表动态渲染七省入口，省份增长不新增客户端业务分支；多省按钮采用自动换行布局。
+- 四个新增省份的院校、分数与位次均为虚构演示数据；官方来源只用于核验志愿结构和选科规则。
 
 V0.6 的内容边界：
 

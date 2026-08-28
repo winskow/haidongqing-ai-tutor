@@ -79,9 +79,9 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.7 · THREE PROVINCES</Text>
-      <Text className='title'>{hub?.policy.name || '三省'}升学信息中心</Text>
-      <Text className='heroCopy'>浙江、广东、江苏共用一套工具、资讯和 AI 学习闭环。</Text>
+      <Text className='eyebrow'>V0.8 · SEVEN PROVINCES</Text>
+      <Text className='title'>{hub?.policy.name || '七省'}升学信息中心</Text>
+      <Text className='heroCopy'>浙江、广东、江苏、山东、山西、河南、河北共用一套工具、资讯和 AI 学习闭环。</Text>
     </View>
     <Text className='provinceLabel'>选择高考省份</Text>
     <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace('省', '')}</Text></View>)}</View>
