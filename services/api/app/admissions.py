@@ -400,6 +400,58 @@ class ChongqingAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class HainanAdmissionPolicy(ProvinceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HI", name="海南省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=30,
+        ranking_basis="本科普通批以院校专业组、选考科目要求和省内位次为核心参考",
+        selectable_subjects=["物理", "化学", "生物", "政治", "历史", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202605/20260529/2293505726-10.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class GansuAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="GS", name="甘肃省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="本科批按物理、历史科目组合分列，以院校专业组、选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://zwfw.gansu.gov.cn/jingtai/zczx/tzgg/art/2026/art_4edaa488c87e4772addbac3f7f023983.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class QinghaiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="QH", name="青海省", admission_year=2026,
+        choice_unit="1个专业（类）+1个院校", max_choices=96,
+        ranking_basis="本科批次按物理、历史科目组合分列，以专业选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260617/2293823401-5.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class NingxiaAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="NX", name="宁夏回族自治区", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="本科批B段按物理、历史科目组合分列，以院校专业组、选科要求和区内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://jyt.nx.gov.cn/xwdt/tzgg/202501/t20250123_4802410.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -425,6 +477,10 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "GZ": GuizhouAdmissionPolicy(),
     "GX": GuangxiAdmissionPolicy(),
     "CQ": ChongqingAdmissionPolicy(),
+    "HI": HainanAdmissionPolicy(),
+    "GS": GansuAdmissionPolicy(),
+    "QH": QinghaiAdmissionPolicy(),
+    "NX": NingxiaAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [

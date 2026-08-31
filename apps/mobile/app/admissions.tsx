@@ -25,6 +25,7 @@ const provinceCodes = [
   ['吉林', 'JL'],
   ['黑龙江', 'HL'], ['云南', 'YN'], ['贵州', 'GZ'],
   ['广西', 'GX'], ['重庆', 'CQ'],
+  ['海南', 'HI'], ['甘肃', 'GS'], ['青海', 'QH'], ['宁夏', 'NX'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
 
@@ -91,9 +92,9 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.15 · TWENTY-FOUR REGIONS</Text>
-      <Text style={styles.title}>{hub?.policy.name || '二十四省市'}升学信息中心</Text>
-      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵及桂渝共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
+      <Text style={styles.kicker}>V0.16 · TWENTY-EIGHT REGIONS</Text>
+      <Text style={styles.title}>{hub?.policy.name || '二十八省区市'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵、桂渝及琼甘青宁共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
     </View>
 
     <Text style={styles.provinceLabel}>选择高考省份</Text>

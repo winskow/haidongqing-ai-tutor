@@ -374,6 +374,42 @@ CHONGQING_DEMO_PROGRAMS = _build_province_demo_programs("CQ", "V", [
     ("嘉陵人文学院", "重庆", "法学", "政法", "", ["历史"], 23000),
 ], False, "本科批")
 
+HAINAN_DEMO_PROGRAMS = _build_province_demo_programs("HI", "I", [
+    ("琼海科技大学", "海口", "计算机科学与技术", "理工", "05", ["物理", "化学"], 12500),
+    ("椰城工程大学", "海口", "人工智能", "理工", "06", ["物理", "化学"], 15000),
+    ("南海应用大学", "三亚", "电子信息工程", "综合", "04", ["物理", "化学"], 22000),
+    ("琼州财经学院", "海口", "会计学", "财经", "01", ["历史"], 13500),
+    ("五指山师范学院", "五指山", "汉语言文学（师范）", "师范", "02", ["历史"], 16500),
+    ("天涯人文学院", "三亚", "法学", "政法", "01", ["历史"], 23000),
+], True, "本科普通批")
+
+GANSU_DEMO_PROGRAMS = _build_province_demo_programs("GS", "R", [
+    ("陇原科技大学", "兰州", "软件工程", "理工", "005", ["物理", "化学"], 12500),
+    ("黄河工程大学", "兰州", "人工智能", "理工", "006", ["物理", "化学"], 15000),
+    ("河西应用大学", "张掖", "电子信息工程", "综合", "004", ["物理", "化学"], 22000),
+    ("金城财经学院", "兰州", "金融学", "财经", "001", ["历史"], 13500),
+    ("陇东师范学院", "庆阳", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("敦煌人文学院", "酒泉", "法学", "政法", "001", ["历史"], 23000),
+], True, "本科批")
+
+QINGHAI_DEMO_PROGRAMS = _build_province_demo_programs("QH", "Q", [
+    ("河湟科技大学", "西宁", "计算机科学与技术", "理工", "", ["物理", "化学"], 12500),
+    ("昆仑工程大学", "西宁", "人工智能", "理工", "", ["物理", "化学"], 15000),
+    ("柴达木应用大学", "海西", "电子信息工程", "综合", "", ["物理", "化学"], 22000),
+    ("夏都财经学院", "西宁", "会计学", "财经", "", ["历史"], 13500),
+    ("青海湖师范学院", "海北", "汉语言文学（师范）", "师范", "", ["历史"], 16500),
+    ("三江源人文学院", "玉树", "法学", "政法", "", ["历史"], 23000),
+], False, "本科批次")
+
+NINGXIA_DEMO_PROGRAMS = _build_province_demo_programs("NX", "N", [
+    ("塞上科技大学", "银川", "软件工程", "理工", "005", ["物理", "化学"], 12500),
+    ("贺兰工程大学", "银川", "人工智能", "理工", "006", ["物理", "化学"], 15000),
+    ("黄河应用大学", "吴忠", "电子信息工程", "综合", "004", ["物理", "化学"], 22000),
+    ("宁商财经学院", "银川", "金融学", "财经", "001", ["历史"], 13500),
+    ("六盘山师范学院", "固原", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("沙湖人文学院", "石嘴山", "法学", "政法", "001", ["历史"], 23000),
+], True, "本科批B段")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -399,6 +435,10 @@ DEMO_ADMISSION_PROGRAMS = [
     *GUIZHOU_DEMO_PROGRAMS,
     *GUANGXI_DEMO_PROGRAMS,
     *CHONGQING_DEMO_PROGRAMS,
+    *HAINAN_DEMO_PROGRAMS,
+    *GANSU_DEMO_PROGRAMS,
+    *QINGHAI_DEMO_PROGRAMS,
+    *NINGXIA_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -580,4 +620,15 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-gx-2026-plan", "province_code": "GX", "category": "志愿填报", "title": "广西2026年普通高校招生考试和录取工作方案", "summary": "查看物理、历史首选科目分列、院校专业组编制和各批次投档安排。", "published_at": "2026-06-05", "source_name": "广西壮族自治区教育厅", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260605/2293582513.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-cq-2026-rules", "province_code": "CQ", "category": "重庆", "title": "重庆市2026年普通高等学校招生工作实施办法", "summary": "本科批设置96个专业平行志愿，以“1个专业（类）+1个学校”为一个志愿。", "published_at": "2026-04-30", "source_name": "重庆市教育委员会", "source_url": "https://jw.cq.gov.cn/zwgk/zfxxgkml/zcwj/gfxwj/202604/t20260430_15650419.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-cq-2026-guide", "province_code": "CQ", "category": "志愿填报", "title": "重庆市2026年普通高校招生工作实施办法政策问答", "summary": "查看96个本科专业平行志愿、批次设置和官方填报注意事项。", "published_at": "2026-06-01", "source_name": "重庆市人民政府", "source_url": "https://www.cq.gov.cn/zwgk/zfxxgkml/zcwd/cqs2026nptgdxxzsgzssbf/", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-hi-2026-rules", "province_code": "HI", "category": "海南", "title": "2026年海南省普通高校招生实施办法", "summary": "本科普通批设置30个院校专业组，每组设置6个专业和服从专业调剂志愿。", "published_at": "2026-05-29", "source_name": "海南省考试局", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202605/20260529/2293505726-10.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-hi-2026-guide", "province_code": "HI", "category": "志愿填报", "title": "海南省2026年普通高校招生本科批志愿公告", "summary": "查看本科普通批院校专业组设置、选考科目要求和填报注意事项。", "published_at": "2026-07-02", "source_name": "海南省考试局", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202607/20260702/2293870306.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-gs-2026-rules", "province_code": "GS", "category": "甘肃", "title": "甘肃省2026年普通高校招生网上填报志愿实施办法", "summary": "普通类本科批设置45个院校专业组，每组设置6个专业和服从调剂选项。", "published_at": "2026-06-26", "source_name": "甘肃省教育考试院", "source_url": "https://zwfw.gansu.gov.cn/jingtai/zczx/tzgg/art/2026/art_4edaa488c87e4772addbac3f7f023983.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-gs-2026-helper", "province_code": "GS", "category": "志愿填报", "title": "甘肃省2026年高考志愿填报辅助系统升级公告", "summary": "查看成绩、位次、选科与院校专业组招生要求的官方辅助查询说明。", "published_at": "2026-06-18", "source_name": "甘肃省教育考试院", "source_url": "https://www.huining.gov.cn/xxgk/fdzdgknr/zzt/rdhy/art/2026/art_ac79344b16b44da290a99575b010ec2e.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-qh-2026-rules", "province_code": "QH", "category": "青海", "title": "青海省2026年普通高等学校招生录取工作实施细则", "summary": "本科批次设置96个专业（类）平行志愿，不设专业调剂选项。", "published_at": "2026-06-17", "source_name": "青海省教育考试网", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260617/2293823401-5.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-qh-2026-guide", "province_code": "QH", "category": "志愿填报", "title": "青海省2026年专业平行志愿填报规则", "summary": "查看本科⑦段96个专业（类）志愿、检索顺序和征集志愿规则。", "published_at": "2026-06-17", "source_name": "青海省教育考试网", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260617/2293823401-6.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-nx-2026-rules", "province_code": "NX", "category": "宁夏", "title": "宁夏普通高校招生考试和录取工作实施方案", "summary": "本科批B段设置45个院校专业组，每组设置6个专业并可选择服从调剂。", "published_at": "2025-01-23", "source_name": "宁夏回族自治区教育厅", "source_url": "https://jyt.nx.gov.cn/xwdt/tzgg/202501/t20250123_4802410.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-nx-2026-guide", "province_code": "NX", "category": "志愿填报", "title": "宁夏2026年普通高校招生网上填报志愿通告", "summary": "查看本科批次填报时间、考生服务平台和征集志愿官方通知渠道。", "published_at": "2026-06-15", "source_name": "宁夏教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293808969.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

@@ -666,10 +666,10 @@ def test_v015_guangxi_chongqing_group_and_direct_units():
     }
     with TestClient(app) as client:
         policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
-        assert {item["code"] for item in policies} == {
+        assert {
             "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
             "AH", "FJ", "HU", "HN", "JX", "LN", "SC", "SN", "JL", "HL", "YN", "GZ", "GX", "CQ",
-        }
+        }.issubset({item["code"] for item in policies})
         for code, config in expected.items():
             policy = next(item for item in policies if item["code"] == code)
             assert policy["max_choices"] == config["choices"]
@@ -699,3 +699,47 @@ def test_v015_guangxi_chongqing_group_and_direct_units():
             })
             assert invalid.status_code == 422
             assert "二选一" in invalid.json()["detail"]
+
+
+def test_v016_hainan_gansu_qinghai_ningxia_rules_and_subject_models():
+    headers = {"Authorization": "Bearer demo:demo-twenty-eight-regions"}
+    expected = {
+        "HI": {"choices": 30, "category": "海南", "uses_groups": True, "invalid": ["物理", "化学"]},
+        "GS": {"choices": 45, "category": "甘肃", "uses_groups": True, "invalid": ["物理", "历史", "化学"]},
+        "QH": {"choices": 96, "category": "青海", "uses_groups": False, "invalid": ["物理", "历史", "化学"]},
+        "NX": {"choices": 45, "category": "宁夏", "uses_groups": True, "invalid": ["物理", "历史", "化学"]},
+    }
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {
+            "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
+            "AH", "FJ", "HU", "HN", "JX", "LN", "SC", "SN", "JL", "HL", "YN", "GZ", "GX", "CQ",
+            "HI", "GS", "QH", "NX",
+        }
+        for code, config in expected.items():
+            policy = next(item for item in policies if item["code"] == code)
+            assert policy["max_choices"] == config["choices"]
+            assert ("院校专业组" in policy["choice_unit"]) is config["uses_groups"]
+
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={code}&category={config['category']}", headers=headers,
+            )
+            assert hub.status_code == 200
+            assert hub.json()["articles"]
+
+            programs = client.get(f"/api/v1/admissions/programs?province_code={code}", headers=headers).json()
+            assert len(programs) == 6
+            assert all(item["data_status"] == "demo" for item in programs)
+            assert all(bool(item["choice_group_code"]) is config["uses_groups"] for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+
+            invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000, "selected_subjects": config["invalid"],
+            })
+            assert invalid.status_code == 422

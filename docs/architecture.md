@@ -1,4 +1,4 @@
-# V0.15 APP + 微信小程序 + 二十四省市升学信息中心架构与安全边界
+# V0.16 APP + 微信小程序 + 二十八省区市升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -13,7 +13,7 @@ FastAPI /api/v1
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
   ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
-  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB / BJ / SH / TJ / AH / FJ / HU / HN / JX / LN / SC / SN / JL / HL / YN / GZ / GX / CQ
+  │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB / BJ / SH / TJ / AH / FJ / HU / HN / JX / LN / SC / SN / JL / HL / YN / GZ / GX / CQ / HI / GS / QH / NX
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
   └─ AIProvider：Mock 或 OpenAI
           ↓
@@ -103,6 +103,12 @@ V0.15 的二十四省市扩展边界：
 - 广西复用院校专业组模式与 3+1+2 校验，本科普通批配置 40 个院校专业组和组内 20 个专业；重庆复用 3+1+2 校验并配置 96 个“专业（类）+学校”直接志愿单位。
 - 服务端和双端统一处理省、市及自治区短名称；后续新增宁夏、新疆、内蒙古时无需再增加显示分支。
 - 两地院校、分数和位次均为虚构演示数据；官方来源只用于核验志愿结构、选科和投档规则。
+
+V0.16 的二十八省区市扩展边界：
+
+- 海南复用 3+3 与院校专业组模式，配置 30 个本科普通批专业组；甘肃和宁夏复用 3+1+2 与院校专业组模式，分别配置 45 个本科批专业组。
+- 青海复用 3+1+2 校验并配置 96 个“专业（类）+院校”直接志愿单位；四地差异只保存在服务端策略与年度数据中。
+- 四地院校、分数和位次均为虚构演示数据；官方来源只用于核验志愿结构、选科和投档规则。
 
 V0.6 的内容边界：
 
