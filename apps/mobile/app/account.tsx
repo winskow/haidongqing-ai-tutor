@@ -44,10 +44,10 @@ export default function AccountScreen() {
     <Text style={styles.copy}>绑定后，APP 与微信小程序会共享考试、任务、聊天记录、学习记忆和会员权益。</Text>
 
     <View style={styles.pilotCard}>
-      <Text style={styles.pilotKicker}>V0.11 · 十六省市升学信息中心</Text>
+      <Text style={styles.pilotKicker}>V0.12 · 十八省市升学信息中心</Text>
       <Text style={styles.pilotTitle}>体验志愿冲稳保推荐</Text>
       <Text style={styles.pilotCopy}>输入位次和选考科目，查看院校专业筛选流程。当前数据明确标注为功能演示。</Text>
-      <Button title="进入十六省市升学信息中心" variant="secondary" onPress={() => router.push('/admissions')} />
+      <Button title="进入十八省市升学信息中心" variant="secondary" onPress={() => router.push('/admissions')} />
     </View>
 
     <Text style={styles.sectionTitle}>当前登录身份</Text>

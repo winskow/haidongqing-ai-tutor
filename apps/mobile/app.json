@@ -2,7 +2,7 @@
   "expo": {
     "name": "海冬青 AI Tutor",
     "slug": "haidongqing-ai-tutor",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "orientation": "portrait",
     "scheme": "haidongqing",
     "userInterfaceStyle": "light",

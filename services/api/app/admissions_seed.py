@@ -302,6 +302,24 @@ LIAONING_DEMO_PROGRAMS = _build_province_demo_programs("LN", "L", [
     ("鸭绿江人文学院", "丹东", "新闻传播学类", "综合", "", ["历史"], 23000),
 ], False, "本科批")
 
+SICHUAN_DEMO_PROGRAMS = _build_province_demo_programs("SC", "C", [
+    ("锦江科技大学", "成都", "计算机科学与技术", "理工", "105", ["物理", "化学"], 12500),
+    ("天府工程大学", "成都", "人工智能", "理工", "106", ["物理", "化学"], 15000),
+    ("川南应用大学", "宜宾", "电子信息工程", "综合", "104", ["物理", "化学"], 22000),
+    ("蜀都财经学院", "成都", "金融学", "财经", "101", ["历史"], 13500),
+    ("嘉陵师范学院", "南充", "汉语言文学（师范）", "师范", "102", ["历史"], 16500),
+    ("剑门人文学院", "广元", "法学", "政法", "101", ["历史"], 23000),
+], True, "本科批次B段")
+
+SHAANXI_DEMO_PROGRAMS = _build_province_demo_programs("SN", "Q", [
+    ("关中科技大学", "西安", "软件工程", "理工", "105", ["物理", "化学"], 12500),
+    ("长安工程大学", "西安", "智能制造工程", "理工", "106", ["物理", "化学"], 15000),
+    ("渭水应用大学", "咸阳", "数据科学与大数据技术", "综合", "104", ["物理", "化学"], 22000),
+    ("秦商财经学院", "西安", "会计学", "财经", "101", ["历史"], 13500),
+    ("延河师范学院", "延安", "历史学（师范）", "师范", "102", ["历史"], 16500),
+    ("汉水人文学院", "汉中", "新闻传播学类", "综合", "101", ["历史"], 23000),
+], True, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -319,6 +337,8 @@ DEMO_ADMISSION_PROGRAMS = [
     *HUNAN_DEMO_PROGRAMS,
     *JIANGXI_DEMO_PROGRAMS,
     *LIAONING_DEMO_PROGRAMS,
+    *SICHUAN_DEMO_PROGRAMS,
+    *SHAANXI_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -472,4 +492,11 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-jx-2026-simulation", "province_code": "JX", "category": "志愿填报", "title": "江西省2026年普通高考模拟志愿填报公告", "summary": "查看模拟填报时间、普通高考综合管理平台和操作演示入口。", "published_at": "2026-06-05", "source_name": "江西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260605/2293582787.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-ln-2026-rules", "province_code": "LN", "category": "辽宁", "title": "辽宁省2026年普通高等学校招生简章", "summary": "本科批设置112个“专业+学校”平行志愿，考生可填满或选择填报其中部分志愿。", "published_at": "2026-03-04", "source_name": "辽宁招生考试之窗", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202603/20260304/2293449167.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-ln-2026-guide", "province_code": "LN", "category": "志愿填报", "title": "辽宁省2026年普通高校招生志愿填报须知", "summary": "查看112个本科批志愿设置、填报系统操作、密码管理和招生章程核对要求。", "published_at": "2026-06-22", "source_name": "辽宁招生考试之窗", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260622/2293833143.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-sc-2026-rules", "province_code": "SC", "category": "四川", "title": "四川省2026年普通高校招生工作通知", "summary": "本科批次B段设置45个院校专业组，每组设置6个专业并可选择服从调剂。", "published_at": "2026-04-17", "source_name": "四川省教育考试院", "source_url": "https://www.sceea.cn/Html/202604/Newsdetail_4767.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-sc-2026-guide", "province_code": "SC", "category": "志愿填报", "title": "四川省2026年普通高考志愿填报操作指南", "summary": "查看45个院校专业组填报进度、组内专业选择和服从调剂操作。", "published_at": "2026-06-25", "source_name": "四川省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260625/2293847136.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-sn-2026-rules", "province_code": "SN", "category": "陕西", "title": "陕西省2026年普通高校招生本科批志愿设置", "summary": "本科批实行平行志愿，设置45个院校专业组，每组设置6个专业和组内调剂选项。", "published_at": "2026-06-10", "source_name": "陕西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260610/2293720689.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-sn-2026-guide", "province_code": "SN", "category": "志愿填报", "title": "陕西省教育考试院2026年志愿填报提醒", "summary": "官方建议按查计划、读章程、预填表、早提交、再确认五步完成志愿填报。", "published_at": "2026-06-25", "source_name": "陕西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260625/2293847207.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])
