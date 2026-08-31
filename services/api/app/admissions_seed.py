@@ -329,6 +329,33 @@ JILIN_DEMO_PROGRAMS = _build_province_demo_programs("JL", "K", [
     ("图们人文学院", "延吉", "新闻传播学类", "综合", "101", ["历史"], 23000),
 ], True, "本科批")
 
+HEILONGJIANG_DEMO_PROGRAMS = _build_province_demo_programs("HL", "B", [
+    ("北疆科技大学", "哈尔滨", "计算机科学与技术", "理工", "005", ["物理", "化学"], 12500),
+    ("松花江工程大学", "哈尔滨", "人工智能", "理工", "006", ["物理", "化学"], 15000),
+    ("冰城应用大学", "齐齐哈尔", "电子信息工程", "综合", "004", ["物理", "化学"], 22000),
+    ("龙商财经学院", "哈尔滨", "会计学", "财经", "001", ["历史"], 13500),
+    ("牡丹江师范学院", "牡丹江", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("三江人文学院", "佳木斯", "新闻传播学类", "综合", "001", ["历史"], 23000),
+], True, "普通本科批")
+
+YUNNAN_DEMO_PROGRAMS = _build_province_demo_programs("YN", "Y", [
+    ("滇池科技大学", "昆明", "软件工程", "理工", "005", ["物理", "化学"], 12500),
+    ("云岭工程大学", "昆明", "智能制造工程", "理工", "006", ["物理", "化学"], 15000),
+    ("洱海应用大学", "大理", "数据科学与大数据技术", "综合", "004", ["物理", "化学"], 22000),
+    ("滇商财经学院", "昆明", "金融学", "财经", "001", ["历史"], 13500),
+    ("红河师范学院", "红河", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("苍山人文学院", "大理", "法学", "政法", "001", ["历史"], 23000),
+], True, "本科批")
+
+GUIZHOU_DEMO_PROGRAMS = _build_province_demo_programs("GZ", "G", [
+    ("黔中科技大学", "贵阳", "计算机科学与技术", "理工", "", ["物理", "化学"], 12500),
+    ("乌江工程大学", "遵义", "人工智能", "理工", "", ["物理", "化学"], 15000),
+    ("苗岭应用大学", "黔东南", "电子信息工程", "综合", "", ["物理", "化学"], 22000),
+    ("筑城财经学院", "贵阳", "会计学", "财经", "", ["历史"], 13500),
+    ("黔北师范学院", "遵义", "历史学（师范）", "师范", "", ["历史"], 16500),
+    ("梵净山人文学院", "铜仁", "新闻传播学类", "综合", "", ["历史"], 23000),
+], False, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -349,6 +376,9 @@ DEMO_ADMISSION_PROGRAMS = [
     *SICHUAN_DEMO_PROGRAMS,
     *SHAANXI_DEMO_PROGRAMS,
     *JILIN_DEMO_PROGRAMS,
+    *HEILONGJIANG_DEMO_PROGRAMS,
+    *YUNNAN_DEMO_PROGRAMS,
+    *GUIZHOU_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -514,4 +544,13 @@ ADMISSION_ARTICLES.extend([
 ADMISSION_ARTICLES.extend([
     {"id": "article-jl-2026-rules", "province_code": "JL", "category": "吉林", "title": "吉林省2026年普通高考志愿填报及录取时间安排", "summary": "普通类本科批设置50个院校专业组平行志愿，每组设置6个专业并可选择服从调剂。", "published_at": "2026-06-15", "source_name": "吉林省教育考试院", "source_url": "https://www.jleea.com.cn/site1/xiangqingye/202704/", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-jl-2026-guide", "province_code": "JL", "category": "志愿填报", "title": "吉林省2026年普通高考志愿填报核心要点问答", "summary": "查看志愿准备、权威资料、位次定位、院校专业组选择与模拟填报建议。", "published_at": "2026-06-16", "source_name": "吉林省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293813805.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-hl-2026-rules", "province_code": "HL", "category": "黑龙江", "title": "黑龙江省2026年普通高等学校招生工作规定", "summary": "普通本科批设置45个院校专业组平行志愿，按物理类、历史类分别投档录取。", "published_at": "2026-04-15", "source_name": "黑龙江省招生考试院", "source_url": "https://www.hlj.gov.cn/hlj/c107857/202604/c00_31936434.shtml", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-hl-2026-guide", "province_code": "HL", "category": "志愿填报", "title": "黑龙江省2026年普通高校招生网上填报志愿考生须知", "summary": "查看分阶段填报时间、院校专业组征集志愿和官方填报入口。", "published_at": "2026-06-17", "source_name": "黑龙江省招生考试院", "source_url": "https://www.hlj.gov.cn/hlj/c108427/202606/c00_31953030.shtml", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-yn-2026-rules", "province_code": "YN", "category": "云南", "title": "云南省2026年普通高校招生网上填报志愿考生须知", "summary": "普通类本科批设置40个院校专业组，每组设置10个专业和服从调剂标志。", "published_at": "2026-06-26", "source_name": "云南省招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847810.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-yn-2026-guide", "province_code": "YN", "category": "志愿填报", "title": "云南省2026年高考志愿填报百问百答", "summary": "查看院校专业组设置、专项计划增设志愿、选科匹配和官方资料清单。", "published_at": "2026-06-29", "source_name": "云南省招生考试院", "source_url": "https://www.yn.gov.cn/hdjl/msgq/202606/t20260629_328259.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-gz-2026-rules", "province_code": "GZ", "category": "贵州", "title": "贵州省2026年高考志愿填报指南", "summary": "普通类本科批以“1个专业（类）+1个院校”为志愿单位，设置96个专业（类）平行志愿。", "published_at": "2026-06-26", "source_name": "贵州省招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847321.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-gz-2026-details", "province_code": "GZ", "category": "志愿填报", "title": "贵州省2026年普通高校招生工作实施细则", "summary": "查看物理、历史科目组合分列投档、专业选科要求和各批次录取规定。", "published_at": "2026-04-14", "source_name": "贵州省招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202604/20260414/2293468279-9.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

@@ -335,6 +335,45 @@ class JilinAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class HeilongjiangAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="HL", name="黑龙江省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
+        ranking_basis="普通本科批按物理、历史科目类分列，以院校专业组、选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.hlj.gov.cn/hlj/c107857/202604/c00_31936434.shtml", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class YunnanAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="YN", name="云南省", admission_year=2026,
+        choice_unit="1个院校专业组（组内10个专业并可选择服从调剂）", max_choices=40,
+        ranking_basis="本科批按物理、历史科目组合分列，以院校专业组、选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847810.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class GuizhouAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="GZ", name="贵州省", admission_year=2026,
+        choice_unit="1个专业（类）+1个院校", max_choices=96,
+        ranking_basis="本科批按物理、历史科目组合分列，以专业选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847321.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -355,6 +394,9 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "SC": SichuanAdmissionPolicy(),
     "SN": ShaanxiAdmissionPolicy(),
     "JL": JilinAdmissionPolicy(),
+    "HL": HeilongjiangAdmissionPolicy(),
+    "YN": YunnanAdmissionPolicy(),
+    "GZ": GuizhouAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [
