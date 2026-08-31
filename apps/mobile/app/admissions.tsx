@@ -24,6 +24,7 @@ const provinceCodes = [
   ['四川', 'SC'], ['陕西', 'SN'],
   ['吉林', 'JL'],
   ['黑龙江', 'HL'], ['云南', 'YN'], ['贵州', 'GZ'],
+  ['广西', 'GX'], ['重庆', 'CQ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
 
@@ -90,15 +91,15 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.14 · TWENTY-TWO REGIONS</Text>
-      <Text style={styles.title}>{hub?.policy.name || '二十二省市'}升学信息中心</Text>
-      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉及黑云贵共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
+      <Text style={styles.kicker}>V0.15 · TWENTY-FOUR REGIONS</Text>
+      <Text style={styles.title}>{hub?.policy.name || '二十四省市'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵及桂渝共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
     </View>
 
     <Text style={styles.provinceLabel}>选择高考省份</Text>
     <View style={styles.provinceTabs}>
       {policies.map((policy) => <Pressable key={policy.code} onPress={() => selectProvince(policy.code)} style={[styles.provinceTab, provinceCode === policy.code && styles.provinceTabActive]}>
-        <Text style={[styles.provinceTabText, provinceCode === policy.code && styles.provinceTabTextActive]}>{policy.name.replace(/[省市]$/, '')}</Text>
+        <Text style={[styles.provinceTabText, provinceCode === policy.code && styles.provinceTabTextActive]}>{policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '')}</Text>
       </Pressable>)}
     </View>
 

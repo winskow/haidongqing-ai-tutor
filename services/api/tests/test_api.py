@@ -280,7 +280,7 @@ def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_band
             for item in no_physics["recommendations"]
         )
         assert client.post("/api/v1/admissions/recommendations", headers=headers, json={
-            "province_code": "CQ", "rank": 15000, "selected_subjects": ["物理"],
+            "province_code": "XX", "rank": 15000, "selected_subjects": ["物理"],
         }).status_code == 404
 
 
@@ -623,9 +623,52 @@ def test_v014_heilongjiang_yunnan_guizhou_rules_and_demo_data():
     }
     with TestClient(app) as client:
         policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
-        assert {item["code"] for item in policies} == {
+        assert {
             "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
             "AH", "FJ", "HU", "HN", "JX", "LN", "SC", "SN", "JL", "HL", "YN", "GZ",
+        }.issubset({item["code"] for item in policies})
+        for code, config in expected.items():
+            policy = next(item for item in policies if item["code"] == code)
+            assert policy["max_choices"] == config["choices"]
+            assert ("院校专业组" in policy["choice_unit"]) is config["uses_groups"]
+
+            hub = client.get(
+                f"/api/v1/admissions/hub?province_code={code}&category={config['category']}", headers=headers,
+            )
+            assert hub.status_code == 200
+            assert hub.json()["articles"]
+
+            programs = client.get(f"/api/v1/admissions/programs?province_code={code}", headers=headers).json()
+            assert len(programs) == 6
+            assert all(item["data_status"] == "demo" for item in programs)
+            assert all(bool(item["choice_group_code"]) is config["uses_groups"] for item in programs)
+
+            response = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "化学", "生物"], "limit": 30,
+            })
+            assert response.status_code == 200
+            assert {item["category"] for item in response.json()["recommendations"]} == {"冲", "稳", "保"}
+
+            invalid = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+                "province_code": code, "rank": 15000,
+                "selected_subjects": ["物理", "历史", "化学"],
+            })
+            assert invalid.status_code == 422
+            assert "二选一" in invalid.json()["detail"]
+
+
+def test_v015_guangxi_chongqing_group_and_direct_units():
+    headers = {"Authorization": "Bearer demo:demo-twenty-four-regions"}
+    expected = {
+        "GX": {"choices": 40, "category": "广西", "uses_groups": True},
+        "CQ": {"choices": 96, "category": "重庆", "uses_groups": False},
+    }
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/admissions/provinces", headers=headers).json()
+        assert {item["code"] for item in policies} == {
+            "ZJ", "GD", "JS", "SD", "SX", "HA", "HB", "BJ", "SH", "TJ",
+            "AH", "FJ", "HU", "HN", "JX", "LN", "SC", "SN", "JL", "HL", "YN", "GZ", "GX", "CQ",
         }
         for code, config in expected.items():
             policy = next(item for item in policies if item["code"] == code)

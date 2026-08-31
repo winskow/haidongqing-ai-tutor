@@ -356,6 +356,24 @@ GUIZHOU_DEMO_PROGRAMS = _build_province_demo_programs("GZ", "G", [
     ("梵净山人文学院", "铜仁", "新闻传播学类", "综合", "", ["历史"], 23000),
 ], False, "本科批")
 
+GUANGXI_DEMO_PROGRAMS = _build_province_demo_programs("GX", "X", [
+    ("桂海科技大学", "南宁", "软件工程", "理工", "005", ["物理", "化学"], 12500),
+    ("漓江工程大学", "桂林", "人工智能", "理工", "006", ["物理", "化学"], 15000),
+    ("北部湾应用大学", "北海", "电子信息工程", "综合", "004", ["物理", "化学"], 22000),
+    ("邕城财经学院", "南宁", "会计学", "财经", "001", ["历史"], 13500),
+    ("桂西师范学院", "百色", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("八桂人文学院", "柳州", "法学", "政法", "001", ["历史"], 23000),
+], True, "本科普通批")
+
+CHONGQING_DEMO_PROGRAMS = _build_province_demo_programs("CQ", "V", [
+    ("山城科技大学", "重庆", "计算机科学与技术", "理工", "", ["物理", "化学"], 12500),
+    ("两江工程大学", "重庆", "人工智能", "理工", "", ["物理", "化学"], 15000),
+    ("巴渝应用大学", "重庆", "电子信息工程", "综合", "", ["物理", "化学"], 22000),
+    ("渝商财经学院", "重庆", "金融学", "财经", "", ["历史"], 13500),
+    ("三峡师范学院", "万州", "汉语言文学（师范）", "师范", "", ["历史"], 16500),
+    ("嘉陵人文学院", "重庆", "法学", "政法", "", ["历史"], 23000),
+], False, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -379,6 +397,8 @@ DEMO_ADMISSION_PROGRAMS = [
     *HEILONGJIANG_DEMO_PROGRAMS,
     *YUNNAN_DEMO_PROGRAMS,
     *GUIZHOU_DEMO_PROGRAMS,
+    *GUANGXI_DEMO_PROGRAMS,
+    *CHONGQING_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -553,4 +573,11 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-yn-2026-guide", "province_code": "YN", "category": "志愿填报", "title": "云南省2026年高考志愿填报百问百答", "summary": "查看院校专业组设置、专项计划增设志愿、选科匹配和官方资料清单。", "published_at": "2026-06-29", "source_name": "云南省招生考试院", "source_url": "https://www.yn.gov.cn/hdjl/msgq/202606/t20260629_328259.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-gz-2026-rules", "province_code": "GZ", "category": "贵州", "title": "贵州省2026年高考志愿填报指南", "summary": "普通类本科批以“1个专业（类）+1个院校”为志愿单位，设置96个专业（类）平行志愿。", "published_at": "2026-06-26", "source_name": "贵州省招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847321.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-gz-2026-details", "province_code": "GZ", "category": "志愿填报", "title": "贵州省2026年普通高校招生工作实施细则", "summary": "查看物理、历史科目组合分列投档、专业选科要求和各批次录取规定。", "published_at": "2026-04-14", "source_name": "贵州省招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202604/20260414/2293468279-9.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-gx-2026-rules", "province_code": "GX", "category": "广西", "title": "广西2026年普通高校招生政策百问百答", "summary": "本科普通批设置40个院校专业组，每组设置20个专业和专业组内调剂选项。", "published_at": "2026-06-26", "source_name": "广西招生考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847304.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-gx-2026-plan", "province_code": "GX", "category": "志愿填报", "title": "广西2026年普通高校招生考试和录取工作方案", "summary": "查看物理、历史首选科目分列、院校专业组编制和各批次投档安排。", "published_at": "2026-06-05", "source_name": "广西壮族自治区教育厅", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260605/2293582513.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-cq-2026-rules", "province_code": "CQ", "category": "重庆", "title": "重庆市2026年普通高等学校招生工作实施办法", "summary": "本科批设置96个专业平行志愿，以“1个专业（类）+1个学校”为一个志愿。", "published_at": "2026-04-30", "source_name": "重庆市教育委员会", "source_url": "https://jw.cq.gov.cn/zwgk/zfxxgkml/zcwj/gfxwj/202604/t20260430_15650419.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-cq-2026-guide", "province_code": "CQ", "category": "志愿填报", "title": "重庆市2026年普通高校招生工作实施办法政策问答", "summary": "查看96个本科专业平行志愿、批次设置和官方填报注意事项。", "published_at": "2026-06-01", "source_name": "重庆市人民政府", "source_url": "https://www.cq.gov.cn/zwgk/zfxxgkml/zcwd/cqs2026nptgdxxzsgzssbf/", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

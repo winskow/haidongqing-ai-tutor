@@ -374,6 +374,32 @@ class GuizhouAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class GuangxiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="GX", name="广西壮族自治区", admission_year=2026,
+        choice_unit="1个院校专业组（组内20个专业并可选择服从调剂）", max_choices=40,
+        ranking_basis="本科普通批按物理、历史首选科目分列，以院校专业组、选科要求和区内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260626/2293847304.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class ChongqingAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="CQ", name="重庆市", admission_year=2026,
+        choice_unit="1个专业（类）+1个学校", max_choices=96,
+        ranking_basis="本科批按物理、历史科目组合分列，以专业选科要求和市内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://jw.cq.gov.cn/zwgk/zfxxgkml/zcwj/gfxwj/202604/t20260430_15650419.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -397,6 +423,8 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "HL": HeilongjiangAdmissionPolicy(),
     "YN": YunnanAdmissionPolicy(),
     "GZ": GuizhouAdmissionPolicy(),
+    "GX": GuangxiAdmissionPolicy(),
+    "CQ": ChongqingAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [
@@ -419,7 +447,11 @@ BASE_ADMISSION_CATEGORIES = [
 
 
 def region_short_name(policy: ProvincePolicy) -> str:
-    return policy.name.removesuffix("省").removesuffix("市")
+    return (
+        policy.name.removesuffix("壮族自治区").removesuffix("回族自治区")
+        .removesuffix("维吾尔自治区").removesuffix("自治区")
+        .removesuffix("省").removesuffix("市")
+    )
 
 
 def province_categories(policy: ProvincePolicy) -> list[str]:

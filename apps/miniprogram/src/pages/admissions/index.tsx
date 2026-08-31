@@ -79,12 +79,12 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.14 · TWENTY-TWO REGIONS</Text>
-      <Text className='title'>{hub?.policy.name || '二十二省市'}升学信息中心</Text>
-      <Text className='heroCopy'>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉及黑云贵共用一套工具、资讯和 AI 学习闭环。</Text>
+      <Text className='eyebrow'>V0.15 · TWENTY-FOUR REGIONS</Text>
+      <Text className='title'>{hub?.policy.name || '二十四省市'}升学信息中心</Text>
+      <Text className='heroCopy'>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵及桂渝共用一套工具、资讯和 AI 学习闭环。</Text>
     </View>
     <Text className='provinceLabel'>选择高考省份</Text>
-    <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace(/[省市]$/, '')}</Text></View>)}</View>
+    <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '')}</Text></View>)}</View>
     <View className='sectionHead'><Text className='sectionTitle compact'>升学工具</Text><Text className='sectionNote'>状态清晰标注</Text></View>
     <View className='tools card'>
       {hub?.features.map((feature) => <View className='tool' key={feature.key} onClick={() => openFeature(feature)}>
