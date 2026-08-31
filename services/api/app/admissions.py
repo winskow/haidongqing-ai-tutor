@@ -322,6 +322,19 @@ class ShaanxiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class JilinAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="JL", name="吉林省", admission_year=2026,
+        choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=50,
+        ranking_basis="本科批按物理、历史学科类分列，以院校专业组、选科要求和省内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.jleea.com.cn/site1/xiangqingye/202704/", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -341,6 +354,7 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "LN": LiaoningAdmissionPolicy(),
     "SC": SichuanAdmissionPolicy(),
     "SN": ShaanxiAdmissionPolicy(),
+    "JL": JilinAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [

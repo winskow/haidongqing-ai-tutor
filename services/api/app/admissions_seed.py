@@ -320,6 +320,15 @@ SHAANXI_DEMO_PROGRAMS = _build_province_demo_programs("SN", "Q", [
     ("汉水人文学院", "汉中", "新闻传播学类", "综合", "101", ["历史"], 23000),
 ], True, "本科批")
 
+JILIN_DEMO_PROGRAMS = _build_province_demo_programs("JL", "K", [
+    ("松江科技大学", "长春", "计算机科学与技术", "理工", "105", ["物理", "化学"], 12500),
+    ("北国工程大学", "吉林", "人工智能", "理工", "106", ["物理", "化学"], 15000),
+    ("长白山应用大学", "延边", "电子信息工程", "综合", "104", ["物理", "化学"], 22000),
+    ("春城财经学院", "长春", "会计学", "财经", "101", ["历史"], 13500),
+    ("松辽师范学院", "四平", "汉语言文学（师范）", "师范", "102", ["历史"], 16500),
+    ("图们人文学院", "延吉", "新闻传播学类", "综合", "101", ["历史"], 23000),
+], True, "本科批")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -339,6 +348,7 @@ DEMO_ADMISSION_PROGRAMS = [
     *LIAONING_DEMO_PROGRAMS,
     *SICHUAN_DEMO_PROGRAMS,
     *SHAANXI_DEMO_PROGRAMS,
+    *JILIN_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -499,4 +509,9 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-sc-2026-guide", "province_code": "SC", "category": "志愿填报", "title": "四川省2026年普通高考志愿填报操作指南", "summary": "查看45个院校专业组填报进度、组内专业选择和服从调剂操作。", "published_at": "2026-06-25", "source_name": "四川省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260625/2293847136.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-sn-2026-rules", "province_code": "SN", "category": "陕西", "title": "陕西省2026年普通高校招生本科批志愿设置", "summary": "本科批实行平行志愿，设置45个院校专业组，每组设置6个专业和组内调剂选项。", "published_at": "2026-06-10", "source_name": "陕西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260610/2293720689.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-sn-2026-guide", "province_code": "SN", "category": "志愿填报", "title": "陕西省教育考试院2026年志愿填报提醒", "summary": "官方建议按查计划、读章程、预填表、早提交、再确认五步完成志愿填报。", "published_at": "2026-06-25", "source_name": "陕西省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260625/2293847207.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-jl-2026-rules", "province_code": "JL", "category": "吉林", "title": "吉林省2026年普通高考志愿填报及录取时间安排", "summary": "普通类本科批设置50个院校专业组平行志愿，每组设置6个专业并可选择服从调剂。", "published_at": "2026-06-15", "source_name": "吉林省教育考试院", "source_url": "https://www.jleea.com.cn/site1/xiangqingye/202704/", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-jl-2026-guide", "province_code": "JL", "category": "志愿填报", "title": "吉林省2026年普通高考志愿填报核心要点问答", "summary": "查看志愿准备、权威资料、位次定位、院校专业组选择与模拟填报建议。", "published_at": "2026-06-16", "source_name": "吉林省教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293813805.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])
