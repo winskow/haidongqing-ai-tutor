@@ -82,7 +82,7 @@ async def build_account_overview(user_id: str, repository: Repository) -> Accoun
 @app.get("/health")
 async def health():
     return {
-        "status": "ok", "version": "0.17.0",
+        "status": "ok", "version": "0.18.0",
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
