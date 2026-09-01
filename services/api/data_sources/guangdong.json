@@ -1,0 +1,76 @@
+{
+  "province_code": "GD",
+  "source_name": "广东省教育考试院",
+  "documents": [
+    {
+      "id": "gd-2024-history",
+      "admission_year": 2024,
+      "batch": "本科普通类（历史）",
+      "subject_category": "历史",
+      "title": "广东省2024年本科普通类（历史）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4458330.html#history",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/554/554636/4458330.zip",
+      "archive_filename": "2024-official.zip",
+      "filename": "2024-history.pdf",
+      "expected_archive_sha256": "bff3dcdc9c101c24f02c94000ae340b3c6943ee1d411baf5a692831ab3cf5d49",
+      "expected_sha256": "def10e50f5fac3635d06fb782de3a134efcd152a45c4e15f40d09da4a50c5be9"
+    },
+    {
+      "id": "gd-2024-physics",
+      "admission_year": 2024,
+      "batch": "本科普通类（物理）",
+      "subject_category": "物理",
+      "title": "广东省2024年本科普通类（物理）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4458330.html#physics",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/554/554636/4458330.zip",
+      "archive_filename": "2024-official.zip",
+      "filename": "2024-physics.pdf",
+      "expected_archive_sha256": "bff3dcdc9c101c24f02c94000ae340b3c6943ee1d411baf5a692831ab3cf5d49",
+      "expected_sha256": "70ad455c8d884e0f65d0aa85ca03e67378eaa61375f58158f53c86d5f39413f6"
+    },
+    {
+      "id": "gd-2025-history",
+      "admission_year": 2025,
+      "batch": "本科普通类（历史）",
+      "subject_category": "历史",
+      "title": "广东省2025年本科普通类（历史）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4746781.html#history",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/585/585885/4746781.pdf",
+      "filename": "2025-history.pdf",
+      "expected_sha256": "ab814f4a274132f23919471419a3bb1cdcf89b257177b7a640f2865af55f18df"
+    },
+    {
+      "id": "gd-2025-physics",
+      "admission_year": 2025,
+      "batch": "本科普通类（物理）",
+      "subject_category": "物理",
+      "title": "广东省2025年本科普通类（物理）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4746781.html#physics",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/585/585886/4746781.pdf",
+      "filename": "2025-physics.pdf",
+      "expected_sha256": "2852813a5723c67d97925dc8ad3a897b4b37c3bc50fd58dfae758625f3daa7f0"
+    },
+    {
+      "id": "gd-2026-history",
+      "admission_year": 2026,
+      "batch": "本科普通类（历史）",
+      "subject_category": "历史",
+      "title": "广东省2026年本科普通类（历史）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4926622.html#history",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/620/620024/4926622.pdf",
+      "filename": "2026-history.pdf",
+      "expected_sha256": "fa53a0e4bdc68004b7c04862e06bc21d12201ae255438cc928b7982b14805d36"
+    },
+    {
+      "id": "gd-2026-physics",
+      "admission_year": 2026,
+      "batch": "本科普通类（物理）",
+      "subject_category": "物理",
+      "title": "广东省2026年本科普通类（物理）投档情况",
+      "page_url": "https://eea.gd.gov.cn/ptgk/content/post_4926622.html#physics",
+      "download_url": "https://eea.gd.gov.cn/attachment/0/620/620025/4926622.pdf",
+      "filename": "2026-physics.pdf",
+      "expected_sha256": "1ff4ddc46100706cc584f843b003d3c5b5298fcd619c0f124bc570365747020a"
+    }
+  ]
+}

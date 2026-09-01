@@ -41,6 +41,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
         try:
             columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
             assert "choice_group_code" in columns
+            history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
+            assert "admitted_count" in history_columns
         finally:
             db.close()
     finally:
@@ -820,3 +822,34 @@ def test_v018_zhejiang_official_history_keeps_sources_batches_and_unfilled_rows(
         unfilled = next(item for item in payload["results"] if item["university_name"] == "温州医科大学")
         assert unfilled["min_rank"] is None
         assert "投档人数未满" in payload["notice"]
+
+
+def test_v019_guangdong_official_history_keeps_subject_group_and_admitted_count():
+    headers = {"Authorization": "Bearer demo:demo-guangdong-history"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gd-test-source", "GD", 2026, "本科普通类（物理）", "广东官方测试表", "https://eea.gd.gov.cn/test-page", "https://eea.gd.gov.cn/test.pdf", "b" * 64, 2048, 1, "2026-09-01T00:00:00+00:00", "official"),
+        )
+        db.execute(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,plan_count,admitted_count,min_score,min_rank,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gd-test-2", "gd-test-source", "GD", 2026, "本科普通类（物理）", 2, "10001", "北京大学", "205", "物理类专业组 205", 40, 42, 690, 110, "official"),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=GD&keyword=北京大学", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["province_code"] == "GD"
+        assert payload["years"] == [2026]
+        assert payload["total"] == 1
+        assert payload["sources"][0]["page_url"].startswith("https://eea.gd.gov.cn/")
+        result = payload["results"][0]
+        assert result["batch"] == "本科普通类（物理）"
+        assert result["major_code"] == "205"
+        assert result["admitted_count"] == 42
+        assert result["min_rank"] == 110

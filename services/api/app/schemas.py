@@ -367,6 +367,7 @@ class AdmissionHistoricalResult(BaseModel):
     major_code: str
     major_name: str
     plan_count: int | None = Field(default=None, ge=0)
+    admitted_count: int | None = Field(default=None, ge=0)
     min_score: float | None = None
     min_rank: int | None = Field(default=None, gt=0)
     data_status: Literal["official", "expired"]

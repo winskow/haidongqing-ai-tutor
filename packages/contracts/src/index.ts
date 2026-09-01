@@ -152,6 +152,7 @@ export interface AdmissionHistoricalResult {
   majorCode: string;
   majorName: string;
   planCount?: number;
+  admittedCount?: number;
   minScore?: number;
   minRank?: number;
   dataStatus: 'official' | 'expired';

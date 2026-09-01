@@ -124,7 +124,7 @@ const mapAdmissionHistoricalResult = (value: Json): AdmissionHistoricalResult =>
   id: String(value.id), sourceDocumentId: String(value.source_document_id), provinceCode: String(value.province_code),
   admissionYear: Number(value.admission_year), batch: String(value.batch), sourceRow: Number(value.source_row),
   universityCode: String(value.university_code), universityName: String(value.university_name),
-  majorCode: String(value.major_code), majorName: String(value.major_name), planCount: optionalNumber(value.plan_count),
+  majorCode: String(value.major_code), majorName: String(value.major_name), planCount: optionalNumber(value.plan_count), admittedCount: optionalNumber(value.admitted_count),
   minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank), dataStatus: value.data_status as AdmissionHistoricalResult['dataStatus'],
 });
 const mapAdmissionHistory = (value: Json): AdmissionHistoryResponse => ({

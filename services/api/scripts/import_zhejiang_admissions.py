@@ -25,7 +25,7 @@ from app.repositories import SQLiteRepository  # noqa: E402
 MANIFEST_PATH = API_ROOT / "data_sources" / "zhejiang.json"
 DEFAULT_DATABASE = API_ROOT / "data" / "haidongqing.db"
 DEFAULT_DOWNLOAD_DIR = API_ROOT / "data" / "imports" / "zhejiang"
-USER_AGENT = "HaidongqingAdmissionsData/0.18 (+official-source-verification)"
+USER_AGENT = "HaidongqingAdmissionsData/0.19 (+official-source-verification)"
 EXPECTED_COLUMNS = ["学校代号", "学校名称", "专业代号", "专业名称", "计划数", "分数线", "位次"]
 
 

@@ -29,6 +29,7 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD']);
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
@@ -78,6 +79,8 @@ export default function AdmissionsScreen() {
   const counts = useMemo(() => result?.recommendations.reduce((value, item) => {
     value[item.category] += 1; return value;
   }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 }, [result]);
+  const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || (provinceCode === 'GD' ? '广东' : '浙江');
+  const officialSourceName = provinceCode === 'GD' ? '广东省教育考试院' : '浙江省教育考试院';
 
   const generate = async () => {
     if (!token) return;
@@ -92,7 +95,7 @@ export default function AdmissionsScreen() {
           provinceCode, rank: numericRank, selectedSubjects,
           keyword: keyword.trim() || undefined, limit: 30,
         }),
-        provinceCode === 'ZJ' ? api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank) : Promise.resolve(undefined),
+        officialHistoryProvinceCodes.has(provinceCode) ? api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank) : Promise.resolve(undefined),
       ]);
       setResult(recommendations);
       setHistory(officialHistory);
@@ -103,7 +106,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.18 · ZHEJIANG OFFICIAL DATA</Text>
+      <Text style={styles.kicker}>V0.19 · ZHEJIANG + GUANGDONG OFFICIAL DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -155,14 +158,14 @@ export default function AdmissionsScreen() {
     </> : null}
 
     {history ? <>
-      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>浙江近三年官方投档线</Text><Text style={styles.sectionHint}>{history.total.toLocaleString()} 条匹配 · {history.years.join(' / ')}</Text></View>
+      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>{provinceName}近三年官方投档线</Text><Text style={styles.sectionHint}>{history.total.toLocaleString()} 条匹配 · {history.years.join(' / ')}</Text></View>
       <View style={styles.officialNotice}><Ionicons name="shield-checkmark-outline" size={19} color={colors.primary} /><Text style={styles.officialNoticeText}>{history.notice}</Text></View>
       {history.results.map((item) => <View style={styles.historyCard} key={item.id}>
         <View style={styles.historyTop}><Text style={styles.historyYear}>{item.admissionYear} · {item.batch}</Text><Text style={styles.historyCode}>{item.universityCode}-{item.majorCode}</Text></View>
         <Text style={styles.university}>{item.universityName}</Text><Text style={styles.major}>{item.majorName}</Text>
-        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? '未满'}</Text><Text style={styles.historyMetric}>计划 {item.planCount ?? '—'}</Text></View>
+        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? '未满'}</Text><Text style={styles.historyMetric}>计划 {item.planCount ?? '—'}</Text>{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
       </View>)}
-      {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看浙江省教育考试院官方来源 →</Text></Pressable> : null}
+      {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看{officialSourceName}官方来源 →</Text></Pressable> : null}
     </> : null}
 
     <View style={styles.sectionRow}><Text style={styles.sectionCompact}>升学资讯</Text><Text style={styles.sectionHint}>仅展示摘要，原文跳转官方来源</Text></View>
