@@ -340,6 +340,47 @@ class AdmissionProgram(BaseModel):
     data_status: Literal["demo", "official", "expired"]
 
 
+class AdmissionDataSource(BaseModel):
+    id: str
+    province_code: str
+    admission_year: int
+    batch: str
+    title: str
+    page_url: str
+    download_url: str
+    file_sha256: str
+    file_size: int = Field(ge=1)
+    row_count: int = Field(ge=0)
+    retrieved_at: datetime
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionHistoricalResult(BaseModel):
+    id: str
+    source_document_id: str
+    province_code: str
+    admission_year: int
+    batch: str
+    source_row: int = Field(ge=2)
+    university_code: str
+    university_name: str
+    major_code: str
+    major_name: str
+    plan_count: int | None = Field(default=None, ge=0)
+    min_score: float | None = None
+    min_rank: int | None = Field(default=None, gt=0)
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionHistoryResponse(BaseModel):
+    province_code: str
+    years: list[int]
+    total: int = Field(ge=0)
+    notice: str
+    sources: list[AdmissionDataSource]
+    results: list[AdmissionHistoricalResult]
+
+
 class AdmissionRecommendationInput(BaseModel):
     province_code: str = Field(default="ZJ", min_length=2, max_length=10)
     admission_year: int | None = Field(default=None, ge=2020, le=2100)

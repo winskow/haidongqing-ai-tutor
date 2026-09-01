@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -118,6 +118,22 @@ const toAdmissionResponse = (value: Json): AdmissionRecommendationResponse => ({
     rationale: String(item.rationale), program: toAdmissionProgram(item.program as Json),
   })),
 });
+const toAdmissionHistoricalResult = (value: Json): AdmissionHistoricalResult => ({
+  id: String(value.id), sourceDocumentId: String(value.source_document_id), provinceCode: String(value.province_code),
+  admissionYear: Number(value.admission_year), batch: String(value.batch), sourceRow: Number(value.source_row),
+  universityCode: String(value.university_code), universityName: String(value.university_name),
+  majorCode: String(value.major_code), majorName: String(value.major_name), planCount: optionalNumber(value.plan_count),
+  minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank), dataStatus: value.data_status as AdmissionHistoricalResult['dataStatus'],
+});
+const toAdmissionHistory = (value: Json): AdmissionHistoryResponse => ({
+  provinceCode: String(value.province_code), years: (value.years as number[]) || [], total: Number(value.total), notice: String(value.notice),
+  sources: ((value.sources as Json[]) || []).map((item) => ({
+    id: String(item.id), provinceCode: String(item.province_code), admissionYear: Number(item.admission_year), batch: String(item.batch),
+    title: String(item.title), pageUrl: String(item.page_url), downloadUrl: String(item.download_url), fileSha256: String(item.file_sha256),
+    fileSize: Number(item.file_size), rowCount: Number(item.row_count), retrievedAt: String(item.retrieved_at), dataStatus: item.data_status as 'official' | 'expired',
+  })),
+  results: ((value.results as Json[]) || []).map(toAdmissionHistoricalResult),
+});
 const toAdmissionFeature = (value: Json): AdmissionFeature => ({
   key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
   group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
@@ -151,6 +167,10 @@ export const api = {
   listAdmissionPrograms: async (token: string, provinceCode = 'ZJ', keyword = '') => {
     const query = new URLSearchParams({ province_code: provinceCode, ...(keyword ? { keyword } : {}) });
     return (await request<Json[]>(`/api/v1/admissions/programs?${query}`, token)).map(toAdmissionProgram);
+  },
+  getAdmissionHistory: async (token: string, provinceCode = 'ZJ', keyword = '', targetRank?: number) => {
+    const query = new URLSearchParams({ province_code: provinceCode, ...(keyword ? { keyword } : {}), ...(targetRank ? { target_rank: String(targetRank) } : {}), limit: '30' });
+    return toAdmissionHistory(await request<Json>(`/api/v1/admissions/history?${query}`, token));
   },
   recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; score?: number; selectedSubjects: string[]; keyword?: string; limit?: number }) => toAdmissionResponse(await request<Json>('/api/v1/admissions/recommendations', token, {
     method: 'POST', body: JSON.stringify({ province_code: input.provinceCode || 'ZJ', rank: input.rank, score: input.score, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: input.limit || 30 }),

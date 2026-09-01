@@ -1,7 +1,7 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AdmissionFeature, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
+import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -21,6 +21,7 @@ export default function AdmissionsPage() {
   const [hub, setHub] = useState<AdmissionsHubResponse | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse | null>(null);
+  const [history, setHistory] = useState<AdmissionHistoryResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,7 +35,7 @@ export default function AdmissionsPage() {
   const selectProvince = async (code: string) => {
     const token = session.getToken();
     if (!token) return;
-    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setError('');
+    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setHistory(null); setError('');
     const policy = policies.find((item) => item.code === code);
     setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
     try { setHub(await api.getAdmissionsHub(token, code, '全部')); }
@@ -70,7 +71,13 @@ export default function AdmissionsPage() {
     if (!Number.isInteger(numericRank) || numericRank < 1) return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
     if (!selectedSubjects.length) return Taro.showToast({ title: '请填写选考科目', icon: 'none' });
     setLoading(true); setError('');
-    try { setResult(await api.recommendAdmissions(token, { provinceCode, rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined })); }
+    try {
+      const [recommendations, officialHistory] = await Promise.all([
+        api.recommendAdmissions(token, { provinceCode, rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined }),
+        provinceCode === 'ZJ' ? api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank) : Promise.resolve(null),
+      ]);
+      setResult(recommendations); setHistory(officialHistory);
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : '生成失败'); }
     finally { setLoading(false); }
   };
@@ -81,7 +88,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.17 · MAINLAND 31 REGIONS</Text>
+      <Text className='eyebrow'>V0.18 · ZHEJIANG OFFICIAL DATA</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -125,6 +132,16 @@ export default function AdmissionsPage() {
         <Text className='source'>{item.program.choiceGroupCode ? `专业组 ${item.program.choiceGroupCode} · ` : ''}{item.program.sourceLabel}</Text>
       </View>)}
       {!result.recommendations.length ? <View className='card muted'>没有匹配结果，请调整输入条件。</View> : null}
+    </> : null}
+    {history ? <>
+      <View className='sectionHead historyHead'><Text className='sectionTitle compact'>浙江近三年官方投档线</Text><Text className='sectionNote'>{history.total} 条匹配 · {history.years.join(' / ')}</Text></View>
+      <View className='officialNotice'>✓ {history.notice}</View>
+      {history.results.map((item) => <View className='history card' key={item.id}>
+        <View className='historyTop'><Text className='historyYear'>{item.admissionYear} · {item.batch}</Text><Text className='historyCode'>{item.universityCode}-{item.majorCode}</Text></View>
+        <Text className='university'>{item.universityName}</Text><Text className='major'>{item.majorName}</Text>
+        <View className='historyMetrics'><Text>分数线 {item.minScore ?? '—'}</Text><Text>位次 {item.minRank ?? '未满'}</Text><Text>计划 {item.planCount ?? '—'}</Text></View>
+      </View>)}
+      {history.sources[0] ? <View className='officialLink' onClick={() => openArticle(history.sources[0]!.pageUrl)}>浙江省教育考试院官方来源 · 点击复制链接</View> : null}
     </> : null}
     <View className='sectionHead newsHead'><Text className='sectionTitle compact'>升学资讯</Text><Text className='sectionNote'>官方来源</Text></View>
     <ScrollView className='categoryScroll' scrollX enhanced showScrollbar={false}>

@@ -788,3 +788,35 @@ def test_v017_all_mainland_regions_and_distinct_subject_models():
             })
             assert invalid.status_code == 422
             assert ("文科或理科" if code in {"XZ", "XJ"} else "二选一") in invalid.json()["detail"]
+
+
+def test_v018_zhejiang_official_history_keeps_sources_batches_and_unfilled_rows():
+    headers = {"Authorization": "Bearer demo:demo-zhejiang-history"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("zj-test-source", "ZJ", 2026, "第一段", "浙江官方测试表", "https://www.zjzs.net/test-page", "https://www.zjzs.net/test.xls", "a" * 64, 1024, 2, "2026-09-01T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,plan_count,min_score,min_rank,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("zj-test-2", "zj-test-source", "ZJ", 2026, "第一段", 2, "0001", "浙江大学", "001", "人文科学试验班", 78, 666, 5576, "official"),
+                ("zj-test-3", "zj-test-source", "ZJ", 2026, "第一段", 3, "0009", "温州医科大学", "023", "预防医学", 10, 494, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=ZJ&keyword=大学", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["province_code"] == "ZJ"
+        assert payload["years"] == [2026]
+        assert payload["total"] == 2
+        assert payload["sources"][0]["file_sha256"] == "a" * 64
+        unfilled = next(item for item in payload["results"] if item["university_name"] == "温州医科大学")
+        assert unfilled["min_rank"] is None
+        assert "投档人数未满" in payload["notice"]

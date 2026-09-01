@@ -13,7 +13,7 @@ from uuid import uuid4
 import httpx
 
 from .schemas import (
-    AccountIdentity, AdmissionArticle, AdmissionProgram, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
@@ -53,6 +53,10 @@ class Repository(ABC):
     async def list_admission_programs(self, province_code: str, admission_year: int, keyword: str = "", limit: int = 100) -> list[AdmissionProgram]: ...
     @abstractmethod
     async def list_admission_articles(self, province_code: str | None = None, category: str = "", limit: int = 30) -> list[AdmissionArticle]: ...
+    @abstractmethod
+    async def list_admission_history(self, province_code: str, keyword: str = "", admission_year: int | None = None, batch: str = "", target_rank: int | None = None, limit: int = 30) -> tuple[list[AdmissionHistoricalResult], int]: ...
+    @abstractmethod
+    async def list_admission_sources(self, province_code: str) -> list[AdmissionDataSource]: ...
     @abstractmethod
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile: ...
     @abstractmethod
@@ -148,6 +152,8 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, choice_group_code TEXT, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
                 CREATE TABLE IF NOT EXISTS admission_articles (id TEXT PRIMARY KEY, province_code TEXT, category TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, published_at TEXT, source_name TEXT NOT NULL, source_url TEXT UNIQUE NOT NULL, is_official INTEGER NOT NULL, is_pinned INTEGER NOT NULL, data_status TEXT NOT NULL, created_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS admission_source_documents (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, download_url TEXT NOT NULL, file_sha256 TEXT NOT NULL, file_size INTEGER NOT NULL, row_count INTEGER NOT NULL, retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS admission_historical_results (id TEXT PRIMARY KEY, source_document_id TEXT NOT NULL REFERENCES admission_source_documents(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, source_row INTEGER NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, plan_count INTEGER, min_score REAL, min_rank INTEGER, data_status TEXT NOT NULL, UNIQUE(source_document_id, source_row));
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
                 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, exam_date DESC);
@@ -157,6 +163,8 @@ class SQLiteRepository(Repository):
                 CREATE INDEX IF NOT EXISTS idx_account_link_codes_expiry ON account_link_codes(expires_at, used_at);
                 CREATE INDEX IF NOT EXISTS idx_admission_programs_lookup ON admission_programs(province_code, admission_year, min_rank);
                 CREATE INDEX IF NOT EXISTS idx_admission_articles_feed ON admission_articles(category, province_code, is_pinned DESC, published_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_admission_history_lookup ON admission_historical_results(province_code, admission_year DESC, university_name, major_name, min_rank);
+                CREATE INDEX IF NOT EXISTS idx_admission_history_source ON admission_historical_results(source_document_id, source_row);
             """)
             program_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
             if "choice_group_code" not in program_columns:
@@ -210,6 +218,45 @@ class SQLiteRepository(Repository):
                 tuple(values),
             ).fetchall()
         return [AdmissionArticle(**{**dict(row), "is_official": bool(row["is_official"]), "is_pinned": bool(row["is_pinned"])}) for row in rows]
+
+    async def list_admission_history(self, province_code: str, keyword: str = "", admission_year: int | None = None, batch: str = "", target_rank: int | None = None, limit: int = 30) -> tuple[list[AdmissionHistoricalResult], int]:
+        clauses = ["province_code=?", "data_status='official'"]
+        values: list[Any] = [province_code.upper()]
+        if keyword.strip():
+            clauses.append("(university_name LIKE ? OR major_name LIKE ?)")
+            pattern = f"%{keyword.strip()}%"
+            values.extend([pattern, pattern])
+        if admission_year is not None:
+            clauses.append("admission_year=?")
+            values.append(admission_year)
+        if batch.strip():
+            clauses.append("batch=?")
+            values.append(batch.strip())
+        rank_order_values: tuple[Any, ...] = ()
+        order = "admission_year DESC, CASE batch WHEN '第一段' THEN 0 ELSE 1 END, min_rank ASC, source_row ASC"
+        if target_rank is not None and not keyword.strip():
+            window = max(5000, target_rank // 3)
+            clauses.append("min_rank BETWEEN ? AND ?")
+            values.extend([max(1, target_rank - window), target_rank + window])
+            order = "ABS(min_rank-?) ASC, admission_year DESC, source_row ASC"
+            rank_order_values = (target_rank,)
+        where = " AND ".join(clauses)
+        with self._session() as db:
+            total = int(db.execute(f"SELECT count(*) FROM admission_historical_results WHERE {where}", tuple(values)).fetchone()[0])
+            rows = db.execute(
+                f"SELECT * FROM admission_historical_results WHERE {where} ORDER BY {order} LIMIT ?",
+                (*values, *rank_order_values, max(1, min(limit, 100))),
+            ).fetchall()
+        return [AdmissionHistoricalResult(**dict(row)) for row in rows], total
+
+    async def list_admission_sources(self, province_code: str) -> list[AdmissionDataSource]:
+        with self._session() as db:
+            rows = db.execute(
+                "SELECT * FROM admission_source_documents WHERE province_code=? AND data_status='official' "
+                "ORDER BY admission_year DESC, CASE batch WHEN '第一段' THEN 0 ELSE 1 END",
+                (province_code.upper(),),
+            ).fetchall()
+        return [AdmissionDataSource(**dict(row)) for row in rows]
 
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
         timestamp = now().isoformat()
@@ -657,6 +704,16 @@ class SupabaseRepository(Repository):
         response.raise_for_status()
         return response.json() if response.content else None
 
+    async def _request_with_count(self, path: str, limit: int) -> tuple[list[dict[str, Any]], int]:
+        headers = {**self.headers, "Prefer": "count=exact", "Range": f"0-{max(0, limit - 1)}"}
+        async with httpx.AsyncClient(timeout=20) as client:
+            response = await client.get(f"{self.base}{path}", headers=headers)
+        response.raise_for_status()
+        content_range = response.headers.get("content-range", "*/0")
+        total_text = content_range.rsplit("/", 1)[-1]
+        rows = response.json() if response.content else []
+        return rows, int(total_text) if total_text.isdigit() else len(rows)
+
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
         encoded_subject = quote(provider_subject, safe="")
         rows = await self._request(
@@ -764,6 +821,31 @@ class SupabaseRepository(Repository):
             path += f"&category=eq.{quote(category, safe='')}"
         rows = await self._request("GET", path)
         return [AdmissionArticle(**row) for row in rows]
+
+    async def list_admission_history(self, province_code: str, keyword: str = "", admission_year: int | None = None, batch: str = "", target_rank: int | None = None, limit: int = 30) -> tuple[list[AdmissionHistoricalResult], int]:
+        path = (
+            f"/admission_historical_results?province_code=eq.{quote(province_code.upper(), safe='')}"
+            "&data_status=eq.official&select=*&order=admission_year.desc,min_rank.asc.nullslast,source_row.asc"
+        )
+        if keyword.strip():
+            encoded = quote(f"*{keyword.strip()}*", safe="*")
+            path += f"&or=(university_name.ilike.{encoded},major_name.ilike.{encoded})"
+        if admission_year is not None:
+            path += f"&admission_year=eq.{admission_year}"
+        if batch.strip():
+            path += f"&batch=eq.{quote(batch.strip(), safe='')}"
+        if target_rank is not None and not keyword.strip():
+            window = max(5000, target_rank // 3)
+            path += f"&min_rank=gte.{max(1, target_rank - window)}&min_rank=lte.{target_rank + window}"
+        rows, total = await self._request_with_count(path, max(1, min(limit, 100)))
+        return [AdmissionHistoricalResult(**row) for row in rows], total
+
+    async def list_admission_sources(self, province_code: str) -> list[AdmissionDataSource]:
+        rows = await self._request(
+            "GET", f"/admission_source_documents?province_code=eq.{quote(province_code.upper(), safe='')}"
+            "&data_status=eq.official&select=*&order=admission_year.desc,batch.asc",
+        )
+        return [AdmissionDataSource(**row) for row in rows]
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:
         rows = await self._request("POST", "/profiles?on_conflict=user_id", json={"user_id": user_id, **data.model_dump(exclude_none=True)}, headers={"Prefer": "resolution=merge-duplicates,return=representation"})

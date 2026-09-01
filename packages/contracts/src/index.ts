@@ -125,6 +125,47 @@ export interface AdmissionRecommendationResponse {
   recommendations: AdmissionRecommendation[];
 }
 
+export interface AdmissionDataSource {
+  id: string;
+  provinceCode: string;
+  admissionYear: number;
+  batch: string;
+  title: string;
+  pageUrl: string;
+  downloadUrl: string;
+  fileSha256: string;
+  fileSize: number;
+  rowCount: number;
+  retrievedAt: string;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionHistoricalResult {
+  id: string;
+  sourceDocumentId: string;
+  provinceCode: string;
+  admissionYear: number;
+  batch: string;
+  sourceRow: number;
+  universityCode: string;
+  universityName: string;
+  majorCode: string;
+  majorName: string;
+  planCount?: number;
+  minScore?: number;
+  minRank?: number;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionHistoryResponse {
+  provinceCode: string;
+  years: number[];
+  total: number;
+  notice: string;
+  sources: AdmissionDataSource[];
+  results: AdmissionHistoricalResult[];
+}
+
 export interface StudentProfile {
   nickname: string;
   grade?: Grade;

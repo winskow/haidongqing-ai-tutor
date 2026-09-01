@@ -1,0 +1,60 @@
+{
+  "province_code": "ZJ",
+  "source_name": "浙江省教育考试院",
+  "documents": [
+    {
+      "id": "zj-2024-first",
+      "admission_year": 2024,
+      "batch": "第一段",
+      "title": "浙江省2024年普通高校招生普通类第一段平行投档分数线表",
+      "page_url": "https://www.zjzs.net/art/2024/7/21/art_45_9899.html",
+      "filename": "zj_2024_first.xls",
+      "expected_sha256": "66745bfa9d7d06a9a9a66a62cca2087ab1ea14c49cd46d1a551b5abbd56adad7"
+    },
+    {
+      "id": "zj-2024-second",
+      "admission_year": 2024,
+      "batch": "第二段",
+      "title": "浙江省2024年普通高校招生普通类第二段平行投档分数线",
+      "page_url": "https://www.zjzs.net/art/2024/7/30/art_45_10143.html",
+      "filename": "zj_2024_second.xls",
+      "expected_sha256": "2d1a2273493692a7e7ba7119aed81c4cafe5301077b6b251515403153ffc8ed8"
+    },
+    {
+      "id": "zj-2025-first",
+      "admission_year": 2025,
+      "batch": "第一段",
+      "title": "浙江省2025年普通高校招生普通类第一段平行投档分数线表",
+      "page_url": "https://www.zjzs.net/art/2025/7/21/art_45_11467.html",
+      "filename": "zj_2025_first.xls",
+      "expected_sha256": "875d344e0b163a19796add0c071dbe2d1d832183b8b797b8063c166809fe7e47"
+    },
+    {
+      "id": "zj-2025-second",
+      "admission_year": 2025,
+      "batch": "第二段",
+      "title": "浙江省2025年普通高校招生普通类第二段平行投档分数线",
+      "page_url": "https://www.zjzs.net/art/2025/7/30/art_45_11488.html",
+      "filename": "zj_2025_second.xls",
+      "expected_sha256": "5a7a6b72a357e80c77676b7a0c9920778ac4f235cc6e015cf8eccf1f461d9ebc"
+    },
+    {
+      "id": "zj-2026-first",
+      "admission_year": 2026,
+      "batch": "第一段",
+      "title": "浙江省2026年普通高校招生普通类第一段平行投档分数线表",
+      "page_url": "https://www.zjzs.net/art/2026/7/21/art_45_12550.html",
+      "filename": "zj_2026_first.xls",
+      "expected_sha256": "0b51df836531ffed2b83eb824bd94a2d2febea01ccd8b8d0d0871cdcee7f45fd"
+    },
+    {
+      "id": "zj-2026-second",
+      "admission_year": 2026,
+      "batch": "第二段",
+      "title": "浙江省2026年普通高校招生普通类第二段平行投档分数线",
+      "page_url": "https://www.zjzs.net/art/2026/7/30/art_45_12588.html",
+      "filename": "zj_2026_second.xls",
+      "expected_sha256": "e427661c88e553d8d09c32b50465a3bfcf4c64eef12c0f4e5db1aa1779e456f5"
+    }
+  ]
+}

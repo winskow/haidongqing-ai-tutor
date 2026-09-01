@@ -1,6 +1,6 @@
 import Taro from '@tarojs/taro';
 import type {
-  AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, AuthSession,
+  AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, AuthSession,
   LearningDashboard, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
@@ -120,6 +120,22 @@ const mapAdmissionResponse = (value: Json): AdmissionRecommendationResponse => (
     program: mapAdmissionProgram(item.program as Json),
   })),
 });
+const mapAdmissionHistoricalResult = (value: Json): AdmissionHistoricalResult => ({
+  id: String(value.id), sourceDocumentId: String(value.source_document_id), provinceCode: String(value.province_code),
+  admissionYear: Number(value.admission_year), batch: String(value.batch), sourceRow: Number(value.source_row),
+  universityCode: String(value.university_code), universityName: String(value.university_name),
+  majorCode: String(value.major_code), majorName: String(value.major_name), planCount: optionalNumber(value.plan_count),
+  minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank), dataStatus: value.data_status as AdmissionHistoricalResult['dataStatus'],
+});
+const mapAdmissionHistory = (value: Json): AdmissionHistoryResponse => ({
+  provinceCode: String(value.province_code), years: (value.years as number[]) || [], total: Number(value.total), notice: String(value.notice),
+  sources: ((value.sources as Json[]) || []).map((item) => ({
+    id: String(item.id), provinceCode: String(item.province_code), admissionYear: Number(item.admission_year), batch: String(item.batch),
+    title: String(item.title), pageUrl: String(item.page_url), downloadUrl: String(item.download_url), fileSha256: String(item.file_sha256),
+    fileSize: Number(item.file_size), rowCount: Number(item.row_count), retrievedAt: String(item.retrieved_at), dataStatus: item.data_status as 'official' | 'expired',
+  })),
+  results: ((value.results as Json[]) || []).map(mapAdmissionHistoricalResult),
+});
 const mapAdmissionFeature = (value: Json): AdmissionFeature => ({
   key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
   group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
@@ -150,6 +166,9 @@ export const api = {
   getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(mapProvincePolicy),
   getAdmissionsHub: async (token: string, provinceCode = 'ZJ', category = '全部') => mapAdmissionsHub(
     await request<Json>(`/api/v1/admissions/hub?province_code=${encodeURIComponent(provinceCode)}&category=${encodeURIComponent(category)}`, token),
+  ),
+  getAdmissionHistory: async (token: string, provinceCode = 'ZJ', keyword = '', targetRank?: number) => mapAdmissionHistory(
+    await request<Json>(`/api/v1/admissions/history?province_code=${encodeURIComponent(provinceCode)}&keyword=${encodeURIComponent(keyword)}${targetRank ? `&target_rank=${targetRank}` : ''}&limit=30`, token),
   ),
   recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; selectedSubjects: string[]; keyword?: string }) => mapAdmissionResponse(
     await request<Json>('/api/v1/admissions/recommendations', token, 'POST', {

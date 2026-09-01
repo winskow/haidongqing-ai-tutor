@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { AdmissionFeature, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
+import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
 import { colors, radius } from '@/theme';
 
 const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
@@ -41,6 +41,7 @@ export default function AdmissionsScreen() {
   const [hub, setHub] = useState<AdmissionsHubResponse>();
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse>();
+  const [history, setHistory] = useState<AdmissionHistoryResponse>();
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function AdmissionsScreen() {
     setProvinceCode(code);
     setSelectedCategory('全部');
     setResult(undefined);
+    setHistory(undefined);
     const policy = policies.find((item) => item.code === code);
     setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
   };
@@ -85,10 +87,15 @@ export default function AdmissionsScreen() {
     if (!selectedSubjects.length) return Alert.alert('请至少填写一门选考科目');
     setLoading(true);
     try {
-      setResult(await api.recommendAdmissions(token, {
-        provinceCode, rank: numericRank, selectedSubjects,
-        keyword: keyword.trim() || undefined, limit: 30,
-      }));
+      const [recommendations, officialHistory] = await Promise.all([
+        api.recommendAdmissions(token, {
+          provinceCode, rank: numericRank, selectedSubjects,
+          keyword: keyword.trim() || undefined, limit: 30,
+        }),
+        provinceCode === 'ZJ' ? api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank) : Promise.resolve(undefined),
+      ]);
+      setResult(recommendations);
+      setHistory(officialHistory);
     } catch (reason) {
       Alert.alert('暂时无法生成', reason instanceof Error ? reason.message : '请稍后重试');
     } finally { setLoading(false); }
@@ -96,7 +103,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.17 · MAINLAND 31 REGIONS</Text>
+      <Text style={styles.kicker}>V0.18 · ZHEJIANG OFFICIAL DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -147,6 +154,17 @@ export default function AdmissionsScreen() {
       {!result.recommendations.length ? <View style={styles.empty}><Text style={styles.muted}>没有匹配结果，请调整关键词、位次或选考科目。</Text></View> : null}
     </> : null}
 
+    {history ? <>
+      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>浙江近三年官方投档线</Text><Text style={styles.sectionHint}>{history.total.toLocaleString()} 条匹配 · {history.years.join(' / ')}</Text></View>
+      <View style={styles.officialNotice}><Ionicons name="shield-checkmark-outline" size={19} color={colors.primary} /><Text style={styles.officialNoticeText}>{history.notice}</Text></View>
+      {history.results.map((item) => <View style={styles.historyCard} key={item.id}>
+        <View style={styles.historyTop}><Text style={styles.historyYear}>{item.admissionYear} · {item.batch}</Text><Text style={styles.historyCode}>{item.universityCode}-{item.majorCode}</Text></View>
+        <Text style={styles.university}>{item.universityName}</Text><Text style={styles.major}>{item.majorName}</Text>
+        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? '未满'}</Text><Text style={styles.historyMetric}>计划 {item.planCount ?? '—'}</Text></View>
+      </View>)}
+      {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看浙江省教育考试院官方来源 →</Text></Pressable> : null}
+    </> : null}
+
     <View style={styles.sectionRow}><Text style={styles.sectionCompact}>升学资讯</Text><Text style={styles.sectionHint}>仅展示摘要，原文跳转官方来源</Text></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
       {hub?.categories.map((category) => <Pressable key={category} onPress={() => setSelectedCategory(category)} style={[styles.categoryTab, selectedCategory === category && styles.categoryTabActive]}>
@@ -194,6 +212,8 @@ const styles = StyleSheet.create({
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 12, gap: 12 }, sectionCompact: { color: colors.text, fontWeight: '800', fontSize: 19 }, sectionHint: { color: colors.textMuted, fontSize: 10, flex: 1, textAlign: 'right' },
   toolCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 8 }, toolGrid: { flexDirection: 'row', flexWrap: 'wrap' }, toolItem: { width: '20%', alignItems: 'center', paddingHorizontal: 2, paddingVertical: 8 }, toolIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }, toolIconPlanned: { backgroundColor: colors.surfaceMuted }, toolTitle: { color: colors.text, fontSize: 11, fontWeight: '700', marginTop: 7, textAlign: 'center' }, toolStatus: { fontSize: 8, marginTop: 3 }, statusActive: { color: colors.primary }, statusOfficial: { color: '#2C6687' }, statusPlanned: { color: colors.textMuted },
   muted: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, notice: { flexDirection: 'row', gap: 10, backgroundColor: '#FAEDEA', borderRadius: radius.md, padding: 15, marginTop: 20 }, noticeText: { flex: 1, color: colors.danger, fontSize: 12, lineHeight: 19 },
+  officialNotice: { flexDirection: 'row', gap: 9, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14, marginBottom: 12 }, officialNoticeText: { flex: 1, color: colors.primary, fontSize: 11, lineHeight: 18 },
+  historyCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 15, marginBottom: 10 }, historyTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }, historyYear: { color: colors.primary, fontWeight: '800', fontSize: 11 }, historyCode: { color: colors.textMuted, fontSize: 10 }, historyMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }, historyMetric: { color: colors.textMuted, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10 },
   summary: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginTop: 14 }, summaryItem: { flex: 1, alignItems: 'center', paddingVertical: 14 }, summaryValue: { fontSize: 24, fontWeight: '800' },
   programCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 17, marginBottom: 12 }, programTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   category: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, categoryText: { color: colors.white, fontWeight: '800' }, programMain: { flex: 1 }, university: { color: colors.text, fontWeight: '800', fontSize: 15 }, major: { color: colors.primary, fontWeight: '700', marginTop: 4 }, rank: { color: colors.textMuted, fontSize: 10 }, rationale: { color: colors.textMuted, fontSize: 12, lineHeight: 19, marginTop: 12 },

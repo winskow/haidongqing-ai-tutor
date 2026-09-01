@@ -2,7 +2,7 @@ from abc import ABC
 
 from .repositories import Repository
 from .schemas import (
-    AdmissionFeature, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
+    AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
     AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy,
 )
 from .repositories import now
@@ -598,6 +598,25 @@ class AdmissionsService:
         return await self.repository.list_admission_programs(
             adapter.policy.code, admission_year or adapter.policy.admission_year,
             keyword or "", limit,
+        )
+
+    async def history(
+        self, province_code: str, keyword: str = "", admission_year: int | None = None,
+        batch: str = "", target_rank: int | None = None, limit: int = 30,
+    ):
+        adapter = self._policy(province_code)
+        results, total = await self.repository.list_admission_history(
+            adapter.policy.code, keyword, admission_year, batch, target_rank, limit,
+        )
+        sources = await self.repository.list_admission_sources(adapter.policy.code)
+        years = sorted({source.admission_year for source in sources}, reverse=True)
+        return AdmissionHistoryResponse(
+            province_code=adapter.policy.code,
+            years=years,
+            total=total,
+            notice="数据来自省级教育考试院公开投档表；位次为空表示该专业本轮投档人数未满。历史投档线仅供趋势参考，不等于下一年度录取概率。",
+            sources=sources,
+            results=results,
         )
 
     async def recommend(self, data: AdmissionRecommendationInput) -> AdmissionRecommendationResponse:

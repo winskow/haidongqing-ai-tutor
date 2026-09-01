@@ -13,7 +13,7 @@ from .config import Settings, get_settings
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionProgram, AdmissionsHubResponse,
+    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionHistoryResponse, AdmissionProgram, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
@@ -27,7 +27,7 @@ from .tutor import TutorService
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.17.0", docs_url="/docs" if settings.app_env == "development" else None)
+app = FastAPI(title="海冬青升学 AI API", version="0.18.0", docs_url="/docs" if settings.app_env == "development" else None)
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
@@ -164,6 +164,23 @@ async def list_admission_programs(
 ):
     try:
         return await service.list_programs(province_code, admission_year, keyword, limit)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/admissions/history", response_model=AdmissionHistoryResponse)
+async def list_admission_history(
+    province_code: str = Query(default="ZJ", min_length=2, max_length=10),
+    keyword: str = Query(default="", max_length=100),
+    admission_year: int | None = Query(default=None, ge=2020, le=2100),
+    batch: str = Query(default="", max_length=30),
+    target_rank: int | None = Query(default=None, ge=1, le=10_000_000),
+    limit: int = Query(default=30, ge=1, le=100),
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    try:
+        return await service.history(province_code, keyword, admission_year, batch, target_rank, limit)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
