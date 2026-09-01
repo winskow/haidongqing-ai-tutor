@@ -65,6 +65,12 @@ class ThreePlusOnePlusTwoAdmissionPolicy(ProvinceAdmissionPolicy):
             raise ValueError(f"{self.policy.name}选科须为物理/历史二选一，再从化学、生物、政治、地理中选两门")
 
 
+class TraditionalArtsScienceAdmissionPolicy(ProvinceAdmissionPolicy):
+    def validate_subjects(self, selected: set[str]) -> None:
+        if len(selected) != 1 or not selected.issubset({"文科", "理科"}):
+            raise ValueError(f"{self.policy.name}2026年普通类须选择文科或理科科类")
+
+
 class GuangdongAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     policy = ProvincePolicy(
         code="GD",
@@ -452,6 +458,45 @@ class NingxiaAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
     maximum_ratio = 1.22
 
 
+class XizangAdmissionPolicy(TraditionalArtsScienceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="XZ", name="西藏自治区", admission_year=2026,
+        choice_unit="1个院校志愿（每校4个专业并可选择专业服从调剂）", max_choices=10,
+        ranking_basis="普通类按文史、理工科类分列，以科类、区内位次和院校专业要求为核心参考",
+        selectable_subjects=["文科", "理科"],
+        official_source_url="https://jyj.lasa.gov.cn/jiaoyuju/tggs/202606/c98ca43fa68d439483cd5025df979248.shtml", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class InnerMongoliaAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="NM", name="内蒙古自治区", admission_year=2026,
+        choice_unit="1个院校专业组（组内12个专业并可选择服从调剂）", max_choices=60,
+        ranking_basis="本科批按物理、历史首选科目分列，以院校专业组、选科要求和区内位次为核心参考",
+        selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
+        official_source_url="https://www.nm.zsks.cn/ztzl/pagkpt/zcgd/202606/t20260604_46401.html", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
+class XinjiangAdmissionPolicy(TraditionalArtsScienceAdmissionPolicy):
+    policy = ProvincePolicy(
+        code="XJ", name="新疆维吾尔自治区", admission_year=2026,
+        choice_unit="1个院校志愿（每校6个专业）", max_choices=18,
+        ranking_basis="普通类本科一、二批按文史、理工科类分列，以科类、区内位次和院校专业要求为核心参考",
+        selectable_subjects=["文科", "理科"],
+        official_source_url="https://www.xjzk.gov.cn/c/2026-05-06/495190.shtml", status="pilot",
+    )
+    safe_ratio = 0.88
+    reach_ratio = 1.06
+    maximum_ratio = 1.22
+
+
 PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "ZJ": ZhejiangAdmissionPolicy(),
     "GD": GuangdongAdmissionPolicy(),
@@ -481,6 +526,9 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "GS": GansuAdmissionPolicy(),
     "QH": QinghaiAdmissionPolicy(),
     "NX": NingxiaAdmissionPolicy(),
+    "XZ": XizangAdmissionPolicy(),
+    "NM": InnerMongoliaAdmissionPolicy(),
+    "XJ": XinjiangAdmissionPolicy(),
 }
 
 ADMISSION_FEATURES = [

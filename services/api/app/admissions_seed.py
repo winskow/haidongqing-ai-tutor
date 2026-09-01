@@ -410,6 +410,33 @@ NINGXIA_DEMO_PROGRAMS = _build_province_demo_programs("NX", "N", [
     ("沙湖人文学院", "石嘴山", "法学", "政法", "001", ["历史"], 23000),
 ], True, "本科批B段")
 
+XIZANG_DEMO_PROGRAMS = _build_province_demo_programs("XZ", "Z", [
+    ("雅江科技大学", "拉萨", "计算机科学与技术", "理工", "", ["理科"], 12500),
+    ("雪域工程大学", "拉萨", "人工智能", "理工", "", ["理科"], 15000),
+    ("藏东应用大学", "昌都", "电子信息工程", "综合", "", ["理科"], 22000),
+    ("高原财经学院", "拉萨", "会计学", "财经", "", ["文科"], 13500),
+    ("雅砻师范学院", "山南", "汉语言文学（师范）", "师范", "", ["文科"], 16500),
+    ("珠峰人文学院", "日喀则", "法学", "政法", "", ["文科"], 23000),
+], False, "本科一批")
+
+INNER_MONGOLIA_DEMO_PROGRAMS = _build_province_demo_programs("NM", "M", [
+    ("草原科技大学", "呼和浩特", "软件工程", "理工", "005", ["物理", "化学"], 12500),
+    ("阴山工程大学", "包头", "人工智能", "理工", "006", ["物理", "化学"], 15000),
+    ("河套应用大学", "巴彦淖尔", "电子信息工程", "综合", "004", ["物理", "化学"], 22000),
+    ("青城财经学院", "呼和浩特", "金融学", "财经", "001", ["历史"], 13500),
+    ("蒙东师范学院", "通辽", "汉语言文学（师范）", "师范", "002", ["历史"], 16500),
+    ("北疆人文学院", "赤峰", "法学", "政法", "001", ["历史"], 23000),
+], True, "本科批")
+
+XINJIANG_DEMO_PROGRAMS = _build_province_demo_programs("XJ", "W", [
+    ("天山科技大学", "乌鲁木齐", "计算机科学与技术", "理工", "", ["理科"], 12500),
+    ("绿洲工程大学", "乌鲁木齐", "人工智能", "理工", "", ["理科"], 15000),
+    ("伊犁应用大学", "伊宁", "电子信息工程", "综合", "", ["理科"], 22000),
+    ("西域财经学院", "乌鲁木齐", "会计学", "财经", "", ["文科"], 13500),
+    ("昆仑师范学院", "喀什", "汉语言文学（师范）", "师范", "", ["文科"], 16500),
+    ("丝路人文学院", "吐鲁番", "法学", "政法", "", ["文科"], 23000),
+], False, "本科一批次")
+
 DEMO_ADMISSION_PROGRAMS = [
     *ZHEJIANG_DEMO_PROGRAMS,
     *GUANGDONG_DEMO_PROGRAMS,
@@ -439,6 +466,9 @@ DEMO_ADMISSION_PROGRAMS = [
     *GANSU_DEMO_PROGRAMS,
     *QINGHAI_DEMO_PROGRAMS,
     *NINGXIA_DEMO_PROGRAMS,
+    *XIZANG_DEMO_PROGRAMS,
+    *INNER_MONGOLIA_DEMO_PROGRAMS,
+    *XINJIANG_DEMO_PROGRAMS,
 ]
 
 for program in DEMO_ADMISSION_PROGRAMS:
@@ -631,4 +661,13 @@ ADMISSION_ARTICLES.extend([
     {"id": "article-qh-2026-guide", "province_code": "QH", "category": "志愿填报", "title": "青海省2026年专业平行志愿填报规则", "summary": "查看本科⑦段96个专业（类）志愿、检索顺序和征集志愿规则。", "published_at": "2026-06-17", "source_name": "青海省教育考试网", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260617/2293823401-6.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
     {"id": "article-nx-2026-rules", "province_code": "NX", "category": "宁夏", "title": "宁夏普通高校招生考试和录取工作实施方案", "summary": "本科批B段设置45个院校专业组，每组设置6个专业并可选择服从调剂。", "published_at": "2025-01-23", "source_name": "宁夏回族自治区教育厅", "source_url": "https://jyt.nx.gov.cn/xwdt/tzgg/202501/t20250123_4802410.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
     {"id": "article-nx-2026-guide", "province_code": "NX", "category": "志愿填报", "title": "宁夏2026年普通高校招生网上填报志愿通告", "summary": "查看本科批次填报时间、考生服务平台和征集志愿官方通知渠道。", "published_at": "2026-06-15", "source_name": "宁夏教育考试院", "source_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293808969.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+])
+
+ADMISSION_ARTICLES.extend([
+    {"id": "article-xz-2026-rules", "province_code": "XZ", "category": "西藏", "title": "西藏自治区2026年普通高等学校招生规定", "summary": "普通类继续采用文史、理工科类，平行志愿批次设置10个院校志愿，每校设置4个专业和专业服从调剂。", "published_at": "2026-06-05", "source_name": "西藏自治区教育考试院", "source_url": "https://jyj.lasa.gov.cn/jiaoyuju/tggs/202606/c98ca43fa68d439483cd5025df979248.shtml", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-xz-2026-plan", "province_code": "XZ", "category": "志愿填报", "title": "西藏自治区2026年普通高等学校招生计划", "summary": "查看2026年在藏招生计划、录取批次和全部批次一次性填报安排。", "published_at": "2026-06-26", "source_name": "西藏自治区人民政府", "source_url": "https://www.xizang.gov.cn/xwzx_406/bmkx/202606/t20260626_547169.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-nm-2026-rules", "province_code": "NM", "category": "内蒙古", "title": "内蒙古自治区2026年普通高等学校招生工作规定", "summary": "普通类按历史、物理分别编制计划，除本科提前批A段外采用60个院校专业组平行志愿。", "published_at": "2026-05-07", "source_name": "内蒙古自治区教育考试院", "source_url": "https://www.nm.zsks.cn/ztzl/pagkpt/zcgd/202605/t20260507_46367.html", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-nm-2026-guide", "province_code": "NM", "category": "志愿填报", "title": "内蒙古自治区2026年普通高校招生网上填报志愿和投档录取安排", "summary": "查看60个院校专业组、每组12个专业、专业调剂选项和各批次录取时间。", "published_at": "2026-06-04", "source_name": "内蒙古自治区教育考试院", "source_url": "https://www.nm.zsks.cn/ztzl/pagkpt/zcgd/202606/t20260604_46401.html", "is_official": 1, "is_pinned": 0, "data_status": "official"},
+    {"id": "article-xj-2026-rules", "province_code": "XJ", "category": "新疆", "title": "新疆维吾尔自治区2026年普通高校招生工作规定", "summary": "本科一批、二批均设置18个院校平行志愿，每个院校志愿可填报6个专业。", "published_at": "2026-05-06", "source_name": "新疆教育考试院", "source_url": "https://www.xjzk.gov.cn/c/2026-05-06/495190.shtml", "is_official": 1, "is_pinned": 1, "data_status": "official"},
+    {"id": "article-xj-2026-guide", "province_code": "XJ", "category": "志愿填报", "title": "新疆2026年普通高考志愿填报系统开通通知", "summary": "查看正式填报时间、招生计划专业目录和新疆教育考试院官方填报入口。", "published_at": "2026-06-22", "source_name": "新疆教育考试院", "source_url": "https://www.xjzk.gov.cn/c/2026-06-22/495343.shtml", "is_official": 1, "is_pinned": 0, "data_status": "official"},
 ])

@@ -26,15 +26,17 @@ const provinceCodes = [
   ['黑龙江', 'HL'], ['云南', 'YN'], ['贵州', 'GZ'],
   ['广西', 'GX'], ['重庆', 'CQ'],
   ['海南', 'HI'], ['甘肃', 'GS'], ['青海', 'QH'], ['宁夏', 'NX'],
+  ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
+  const initialProvinceCode = provinceCodeFromName(profile?.province);
   const [rank, setRank] = useState(profile?.rank?.toString() || '15000');
-  const [subjects, setSubjects] = useState(profile?.subjectCombination || '物理、化学、生物');
+  const [subjects, setSubjects] = useState(profile?.subjectCombination || (['XZ', 'XJ'].includes(initialProvinceCode) ? '理科' : '物理、化学、生物'));
   const [keyword, setKeyword] = useState('');
-  const [provinceCode, setProvinceCode] = useState(() => provinceCodeFromName(profile?.province));
+  const [provinceCode, setProvinceCode] = useState(initialProvinceCode);
   const [policies, setPolicies] = useState<ProvincePolicy[]>([]);
   const [hub, setHub] = useState<AdmissionsHubResponse>();
   const [selectedCategory, setSelectedCategory] = useState('全部');
@@ -55,6 +57,8 @@ export default function AdmissionsScreen() {
     setProvinceCode(code);
     setSelectedCategory('全部');
     setResult(undefined);
+    const policy = policies.find((item) => item.code === code);
+    setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
   };
 
   const openFeature = (feature: AdmissionFeature) => {
@@ -92,9 +96,9 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.16 · TWENTY-EIGHT REGIONS</Text>
-      <Text style={styles.title}>{hub?.policy.name || '二十八省区市'}升学信息中心</Text>
-      <Text style={styles.heroCopy}>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵、桂渝及琼甘青宁共用同一套志愿工具、官方资讯和 AI 学习闭环。</Text>
+      <Text style={styles.kicker}>V0.17 · MAINLAND 31 REGIONS</Text>
+      <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
+      <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
 
     <Text style={styles.provinceLabel}>选择高考省份</Text>
@@ -127,7 +131,7 @@ export default function AdmissionsScreen() {
 
     <Text style={styles.section}>生成候选方案</Text>
     <Field label={`${hub?.policy.name || '省内'}位次`} value={rank} onChangeText={setRank} keyboardType="number-pad" placeholder="例如 15000" />
-    <Field label="选考科目" value={subjects} onChangeText={setSubjects} placeholder="例如 物理、化学、生物" />
+    <Field label={hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'} value={subjects} onChangeText={setSubjects} placeholder={hub?.policy.selectableSubjects.includes('文科') ? '例如 理科' : '例如 物理、化学、生物'} />
     <Field label="院校或专业关键词" optional value={keyword} onChangeText={setKeyword} placeholder="例如 计算机、师范" />
     <Button title="生成冲稳保候选池" loading={loading} onPress={() => void generate()} />
 

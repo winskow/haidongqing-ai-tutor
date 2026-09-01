@@ -35,6 +35,8 @@ export default function AdmissionsPage() {
     const token = session.getToken();
     if (!token) return;
     setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setError('');
+    const policy = policies.find((item) => item.code === code);
+    setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
     try { setHub(await api.getAdmissionsHub(token, code, '全部')); }
     catch (reason) { setError(reason instanceof Error ? reason.message : '省份切换失败'); }
   };
@@ -79,9 +81,9 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.16 · TWENTY-EIGHT REGIONS</Text>
-      <Text className='title'>{hub?.policy.name || '二十八省区市'}升学信息中心</Text>
-      <Text className='heroCopy'>浙粤苏鲁晋豫冀、京沪津、皖闽鄂湘、赣辽、川陕吉、黑云贵、桂渝及琼甘青宁共用一套工具、资讯和 AI 学习闭环。</Text>
+      <Text className='eyebrow'>V0.17 · MAINLAND 31 REGIONS</Text>
+      <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
+      <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
     <Text className='provinceLabel'>选择高考省份</Text>
     <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '')}</Text></View>)}</View>
@@ -99,8 +101,8 @@ export default function AdmissionsPage() {
     </View>
     <Text className='label'>{hub?.policy.name || '省内'}位次</Text>
     <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
-    <Text className='label'>选考科目</Text>
-    <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder='物理、化学、生物' />
+    <Text className='label'>{hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'}</Text>
+    <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder={hub?.policy.selectableSubjects.includes('文科') ? '例如 理科' : '物理、化学、生物'} />
     <Text className='label'>院校或专业关键词（选填）</Text>
     <Input className='input' value={keyword} onInput={(event) => setKeyword(event.detail.value)} placeholder='例如 计算机、师范' />
     <Button className='primary' loading={loading} onClick={generate}>生成冲稳保候选池</Button>
