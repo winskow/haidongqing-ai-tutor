@@ -1,0 +1,42 @@
+{
+  "province_code": "BJ",
+  "source_name": "北京教育考试院",
+  "documents": [
+    {
+      "id": "bj-2024-undergraduate",
+      "admission_year": 2024,
+      "batch": "本科普通批",
+      "title": "北京市2024年高招本科普通批录取投档线",
+      "page_url": "https://www.bjeea.cn/html/gkgz/tzgg/2024/0720/85632.html",
+      "download_url": "https://www.bjeea.cn/html/gkgz/tzgg/2024/0720/85632.html",
+      "filename": "2024.html",
+      "file_type": "html",
+      "expected_row_count": 1258,
+      "expected_sha256": "fd544d8e2865154a283d0324b39dd2af4fdbac0a22f205329e88c117f902fc0b"
+    },
+    {
+      "id": "bj-2025-undergraduate",
+      "admission_year": 2025,
+      "batch": "本科普通批",
+      "title": "2025年北京市高招本科普通批录取投档线",
+      "page_url": "https://www.bjeea.cn/html/gkgz/tzgg/2025/0720/87252.html",
+      "download_url": "https://www.bjeea.cn/uploads/soft/250720/178-250H0201058.pdf",
+      "filename": "2025.pdf",
+      "file_type": "pdf",
+      "expected_row_count": 1397,
+      "expected_sha256": "4d2fe5bacb8c50f6ff7c4a30a864a7b3a074fb4cfd1a98285ddff27fba61c277"
+    },
+    {
+      "id": "bj-2026-undergraduate",
+      "admission_year": 2026,
+      "batch": "本科普通批",
+      "title": "2026年北京市高招本科普通批录取投档线",
+      "page_url": "https://www.bjeea.cn/html/gkgz/tzgg/2026/0720/88283.html",
+      "download_url": "https://www.bjeea.cn/uploads/soft/260720/2026年北京市高招本科普通批录取投档线.pdf",
+      "filename": "2026.pdf",
+      "file_type": "pdf",
+      "expected_row_count": 1597,
+      "expected_sha256": "d21ccadae9da0b60e1e1ae556d1d0efeb144800d198c1b025a3dec2239288d62"
+    }
+  ]
+}

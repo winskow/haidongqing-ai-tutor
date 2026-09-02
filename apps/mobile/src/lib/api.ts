@@ -123,7 +123,9 @@ const toAdmissionHistoricalResult = (value: Json): AdmissionHistoricalResult => 
   admissionYear: Number(value.admission_year), batch: String(value.batch), sourceRow: Number(value.source_row),
   universityCode: String(value.university_code), universityName: String(value.university_name),
   majorCode: String(value.major_code), majorName: String(value.major_name), planCount: optionalNumber(value.plan_count), admittedCount: optionalNumber(value.admitted_count),
-  minScore: optionalNumber(value.min_score), minRank: optionalNumber(value.min_rank), tieBreaker: value.tie_breaker as string | undefined, dataStatus: value.data_status as AdmissionHistoricalResult['dataStatus'],
+  minScore: optionalNumber(value.min_score), minScoreText: value.min_score_text as string | undefined,
+  minRank: optionalNumber(value.min_rank), minRankText: value.min_rank_text as string | undefined,
+  tieBreaker: value.tie_breaker as string | undefined, dataStatus: value.data_status as AdmissionHistoricalResult['dataStatus'],
 });
 const toAdmissionHistory = (value: Json): AdmissionHistoryResponse => ({
   provinceCode: String(value.province_code), years: (value.years as number[]) || [], total: Number(value.total), notice: String(value.notice),

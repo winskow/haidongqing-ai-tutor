@@ -919,3 +919,47 @@ def test_v021_zhejiang_official_score_lines_are_traceable_and_year_filterable():
         assert unsupported.status_code == 200
         assert unsupported.json()["lines"] == []
         assert "尚未接入" in unsupported.json()["notice"]
+
+
+def test_v022_shandong_beijing_shanghai_history_preserves_official_value_labels():
+    headers = {"Authorization": "Bearer demo:demo-v022-history"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        sources = [
+            ("sd-v022", "SD", "山东省教育招生考试院", "https://www.sdzk.cn/v022"),
+            ("bj-v022", "BJ", "北京教育考试院", "https://www.bjeea.cn/v022"),
+            ("sh-v022", "SH", "上海市教育考试院", "https://www.shmeea.edu.cn/v022"),
+        ]
+        for source_id, province_code, title, page_url in sources:
+            db.execute(
+                "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (source_id, province_code, 2026, "本科普通批", title, page_url, page_url, "d" * 64, 1024, 1, "2026-09-02T00:00:00+00:00", "official"),
+            )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("sd-v022-2", "sd-v022", "SD", 2026, "本科普通批", 2, "A003", "清华大学", "01", "计算机类（选考要求：物理、化学）", None, None, None, "前50名", None, "official"),
+                ("bj-v022-2", "bj-v022", "BJ", 2026, "本科普通批", 2, "1001", "北京大学", "01", "本科普通批01专业组（不限）", 688, None, None, None, "语文120；数学140", "official"),
+                ("sh-v022-2", "sh-v022", "SH", 2026, "本科普通批", 2, "101", "复旦大学(01)", "01", "本科普通批01专业组", None, "580分及以上", None, None, "投档线580分及以上", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        shandong = client.get("/api/v1/admissions/history?province_code=SD&keyword=清华", headers=headers).json()
+        assert shandong["results"][0]["min_rank"] is None
+        assert shandong["results"][0]["min_rank_text"] == "前50名"
+        assert "不作为精确位次" in shandong["notice"]
+
+        beijing = client.get("/api/v1/admissions/history?province_code=BJ&target_rank=10000&keyword=北京大学", headers=headers).json()
+        assert beijing["total"] == 1
+        assert beijing["results"][0]["min_score"] == 688
+        assert beijing["results"][0]["min_rank"] is None
+
+        shanghai = client.get("/api/v1/admissions/history?province_code=SH&target_rank=10000&keyword=复旦", headers=headers).json()
+        assert shanghai["total"] == 1
+        assert shanghai["results"][0]["min_score"] is None
+        assert shanghai["results"][0]["min_score_text"] == "580分及以上"
+        assert "不公布580分及以上" in shanghai["notice"]

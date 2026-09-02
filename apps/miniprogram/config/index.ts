@@ -21,6 +21,16 @@ const config: UserConfigExport = {
       url: { enable: true, config: { limit: 1024 } },
       cssModules: { enable: false },
     },
+    webpackChain(chain) {
+      // Taro enables one minifier worker per CPU by default. On developer
+      // machines with limited memory this can terminate an otherwise valid
+      // production build, so keep both minifiers in the main process.
+      for (const name of ['terserPlugin', 'cssoWebpackPlugin']) {
+        chain.optimization.minimizer(name).tap((args) => [
+          { ...args[0], parallel: false },
+        ]);
+      }
+    },
   },
 };
 

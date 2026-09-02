@@ -29,7 +29,15 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH']);
+const officialSourceNames: Record<string, string> = {
+  ZJ: '浙江省教育考试院',
+  GD: '广东省教育考试院',
+  JS: '江苏省教育考试院',
+  SD: '山东省教育招生考试院',
+  BJ: '北京教育考试院',
+  SH: '上海市教育考试院',
+};
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
@@ -93,8 +101,8 @@ export default function AdmissionsScreen() {
   const counts = useMemo(() => result?.recommendations.reduce((value, item) => {
     value[item.category] += 1; return value;
   }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 }, [result]);
-  const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || (provinceCode === 'GD' ? '广东' : provinceCode === 'JS' ? '江苏' : '浙江');
-  const officialSourceName = provinceCode === 'GD' ? '广东省教育考试院' : provinceCode === 'JS' ? '江苏省教育考试院' : '浙江省教育考试院';
+  const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || provinceCodes.find(([, code]) => code === provinceCode)?.[0] || '浙江';
+  const officialSourceName = officialSourceNames[provinceCode] || '省级教育考试院';
 
   const generate = async () => {
     if (!token) return;
@@ -120,7 +128,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.21 · OFFICIAL SCORE LINES</Text>
+      <Text style={styles.kicker}>V0.22 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -192,8 +200,8 @@ export default function AdmissionsScreen() {
       {history.results.map((item) => <View style={styles.historyCard} key={item.id}>
         <View style={styles.historyTop}><Text style={styles.historyYear}>{item.admissionYear} · {item.batch}</Text><Text style={styles.historyCode}>{item.universityCode}-{item.majorCode}</Text></View>
         <Text style={styles.university}>{item.universityName}</Text><Text style={styles.major}>{item.majorName}</Text>
-        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? (item.provinceCode === 'JS' ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text style={styles.historyMetric}>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
-        {item.tieBreaker ? <Text style={styles.tieBreaker}>同分排序：{item.tieBreaker}</Text> : null}
+        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScoreText ?? item.minScore ?? (['SD', 'SH'].includes(item.provinceCode) ? '官方未发布' : '—')}</Text><Text style={styles.historyMetric}>位次 {item.minRankText ?? item.minRank ?? (['JS', 'BJ', 'SH'].includes(item.provinceCode) ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text style={styles.historyMetric}>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
+        {item.tieBreaker ? <Text style={styles.tieBreaker}>补充口径：{item.tieBreaker}</Text> : null}
       </View>)}
       {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看{officialSourceName}官方来源 →</Text></Pressable> : null}
     </> : null}

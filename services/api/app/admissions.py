@@ -608,17 +608,21 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code == "JS" else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
         sources = await self.repository.list_admission_sources(adapter.policy.code)
         years = sorted({source.admission_year for source in sources}, reverse=True)
-        notice = (
-            "数据来自江苏省教育考试院普通类本科批次平行志愿投档表。江苏官方表不直接发布投档最低位次，"
-            "本页展示最低分和同分排序项；历史投档线仅供趋势参考，不等于下一年度录取概率。"
-            if adapter.policy.code == "JS" else
-            "数据来自省级教育考试院公开投档表；位次为空表示该记录本轮投档人数未满。历史投档线仅供趋势参考，不等于下一年度录取概率。"
+        notices = {
+            "JS": "数据来自江苏省教育考试院普通类本科批次平行志愿投档表。江苏官方表不直接发布投档最低位次，本页展示最低分和同分排序项；历史投档线仅供趋势参考，不等于下一年度录取概率。",
+            "SD": "数据来自山东省教育招生考试院普通类常规批第1次志愿投档表。官方主要发布最低位次，2026年表不再提供投档计划数；“前50”等区间按官方原文展示，不作为精确位次参与筛选。",
+            "BJ": "数据来自北京教育考试院本科普通批录取投档线。官方表不直接发布最低位次，本页展示专业组选科要求、投档分和同分科目；历史投档线不等于下一年度录取概率。",
+            "SH": "数据来自上海市教育考试院本科普通批院校专业组投档分数线。官方不公布580分及以上专业组的精确分数，也不直接发布最低位次；本页严格保留官方原文口径。",
+        }
+        notice = notices.get(
+            adapter.policy.code,
+            "数据来自省级教育考试院公开投档表；位次为空表示该记录本轮投档人数未满。历史投档线仅供趋势参考，不等于下一年度录取概率。",
         )
         return AdmissionHistoryResponse(
             province_code=adapter.policy.code,

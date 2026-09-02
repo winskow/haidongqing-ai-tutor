@@ -1,0 +1,39 @@
+{
+  "province_code": "SH",
+  "source_name": "上海市教育考试院",
+  "documents": [
+    {
+      "id": "sh-2024-undergraduate",
+      "admission_year": 2024,
+      "batch": "本科普通批",
+      "title": "2024年上海市普通高校招生本科普通批次平行志愿院校专业组投档分数线",
+      "page_url": "https://www.shmeea.edu.cn/download/20240719/198.pdf",
+      "download_url": "https://www.shmeea.edu.cn/download/20240719/198.pdf",
+      "filename": "2024.pdf",
+      "expected_row_count": 1329,
+      "expected_sha256": "723b265e363f3f98fe4483c7d809b208bdd458f00fa921ee34778590524428de"
+    },
+    {
+      "id": "sh-2025-undergraduate",
+      "admission_year": 2025,
+      "batch": "本科普通批",
+      "title": "上海市2025年普通高校招生本科普通批次平行志愿院校专业组投档分数线",
+      "page_url": "https://www.shmeea.edu.cn/download/20250719/186.pdf",
+      "download_url": "https://www.shmeea.edu.cn/download/20250719/186.pdf",
+      "filename": "2025.pdf",
+      "expected_row_count": 1379,
+      "expected_sha256": "4e86233b507a7a47c969b7c22fdfbc5b9c41fccbc6437b694d51111fc14042ed"
+    },
+    {
+      "id": "sh-2026-undergraduate",
+      "admission_year": 2026,
+      "batch": "本科普通批",
+      "title": "上海市2026年普通高校招生本科普通批次院校专业组投档分数线",
+      "page_url": "https://cdn.shmeea.edu.cn/resource/upload/www/20260706/53767.pdf",
+      "download_url": "https://cdn.shmeea.edu.cn/resource/upload/www/20260706/53767.pdf",
+      "filename": "2026.pdf",
+      "expected_row_count": 1593,
+      "expected_sha256": "d26dcf12bc92d3270aa0e4e2801b31182f3fbd98604599dddafc664eb9db66df"
+    }
+  ]
+}

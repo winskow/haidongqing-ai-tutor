@@ -1,0 +1,48 @@
+{
+  "province_code": "SD",
+  "source_name": "山东省教育招生考试院",
+  "documents": [
+    {
+      "id": "sd-2024-regular-first",
+      "admission_year": 2024,
+      "batch": "普通类常规批第1次志愿",
+      "title": "山东省2024年普通类常规批第1次志愿投档情况表",
+      "page_url": "https://www.sdzk.cn/NewsInfo.aspx?NewsID=6656",
+      "download_url": "https://www.sdzk.cn/Floadup/file/20240719/6385700532268895241675882.xls",
+      "filename": "2024.xls",
+      "header_row": 1,
+      "has_subject_requirement": false,
+      "expected_headers": ["专业代号及名称", "院校代号及名称", "投档计划数", "最低位次"],
+      "expected_row_count": 20300,
+      "expected_sha256": "16410853de10dd23b6e9d2e9f2aa9db923e23a35c2a5a8bf089f5b96a44376a9"
+    },
+    {
+      "id": "sd-2025-regular-first",
+      "admission_year": 2025,
+      "batch": "普通类常规批第1次志愿",
+      "title": "山东省2025年普通类常规批第1次志愿投档情况表",
+      "page_url": "https://www.sdzk.cn/NewsInfo.aspx?NewsID=6996",
+      "download_url": "https://www.sdzk.cn/Floadup/file/20250719/6388855130412530367357143.xls",
+      "filename": "2025.xls",
+      "header_row": 1,
+      "has_subject_requirement": false,
+      "expected_headers": ["专业代号及名称", "院校代号及名称", "投档计划数", "最低位次"],
+      "expected_row_count": 21381,
+      "expected_sha256": "9fdc37c96d3ddceec0f62da7021f8ae01f3cbc6eac7d3698c2efcd202f0c87f1"
+    },
+    {
+      "id": "sd-2026-regular-first",
+      "admission_year": 2026,
+      "batch": "普通类常规批第1次志愿",
+      "title": "山东省2026年普通类常规批第1次志愿投档情况表",
+      "page_url": "https://www.sdzk.cn/NewsInfo.aspx?NewsID=7312",
+      "download_url": "https://www.sdzk.cn/Floadup/file/20260719/6392007688153010366643145.xls",
+      "filename": "2026.xls",
+      "header_row": 1,
+      "has_subject_requirement": true,
+      "expected_headers": ["专业代号及名称", "院校代号及名称", "选考科目要求", "最低位次"],
+      "expected_row_count": 23853,
+      "expected_sha256": "1f7914e7eed3937bbd7f620722484a1d2bcae7f40b601e16f402d541a3195fdb"
+    }
+  ]
+}
