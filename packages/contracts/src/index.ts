@@ -155,6 +155,7 @@ export interface AdmissionHistoricalResult {
   admittedCount?: number;
   minScore?: number;
   minRank?: number;
+  tieBreaker?: string;
   dataStatus: 'official' | 'expired';
 }
 

@@ -29,7 +29,7 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS']);
 
 export default function AdmissionsScreen() {
   const { token, profile } = useAuth();
@@ -79,8 +79,8 @@ export default function AdmissionsScreen() {
   const counts = useMemo(() => result?.recommendations.reduce((value, item) => {
     value[item.category] += 1; return value;
   }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 }, [result]);
-  const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || (provinceCode === 'GD' ? '广东' : '浙江');
-  const officialSourceName = provinceCode === 'GD' ? '广东省教育考试院' : '浙江省教育考试院';
+  const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || (provinceCode === 'GD' ? '广东' : provinceCode === 'JS' ? '江苏' : '浙江');
+  const officialSourceName = provinceCode === 'GD' ? '广东省教育考试院' : provinceCode === 'JS' ? '江苏省教育考试院' : '浙江省教育考试院';
 
   const generate = async () => {
     if (!token) return;
@@ -106,7 +106,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.19 · ZHEJIANG + GUANGDONG OFFICIAL DATA</Text>
+      <Text style={styles.kicker}>V0.20 · 3 PROVINCES OFFICIAL DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -163,7 +163,8 @@ export default function AdmissionsScreen() {
       {history.results.map((item) => <View style={styles.historyCard} key={item.id}>
         <View style={styles.historyTop}><Text style={styles.historyYear}>{item.admissionYear} · {item.batch}</Text><Text style={styles.historyCode}>{item.universityCode}-{item.majorCode}</Text></View>
         <Text style={styles.university}>{item.universityName}</Text><Text style={styles.major}>{item.majorName}</Text>
-        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? '未满'}</Text><Text style={styles.historyMetric}>计划 {item.planCount ?? '—'}</Text>{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
+        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScore ?? '—'}</Text><Text style={styles.historyMetric}>位次 {item.minRank ?? (item.provinceCode === 'JS' ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text style={styles.historyMetric}>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
+        {item.tieBreaker ? <Text style={styles.tieBreaker}>同分排序：{item.tieBreaker}</Text> : null}
       </View>)}
       {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看{officialSourceName}官方来源 →</Text></Pressable> : null}
     </> : null}
@@ -217,6 +218,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, notice: { flexDirection: 'row', gap: 10, backgroundColor: '#FAEDEA', borderRadius: radius.md, padding: 15, marginTop: 20 }, noticeText: { flex: 1, color: colors.danger, fontSize: 12, lineHeight: 19 },
   officialNotice: { flexDirection: 'row', gap: 9, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14, marginBottom: 12 }, officialNoticeText: { flex: 1, color: colors.primary, fontSize: 11, lineHeight: 18 },
   historyCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 15, marginBottom: 10 }, historyTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }, historyYear: { color: colors.primary, fontWeight: '800', fontSize: 11 }, historyCode: { color: colors.textMuted, fontSize: 10 }, historyMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }, historyMetric: { color: colors.textMuted, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10 },
+  tieBreaker: { color: colors.textMuted, fontSize: 10, lineHeight: 17, marginTop: 9 },
   summary: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginTop: 14 }, summaryItem: { flex: 1, alignItems: 'center', paddingVertical: 14 }, summaryValue: { fontSize: 24, fontWeight: '800' },
   programCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 17, marginBottom: 12 }, programTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   category: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, categoryText: { color: colors.white, fontWeight: '800' }, programMain: { flex: 1 }, university: { color: colors.text, fontWeight: '800', fontSize: 15 }, major: { color: colors.primary, fontWeight: '700', marginTop: 4 }, rank: { color: colors.textMuted, fontSize: 10 }, rationale: { color: colors.textMuted, fontSize: 12, lineHeight: 19, marginTop: 12 },

@@ -1,0 +1,78 @@
+{
+  "province_code": "JS",
+  "source_name": "江苏省教育考试院",
+  "documents": [
+    {
+      "id": "js-2024-history",
+      "admission_year": 2024,
+      "batch": "普通类本科批次（历史）",
+      "subject_category": "历史",
+      "title": "江苏省2024年普通类本科批次平行志愿投档线（历史等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2024-07-18/7219509116052443136.html#history",
+      "download_url": "https://www.jseea.cn/webfile/upload/2024/07-18/09-11-430408314109108.xls",
+      "filename": "2024-history.xls",
+      "file_type": "xls",
+      "expected_sha256": "4a6a57d50bb31935ccc862e6f363d0a8183c02458591a6068d937ee433dfce3d"
+    },
+    {
+      "id": "js-2024-physics",
+      "admission_year": 2024,
+      "batch": "普通类本科批次（物理）",
+      "subject_category": "物理",
+      "title": "江苏省2024年普通类本科批次平行志愿投档线（物理等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2024-07-18/7219509116052443136.html#physics",
+      "download_url": "https://www.jseea.cn/webfile/upload/2024/07-18/11-00-490856-746889704.xls",
+      "filename": "2024-physics.xls",
+      "file_type": "xls",
+      "expected_sha256": "9c7c2a26ec4b736e779253873c8145bbfb0315ece67f59ce017d82e70227b8ee"
+    },
+    {
+      "id": "js-2025-history",
+      "admission_year": 2025,
+      "batch": "普通类本科批次（历史）",
+      "subject_category": "历史",
+      "title": "江苏省2025年普通高校招生普通类本科批次平行志愿投档线（历史等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2025-07-18/7351781284785426432.html",
+      "download_url": "https://www.jseea.cn/webfile/upload/2025/07-18/09-33-380724-1917118608.pdf",
+      "filename": "2025-history.pdf",
+      "file_type": "pdf",
+      "expected_sha256": "44c98521568429235d161337e1c3b8d9c50cb593b722228fca2e986ef5a5ac95"
+    },
+    {
+      "id": "js-2025-physics",
+      "admission_year": 2025,
+      "batch": "普通类本科批次（物理）",
+      "subject_category": "物理",
+      "title": "江苏省2025年普通高校招生普通类本科批次平行志愿投档线（物理等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2025-07-18/7351781448019349504.html",
+      "download_url": "https://www.jseea.cn/webfile/upload/2025/07-18/09-33-5302461102655621.pdf",
+      "filename": "2025-physics.pdf",
+      "file_type": "pdf",
+      "expected_sha256": "a48cefe20c836ba971336784572e19f24ffb9fbbac83c6aacc10f7d7d87dd559"
+    },
+    {
+      "id": "js-2026-history",
+      "admission_year": 2026,
+      "batch": "普通类本科批次（历史）",
+      "subject_category": "历史",
+      "title": "江苏省2026年普通高校招生普通类本科批次平行志愿投档线（历史等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2026-07-18/7484047541940523008.html",
+      "download_url": "https://www.jseea.cn/webfile/upload/2026/07-18/08-52-580440-91101239.pdf",
+      "filename": "2026-history.pdf",
+      "file_type": "pdf",
+      "expected_sha256": "4d2d6c101a6699efb45780eae91dd7f5d502b374559039ede216eb974b9f0d6a"
+    },
+    {
+      "id": "js-2026-physics",
+      "admission_year": 2026,
+      "batch": "普通类本科批次（物理）",
+      "subject_category": "物理",
+      "title": "江苏省2026年普通高校招生普通类本科批次平行志愿投档线（物理等科目类）",
+      "page_url": "https://www.jseea.cn/webfile/index/index_zkxx/2026-07-18/7484048378054053888.html",
+      "download_url": "https://www.jseea.cn/webfile/upload/2026/07-18/08-56-020181325224619.pdf",
+      "filename": "2026-physics.pdf",
+      "file_type": "pdf",
+      "expected_sha256": "854096b1ef809aae659a7df8a967f04ded6d8e01d2d5752ca83926081a4757ae"
+    }
+  ]
+}

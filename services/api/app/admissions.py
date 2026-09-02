@@ -605,16 +605,23 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
+        effective_rank = None if adapter.policy.code == "JS" else target_rank
         results, total = await self.repository.list_admission_history(
-            adapter.policy.code, keyword, admission_year, batch, target_rank, limit,
+            adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
         sources = await self.repository.list_admission_sources(adapter.policy.code)
         years = sorted({source.admission_year for source in sources}, reverse=True)
+        notice = (
+            "数据来自江苏省教育考试院普通类本科批次平行志愿投档表。江苏官方表不直接发布投档最低位次，"
+            "本页展示最低分和同分排序项；历史投档线仅供趋势参考，不等于下一年度录取概率。"
+            if adapter.policy.code == "JS" else
+            "数据来自省级教育考试院公开投档表；位次为空表示该记录本轮投档人数未满。历史投档线仅供趋势参考，不等于下一年度录取概率。"
+        )
         return AdmissionHistoryResponse(
             province_code=adapter.policy.code,
             years=years,
             total=total,
-            notice="数据来自省级教育考试院公开投档表；位次为空表示该记录本轮投档人数未满。历史投档线仅供趋势参考，不等于下一年度录取概率。",
+            notice=notice,
             sources=sources,
             results=results,
         )

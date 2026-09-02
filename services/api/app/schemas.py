@@ -370,6 +370,7 @@ class AdmissionHistoricalResult(BaseModel):
     admitted_count: int | None = Field(default=None, ge=0)
     min_score: float | None = None
     min_rank: int | None = Field(default=None, gt=0)
+    tie_breaker: str | None = None
     data_status: Literal["official", "expired"]
 
 

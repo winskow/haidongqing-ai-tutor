@@ -43,6 +43,7 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert "choice_group_code" in columns
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
+            assert "tie_breaker" in history_columns
         finally:
             db.close()
     finally:
@@ -853,3 +854,35 @@ def test_v019_guangdong_official_history_keeps_subject_group_and_admitted_count(
         assert result["major_code"] == "205"
         assert result["admitted_count"] == 42
         assert result["min_rank"] == 110
+
+
+def test_v020_jiangsu_official_history_keeps_tie_breaker_without_rank_filtering():
+    headers = {"Authorization": "Bearer demo:demo-jiangsu-history"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("js-test-source", "JS", 2026, "普通类本科批次（历史）", "江苏官方测试表", "https://www.jseea.cn/test-page", "https://www.jseea.cn/test.pdf", "c" * 64, 2048, 1, "2026-09-02T00:00:00+00:00", "official"),
+        )
+        db.execute(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,plan_count,admitted_count,min_score,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("js-test-2", "js-test-source", "JS", 2026, "普通类本科批次（历史）", 2, "1101", "南京大学", "03", "历史类03专业组(不限)", None, None, 640, None, "语数225；语数最高124；外语141；首选科目86；再选最高96；志愿号1", "official"),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=JS&target_rank=15000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["province_code"] == "JS"
+        assert payload["years"] == [2026]
+        assert payload["total"] == 1
+        result = payload["results"][0]
+        assert result["university_name"] == "南京大学"
+        assert result["major_code"] == "03"
+        assert result["min_score"] == 640
+        assert result["min_rank"] is None
+        assert result["tie_breaker"].startswith("语数225")
+        assert "不直接发布投档最低位次" in payload["notice"]
