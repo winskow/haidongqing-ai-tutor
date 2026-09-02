@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -134,6 +134,21 @@ const toAdmissionHistory = (value: Json): AdmissionHistoryResponse => ({
   })),
   results: ((value.results as Json[]) || []).map(toAdmissionHistoricalResult),
 });
+const toAdmissionScoreLines = (value: Json): AdmissionScoreLinesResponse => ({
+  provinceCode: String(value.province_code), years: (value.years as number[]) || [], notice: String(value.notice),
+  sources: ((value.sources as Json[]) || []).map((item) => ({
+    id: String(item.id), provinceCode: String(item.province_code), admissionYear: Number(item.admission_year),
+    title: String(item.title), pageUrl: String(item.page_url), pageSha256: String(item.page_sha256),
+    pageSize: Number(item.page_size), lineCount: Number(item.line_count), retrievedAt: String(item.retrieved_at),
+    dataStatus: item.data_status as 'official' | 'expired',
+  })),
+  lines: ((value.lines as Json[]) || []).map((item) => ({
+    id: String(item.id), sourceId: String(item.source_id), provinceCode: String(item.province_code),
+    admissionYear: Number(item.admission_year), category: String(item.category), lineType: String(item.line_type),
+    lineName: String(item.line_name), score: Number(item.score), note: item.note as string | undefined,
+    dataStatus: item.data_status as 'official' | 'expired',
+  })),
+});
 const toAdmissionFeature = (value: Json): AdmissionFeature => ({
   key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
   group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
@@ -171,6 +186,10 @@ export const api = {
   getAdmissionHistory: async (token: string, provinceCode = 'ZJ', keyword = '', targetRank?: number) => {
     const query = new URLSearchParams({ province_code: provinceCode, ...(keyword ? { keyword } : {}), ...(targetRank ? { target_rank: String(targetRank) } : {}), limit: '30' });
     return toAdmissionHistory(await request<Json>(`/api/v1/admissions/history?${query}`, token));
+  },
+  getAdmissionScoreLines: async (token: string, provinceCode = 'ZJ') => {
+    const query = new URLSearchParams({ province_code: provinceCode });
+    return toAdmissionScoreLines(await request<Json>(`/api/v1/admissions/score-lines?${query}`, token));
   },
   recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; score?: number; selectedSubjects: string[]; keyword?: string; limit?: number }) => toAdmissionResponse(await request<Json>('/api/v1/admissions/recommendations', token, {
     method: 'POST', body: JSON.stringify({ province_code: input.provinceCode || 'ZJ', rank: input.rank, score: input.score, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: input.limit || 30 }),

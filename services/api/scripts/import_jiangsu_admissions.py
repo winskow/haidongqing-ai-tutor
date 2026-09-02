@@ -25,7 +25,7 @@ from app.repositories import SQLiteRepository  # noqa: E402
 MANIFEST_PATH = API_ROOT / "data_sources" / "jiangsu.json"
 DEFAULT_DATABASE = API_ROOT / "data" / "haidongqing.db"
 DEFAULT_DOWNLOAD_DIR = API_ROOT / "data" / "imports" / "jiangsu"
-USER_AGENT = "HaidongqingAdmissionsData/0.20 (+official-source-verification)"
+USER_AGENT = "HaidongqingAdmissionsData/0.21 (+official-source-verification)"
 EXPECTED_HEADERS = [
     ["院校代号", "院校、专业组（再选科目要求）", "投档最低分", "投档最低分同分考生排序项", "", "", "", "", ""],
     ["", "", "", "(一)", "(二)", "(三)", "(四)", "(五)", "(六)"],

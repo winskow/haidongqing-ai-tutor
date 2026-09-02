@@ -383,6 +383,40 @@ class AdmissionHistoryResponse(BaseModel):
     results: list[AdmissionHistoricalResult]
 
 
+class AdmissionScoreLineSource(BaseModel):
+    id: str
+    province_code: str
+    admission_year: int
+    title: str
+    page_url: str
+    page_sha256: str = Field(min_length=64, max_length=64)
+    page_size: int = Field(ge=1)
+    line_count: int = Field(ge=0)
+    retrieved_at: datetime
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionScoreLine(BaseModel):
+    id: str
+    source_id: str
+    province_code: str
+    admission_year: int
+    category: str
+    line_type: str
+    line_name: str
+    score: float = Field(ge=0, le=1500)
+    note: str | None = None
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionScoreLinesResponse(BaseModel):
+    province_code: str
+    years: list[int]
+    notice: str
+    sources: list[AdmissionScoreLineSource]
+    lines: list[AdmissionScoreLine]
+
+
 class AdmissionRecommendationInput(BaseModel):
     province_code: str = Field(default="ZJ", min_length=2, max_length=10)
     admission_year: int | None = Field(default=None, ge=2020, le=2100)

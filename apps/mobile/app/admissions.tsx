@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
+import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
 import { colors, radius } from '@/theme';
 
 const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
@@ -43,6 +43,8 @@ export default function AdmissionsScreen() {
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse>();
   const [history, setHistory] = useState<AdmissionHistoryResponse>();
+  const [scoreLines, setScoreLines] = useState<AdmissionScoreLinesResponse>();
+  const [scoreLinesLoading, setScoreLinesLoading] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -60,13 +62,25 @@ export default function AdmissionsScreen() {
     setSelectedCategory('全部');
     setResult(undefined);
     setHistory(undefined);
+    setScoreLines(undefined);
     const policy = policies.find((item) => item.code === code);
     setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
   };
 
-  const openFeature = (feature: AdmissionFeature) => {
+  const openFeature = async (feature: AdmissionFeature) => {
     if (feature.status === 'planned') {
       Alert.alert(`${feature.title}正在建设`, `${feature.description}。入口已经预留，接入权威数据后会直接开放。`);
+      return;
+    }
+    if (feature.key === 'batch_lines' && feature.status === 'active' && token) {
+      setScoreLinesLoading(true);
+      try {
+        const response = await api.getAdmissionScoreLines(token, provinceCode);
+        setScoreLines(response);
+        if (!response.lines.length) Alert.alert('批次线暂未接入', response.notice);
+      } catch (reason) {
+        Alert.alert('批次线加载失败', reason instanceof Error ? reason.message : '请稍后重试');
+      } finally { setScoreLinesLoading(false); }
       return;
     }
     if (feature.categoryFilter) {
@@ -106,7 +120,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.20 · 3 PROVINCES OFFICIAL DATA</Text>
+      <Text style={styles.kicker}>V0.21 · OFFICIAL SCORE LINES</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -121,7 +135,7 @@ export default function AdmissionsScreen() {
     <View style={styles.sectionRow}><Text style={styles.sectionCompact}>升学工具</Text><Text style={styles.sectionHint}>可用、官方入口与建设中均明确标注</Text></View>
     <View style={styles.toolCard}>
       <View style={styles.toolGrid}>
-        {hub?.features.map((feature) => <Pressable key={feature.key} style={styles.toolItem} onPress={() => openFeature(feature)}>
+        {hub?.features.map((feature) => <Pressable key={feature.key} style={styles.toolItem} onPress={() => void openFeature(feature)}>
           <View style={[styles.toolIcon, feature.status === 'planned' && styles.toolIconPlanned]}>
             <Ionicons name={featureIcons[feature.icon] || 'apps-outline'} size={22} color={feature.status === 'planned' ? colors.textMuted : colors.primary} />
           </View>
@@ -132,6 +146,21 @@ export default function AdmissionsScreen() {
         </Pressable>)}
       </View>
     </View>
+
+    {scoreLinesLoading ? <View style={styles.empty}><Text style={styles.muted}>正在核对官方分段线…</Text></View> : null}
+    {scoreLines?.lines.length ? <View style={styles.scoreLinesSection}>
+      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>浙江普通类官方分段线</Text><Text style={styles.sectionHint}>{scoreLines.years.join(' / ')}</Text></View>
+      <View style={styles.officialNotice}><Ionicons name="shield-checkmark-outline" size={19} color={colors.primary} /><Text style={styles.officialNoticeText}>{scoreLines.notice}</Text></View>
+      {scoreLines.years.map((year) => {
+        const lines = scoreLines.lines.filter((item) => item.admissionYear === year);
+        const source = scoreLines.sources.find((item) => item.admissionYear === year);
+        return <View style={styles.scoreLineCard} key={year}>
+          <View style={styles.scoreLineHeader}><Text style={styles.scoreLineYear}>{year}</Text><Text style={styles.scoreLineOfficial}>浙江省教育考试院</Text></View>
+          <View style={styles.scoreLineGrid}>{lines.map((line) => <View style={styles.scoreLineItem} key={line.id}><Text style={styles.scoreLineValue}>{line.score}</Text><Text style={styles.scoreLineName}>{line.lineName}</Text></View>)}</View>
+          {source ? <Pressable onPress={() => void Linking.openURL(source.pageUrl)}><Text style={styles.link}>查看 {year} 官方原文 →</Text></Pressable> : null}
+        </View>;
+      })}
+    </View> : null}
 
     <View style={styles.policyCard}>
       <View style={styles.policyTop}><Text style={styles.policyTitle}>{hub?.policy.name || '当前省份'}普通类</Text><Text style={styles.pilot}>试点</Text></View>
@@ -219,6 +248,9 @@ const styles = StyleSheet.create({
   officialNotice: { flexDirection: 'row', gap: 9, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14, marginBottom: 12 }, officialNoticeText: { flex: 1, color: colors.primary, fontSize: 11, lineHeight: 18 },
   historyCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 15, marginBottom: 10 }, historyTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }, historyYear: { color: colors.primary, fontWeight: '800', fontSize: 11 }, historyCode: { color: colors.textMuted, fontSize: 10 }, historyMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }, historyMetric: { color: colors.textMuted, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10 },
   tieBreaker: { color: colors.textMuted, fontSize: 10, lineHeight: 17, marginTop: 9 },
+  scoreLinesSection: { marginBottom: 8 }, scoreLineCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10 },
+  scoreLineHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 }, scoreLineYear: { color: colors.text, fontSize: 18, fontWeight: '800' }, scoreLineOfficial: { color: colors.primary, fontSize: 10, fontWeight: '700' },
+  scoreLineGrid: { flexDirection: 'row', gap: 8, marginBottom: 12 }, scoreLineItem: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' }, scoreLineValue: { color: colors.primary, fontSize: 23, fontWeight: '800' }, scoreLineName: { color: colors.textMuted, fontSize: 9, textAlign: 'center', marginTop: 4 },
   summary: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginTop: 14 }, summaryItem: { flex: 1, alignItems: 'center', paddingVertical: 14 }, summaryValue: { fontSize: 24, fontWeight: '800' },
   programCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 17, marginBottom: 12 }, programTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   category: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, categoryText: { color: colors.white, fontWeight: '800' }, programMain: { flex: 1 }, university: { color: colors.text, fontWeight: '800', fontSize: 15 }, major: { color: colors.primary, fontWeight: '700', marginTop: 4 }, rank: { color: colors.textMuted, fontSize: 10 }, rationale: { color: colors.textMuted, fontSize: 12, lineHeight: 19, marginTop: 12 },

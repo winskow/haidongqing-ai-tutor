@@ -1,4 +1,4 @@
-# V0.17 APP + 微信小程序 + 全国31个内地省区市升学信息中心架构与安全边界
+# V0.21 APP + 微信小程序 + 全国31个内地省区市升学信息中心架构与安全边界
 
 ```text
 Expo App ── Supabase Auth ──┐
@@ -15,6 +15,7 @@ FastAPI /api/v1
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
   │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB / BJ / SH / TJ / AH / FJ / HU / HN / JX / LN / SC / SN / JL / HL / YN / GZ / GX / CQ / HI / GS / QH / NX / XZ / NM / XJ
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
+  ├─ ScoreLines：省份 + 年份 → 官方页面快照校验 → 结构化批次/分段线
   └─ AIProvider：Mock 或 OpenAI
           ↓
 Supabase PostgreSQL（RLS） / SQLite（仅开发）
@@ -116,6 +117,13 @@ V0.17 的全国31个内地省区市覆盖边界：
 - 内蒙古复用 `ThreePlusOnePlusTwoAdmissionPolicy`，本科批配置 60 个院校专业组，每组 12 个专业。
 - APP 与小程序根据策略返回的 `selectable_subjects` 动态切换“选考科目”或“科类（文科/理科）”输入提示。
 - 全国覆盖是规则框架覆盖，不代表已接入真实招生计划；31地院校、分数和位次仍为明确标注的虚构演示数据。
+
+V0.21 的官方分段线边界：
+
+- `admission_score_line_sources` 保存官方页面 URL、SHA-256、页面大小、抓取时间与行数；`admission_score_lines` 保存省份、年份、类别、标准化线型和分数。
+- 浙江 2024—2026 普通类第一段、第二段和特殊类型招生控制线由固定清单管理，导入时同时验证页面哈希、表格列数与关键数值，并在一个事务中替换。
+- APP 与小程序只消费统一 API 和 contracts，不在客户端硬编码分数；其他省份没有结构化官方数据时继续显示官方资讯入口。
+- 分段线只说明当年相应类别的填报/招生控制边界，不等同于具体院校专业录取线，更不用于生成录取概率。
 
 V0.6 的内容边界：
 

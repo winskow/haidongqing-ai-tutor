@@ -3,7 +3,7 @@ from abc import ABC
 from .repositories import Repository
 from .schemas import (
     AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
-    AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy,
+    AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy,
 )
 from .repositories import now
 
@@ -566,8 +566,11 @@ def province_categories(policy: ProvincePolicy) -> list[str]:
 def province_features(policy: ProvincePolicy) -> list[AdmissionFeature]:
     province_name = region_short_name(policy)
     return [
-        feature.model_copy(update={"category_filter": province_name})
-        if feature.key == "batch_lines" else feature
+        feature.model_copy(update={
+            "category_filter": None if policy.code == "ZJ" else province_name,
+            "description": "近三年官方普通类分段线" if policy.code == "ZJ" else feature.description,
+            "status": "active" if policy.code == "ZJ" else feature.status,
+        }) if feature.key == "batch_lines" else feature
         for feature in ADMISSION_FEATURES
     ]
 
@@ -624,6 +627,20 @@ class AdmissionsService:
             notice=notice,
             sources=sources,
             results=results,
+        )
+
+    async def score_lines(self, province_code: str, admission_year: int | None = None) -> AdmissionScoreLinesResponse:
+        adapter = self._policy(province_code)
+        sources, lines = await self.repository.list_admission_score_lines(adapter.policy.code, admission_year)
+        years = sorted({source.admission_year for source in sources}, reverse=True)
+        notice = (
+            "数据来自浙江省教育考试院公开的普通高校招生各类别分数线。分段线和特殊类型招生控制线用途不同，"
+            "均不代表具体院校或专业的录取分数。"
+            if adapter.policy.code == "ZJ" else
+            f"{adapter.policy.name}结构化官方批次线尚未接入，请以当地教育考试院当年公告为准。"
+        )
+        return AdmissionScoreLinesResponse(
+            province_code=adapter.policy.code, years=years, notice=notice, sources=sources, lines=lines,
         )
 
     async def recommend(self, data: AdmissionRecommendationInput) -> AdmissionRecommendationResponse:

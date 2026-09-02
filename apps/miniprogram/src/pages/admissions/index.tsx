@@ -1,7 +1,7 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
+import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -23,6 +23,8 @@ export default function AdmissionsPage() {
   const [selectedCategory, setSelectedCategory] = useState('全部');
   const [result, setResult] = useState<AdmissionRecommendationResponse | null>(null);
   const [history, setHistory] = useState<AdmissionHistoryResponse | null>(null);
+  const [scoreLines, setScoreLines] = useState<AdmissionScoreLinesResponse | null>(null);
+  const [scoreLinesLoading, setScoreLinesLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,7 +38,7 @@ export default function AdmissionsPage() {
   const selectProvince = async (code: string) => {
     const token = session.getToken();
     if (!token) return;
-    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setHistory(null); setError('');
+    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setHistory(null); setScoreLines(null); setError('');
     const policy = policies.find((item) => item.code === code);
     setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
     try { setHub(await api.getAdmissionsHub(token, code, '全部')); }
@@ -51,9 +53,22 @@ export default function AdmissionsPage() {
     catch (reason) { setError(reason instanceof Error ? reason.message : '资讯加载失败'); }
   };
 
-  const openFeature = (feature: AdmissionFeature) => {
+  const openFeature = async (feature: AdmissionFeature) => {
     if (feature.status === 'planned') {
       void Taro.showModal({ title: `${feature.title}正在建设`, content: `${feature.description}。入口已预留，权威数据准备完成后开放。`, showCancel: false });
+      return;
+    }
+    if (feature.key === 'batch_lines' && feature.status === 'active') {
+      const token = session.getToken();
+      if (!token) return;
+      setScoreLinesLoading(true); setError('');
+      try {
+        const response = await api.getAdmissionScoreLines(token, provinceCode);
+        setScoreLines(response);
+        if (!response.lines.length) setError(response.notice);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : '批次线加载失败');
+      } finally { setScoreLinesLoading(false); }
       return;
     }
     if (feature.categoryFilter) { void selectCategory(feature.categoryFilter); return; }
@@ -91,7 +106,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.20 · 3 PROVINCES OFFICIAL DATA</Text>
+      <Text className='eyebrow'>V0.21 · OFFICIAL SCORE LINES</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -99,12 +114,26 @@ export default function AdmissionsPage() {
     <View className='provinceTabs'>{policies.map((policy) => <View key={policy.code} className={`provinceTab ${provinceCode === policy.code ? 'provinceTabActive' : ''}`} onClick={() => void selectProvince(policy.code)}><Text>{policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '')}</Text></View>)}</View>
     <View className='sectionHead'><Text className='sectionTitle compact'>升学工具</Text><Text className='sectionNote'>状态清晰标注</Text></View>
     <View className='tools card'>
-      {hub?.features.map((feature) => <View className='tool' key={feature.key} onClick={() => openFeature(feature)}>
+      {hub?.features.map((feature) => <View className='tool' key={feature.key} onClick={() => void openFeature(feature)}>
         <View className={`toolIcon ${feature.status === 'planned' ? 'toolIconPlanned' : ''}`}><Text>{featureMarks[feature.key] || '升'}</Text></View>
         <Text className='toolTitle'>{feature.title}</Text>
         <Text className={`toolStatus status-${feature.status}`}>{feature.status === 'active' ? '可用' : feature.status === 'official_reference' ? '官方' : '建设中'}</Text>
       </View>)}
     </View>
+    {scoreLinesLoading ? <View className='card muted scoreLinesLoading'>正在核对官方分段线…</View> : null}
+    {scoreLines?.lines.length ? <View className='scoreLinesSection'>
+      <View className='sectionHead'><Text className='sectionTitle compact'>浙江普通类官方分段线</Text><Text className='sectionNote'>{scoreLines.years.join(' / ')}</Text></View>
+      <View className='officialNotice'>✓ {scoreLines.notice}</View>
+      {scoreLines.years.map((year) => {
+        const lines = scoreLines.lines.filter((item) => item.admissionYear === year);
+        const source = scoreLines.sources.find((item) => item.admissionYear === year);
+        return <View className='scoreLine card' key={year}>
+          <View className='scoreLineHeader'><Text className='scoreLineYear'>{year}</Text><Text className='scoreLineOfficial'>浙江省教育考试院</Text></View>
+          <View className='scoreLineGrid'>{lines.map((line) => <View className='scoreLineItem' key={line.id}><Text className='scoreLineValue'>{line.score}</Text><Text className='scoreLineName'>{line.lineName}</Text></View>)}</View>
+          {source ? <View className='officialLink' onClick={() => openArticle(source.pageUrl)}>查看 {year} 官方原文 · 点击复制链接</View> : null}
+        </View>;
+      })}
+    </View> : null}
     <View className='policy card'>
       <View className='row'><Text className='cardTitle'>{hub?.policy.name || '当前省份'}普通类</Text><Text className='pilot'>试点</Text></View>
       <Text className='muted'>{hub?.policy.choiceUnit || '院校＋专业'}为一个志愿单位，最多 {hub?.policy.maxChoices || 80} 个。</Text>

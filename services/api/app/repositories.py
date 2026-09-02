@@ -13,7 +13,8 @@ from uuid import uuid4
 import httpx
 
 from .schemas import (
-    AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram,
+    AdmissionScoreLine, AdmissionScoreLineSource, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
@@ -57,6 +58,8 @@ class Repository(ABC):
     async def list_admission_history(self, province_code: str, keyword: str = "", admission_year: int | None = None, batch: str = "", target_rank: int | None = None, limit: int = 30) -> tuple[list[AdmissionHistoricalResult], int]: ...
     @abstractmethod
     async def list_admission_sources(self, province_code: str) -> list[AdmissionDataSource]: ...
+    @abstractmethod
+    async def list_admission_score_lines(self, province_code: str, admission_year: int | None = None) -> tuple[list[AdmissionScoreLineSource], list[AdmissionScoreLine]]: ...
     @abstractmethod
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile: ...
     @abstractmethod
@@ -154,6 +157,8 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS admission_articles (id TEXT PRIMARY KEY, province_code TEXT, category TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, published_at TEXT, source_name TEXT NOT NULL, source_url TEXT UNIQUE NOT NULL, is_official INTEGER NOT NULL, is_pinned INTEGER NOT NULL, data_status TEXT NOT NULL, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_source_documents (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, download_url TEXT NOT NULL, file_sha256 TEXT NOT NULL, file_size INTEGER NOT NULL, row_count INTEGER NOT NULL, retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_historical_results (id TEXT PRIMARY KEY, source_document_id TEXT NOT NULL REFERENCES admission_source_documents(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, source_row INTEGER NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, plan_count INTEGER, admitted_count INTEGER, min_score REAL, min_rank INTEGER, tie_breaker TEXT, data_status TEXT NOT NULL, UNIQUE(source_document_id, source_row));
+                CREATE TABLE IF NOT EXISTS admission_score_line_sources (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, page_sha256 TEXT NOT NULL CHECK(length(page_sha256)=64), page_size INTEGER NOT NULL CHECK(page_size>0), line_count INTEGER NOT NULL CHECK(line_count>=0), retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')));
+                CREATE TABLE IF NOT EXISTS admission_score_lines (id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES admission_score_line_sources(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, category TEXT NOT NULL, line_type TEXT NOT NULL, line_name TEXT NOT NULL, score REAL NOT NULL CHECK(score>=0 AND score<=1500), note TEXT, data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')), UNIQUE(source_id,line_type));
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
                 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, exam_date DESC);
@@ -165,6 +170,7 @@ class SQLiteRepository(Repository):
                 CREATE INDEX IF NOT EXISTS idx_admission_articles_feed ON admission_articles(category, province_code, is_pinned DESC, published_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_admission_history_lookup ON admission_historical_results(province_code, admission_year DESC, university_name, major_name, min_rank);
                 CREATE INDEX IF NOT EXISTS idx_admission_history_source ON admission_historical_results(source_document_id, source_row);
+                CREATE INDEX IF NOT EXISTS idx_admission_score_lines_lookup ON admission_score_lines(province_code, admission_year DESC, line_type);
             """)
             program_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
             if "choice_group_code" not in program_columns:
@@ -174,6 +180,27 @@ class SQLiteRepository(Repository):
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN admitted_count INTEGER")
             if "tie_breaker" not in history_columns:
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN tie_breaker TEXT")
+            score_lines_manifest = json.loads(
+                (Path(__file__).resolve().parents[1] / "data_sources" / "zhejiang_score_lines.json").read_text(encoding="utf-8")
+            )
+            for document in score_lines_manifest["documents"]:
+                db.execute(
+                    "INSERT OR REPLACE INTO admission_score_line_sources(id,province_code,admission_year,title,page_url,page_sha256,page_size,line_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        document["id"], score_lines_manifest["province_code"], document["admission_year"],
+                        document["title"], document["page_url"], document["expected_sha256"],
+                        document["page_size"], len(document["lines"]), document["retrieved_at"], "official",
+                    ),
+                )
+                for line in document["lines"]:
+                    db.execute(
+                        "INSERT OR REPLACE INTO admission_score_lines(id,source_id,province_code,admission_year,category,line_type,line_name,score,note,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        (
+                            f"{document['id']}-{line['line_type']}", document["id"], score_lines_manifest["province_code"],
+                            document["admission_year"], line["category"], line["line_type"], line["line_name"],
+                            line["score"], line.get("note"), "official",
+                        ),
+                    )
             for program in DEMO_ADMISSION_PROGRAMS:
                 payload = {**program, "required_subjects": json.dumps(program["required_subjects"], ensure_ascii=False)}
                 columns = ",".join(payload)
@@ -262,6 +289,31 @@ class SQLiteRepository(Repository):
                 (province_code.upper(),),
             ).fetchall()
         return [AdmissionDataSource(**dict(row)) for row in rows]
+
+    async def list_admission_score_lines(self, province_code: str, admission_year: int | None = None) -> tuple[list[AdmissionScoreLineSource], list[AdmissionScoreLine]]:
+        source_clause = "province_code=? AND data_status='official'"
+        line_clause = "province_code=? AND data_status='official'"
+        source_values: list[Any] = [province_code.upper()]
+        line_values: list[Any] = [province_code.upper()]
+        if admission_year is not None:
+            source_clause += " AND admission_year=?"
+            line_clause += " AND admission_year=?"
+            source_values.append(admission_year)
+            line_values.append(admission_year)
+        with self._session() as db:
+            source_rows = db.execute(
+                f"SELECT * FROM admission_score_line_sources WHERE {source_clause} ORDER BY admission_year DESC",
+                tuple(source_values),
+            ).fetchall()
+            line_rows = db.execute(
+                f"SELECT * FROM admission_score_lines WHERE {line_clause} "
+                "ORDER BY admission_year DESC, CASE line_type WHEN 'ordinary_first_section' THEN 0 WHEN 'ordinary_second_section' THEN 1 ELSE 2 END",
+                tuple(line_values),
+            ).fetchall()
+        return (
+            [AdmissionScoreLineSource(**dict(row)) for row in source_rows],
+            [AdmissionScoreLine(**dict(row)) for row in line_rows],
+        )
 
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
         timestamp = now().isoformat()
@@ -851,6 +903,22 @@ class SupabaseRepository(Repository):
             "&data_status=eq.official&select=*&order=admission_year.desc,batch.asc",
         )
         return [AdmissionDataSource(**row) for row in rows]
+
+    async def list_admission_score_lines(self, province_code: str, admission_year: int | None = None) -> tuple[list[AdmissionScoreLineSource], list[AdmissionScoreLine]]:
+        province = quote(province_code.upper(), safe="")
+        year_filter = f"&admission_year=eq.{admission_year}" if admission_year is not None else ""
+        source_rows = await self._request(
+            "GET", f"/admission_score_line_sources?province_code=eq.{province}&data_status=eq.official"
+            f"{year_filter}&select=*&order=admission_year.desc",
+        )
+        line_rows = await self._request(
+            "GET", f"/admission_score_lines?province_code=eq.{province}&data_status=eq.official"
+            f"{year_filter}&select=*&order=admission_year.desc,line_type.asc",
+        )
+        return (
+            [AdmissionScoreLineSource(**row) for row in source_rows],
+            [AdmissionScoreLine(**row) for row in line_rows],
+        )
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:
         rows = await self._request("POST", "/profiles?on_conflict=user_id", json={"user_id": user_id, **data.model_dump(exclude_none=True)}, headers={"Prefer": "resolution=merge-duplicates,return=representation"})

@@ -168,6 +168,40 @@ export interface AdmissionHistoryResponse {
   results: AdmissionHistoricalResult[];
 }
 
+export interface AdmissionScoreLineSource {
+  id: string;
+  provinceCode: string;
+  admissionYear: number;
+  title: string;
+  pageUrl: string;
+  pageSha256: string;
+  pageSize: number;
+  lineCount: number;
+  retrievedAt: string;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionScoreLine {
+  id: string;
+  sourceId: string;
+  provinceCode: string;
+  admissionYear: number;
+  category: string;
+  lineType: 'ordinary_first_section' | 'ordinary_second_section' | 'special_type_control' | string;
+  lineName: string;
+  score: number;
+  note?: string;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionScoreLinesResponse {
+  provinceCode: string;
+  years: number[];
+  notice: string;
+  sources: AdmissionScoreLineSource[];
+  lines: AdmissionScoreLine[];
+}
+
 export interface StudentProfile {
   nickname: string;
   grade?: Grade;

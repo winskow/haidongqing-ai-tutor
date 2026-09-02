@@ -44,6 +44,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
             assert "tie_breaker" in history_columns
+            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 3
+            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 9
         finally:
             db.close()
     finally:
@@ -886,3 +888,34 @@ def test_v020_jiangsu_official_history_keeps_tie_breaker_without_rank_filtering(
         assert result["min_rank"] is None
         assert result["tie_breaker"].startswith("语数225")
         assert "不直接发布投档最低位次" in payload["notice"]
+
+
+def test_v021_zhejiang_official_score_lines_are_traceable_and_year_filterable():
+    headers = {"Authorization": "Bearer demo:demo-zhejiang-score-lines"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/score-lines?province_code=ZJ", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["province_code"] == "ZJ"
+        assert payload["years"] == [2026, 2025, 2024]
+        assert len(payload["sources"]) == 3
+        assert len(payload["lines"]) == 9
+        latest = {line["line_type"]: line["score"] for line in payload["lines"] if line["admission_year"] == 2026}
+        assert latest == {
+            "ordinary_first_section": 494,
+            "ordinary_second_section": 266,
+            "special_type_control": 594,
+        }
+        assert payload["sources"][0]["page_url"] == "https://www.zjzs.net/art/2026/6/25/art_45_12449.html"
+        assert len(payload["sources"][0]["page_sha256"]) == 64
+        assert "不代表具体院校或专业的录取分数" in payload["notice"]
+
+        filtered = client.get("/api/v1/admissions/score-lines?province_code=ZJ&admission_year=2025", headers=headers)
+        assert filtered.status_code == 200
+        assert filtered.json()["years"] == [2025]
+        assert {line["score"] for line in filtered.json()["lines"]} == {490, 268, 592}
+
+        unsupported = client.get("/api/v1/admissions/score-lines?province_code=GD", headers=headers)
+        assert unsupported.status_code == 200
+        assert unsupported.json()["lines"] == []
+        assert "尚未接入" in unsupported.json()["notice"]

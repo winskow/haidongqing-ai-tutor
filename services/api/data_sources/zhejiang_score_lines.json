@@ -1,0 +1,51 @@
+{
+  "province_code": "ZJ",
+  "source_name": "浙江省教育考试院",
+  "documents": [
+    {
+      "id": "zj-score-lines-2024",
+      "admission_year": 2024,
+      "title": "2024年浙江省普通高校招生各类别分数线",
+      "page_url": "https://www.zjzs.net/art/2024/6/25/art_45_9746.html",
+      "expected_sha256": "cb01a1a7478d2d080dfba082af8020895e5290a7edfa95f2018ddb54111b4a00",
+      "page_size": 67567,
+      "retrieved_at": "2026-09-02T08:57:07Z",
+      "expected_columns": 3,
+      "lines": [
+        { "category": "普通类", "line_type": "ordinary_first_section", "line_name": "第一段", "score": 492 },
+        { "category": "普通类", "line_type": "ordinary_second_section", "line_name": "第二段", "score": 269 },
+        { "category": "普通类", "line_type": "special_type_control", "line_name": "特殊类型招生控制线", "score": 595, "note": "用于强基计划、军校等提前录取或特殊类型招生的招生录取" }
+      ]
+    },
+    {
+      "id": "zj-score-lines-2025",
+      "admission_year": 2025,
+      "title": "2025年浙江省普通高校招生各类别分数线",
+      "page_url": "https://www.zjzs.net/art/2025/6/25/art_45_11370.html",
+      "expected_sha256": "3efaa921cb248c07d8d9b317c8ae47343a74704d372d83e43cde899c87c0af51",
+      "page_size": 69594,
+      "retrieved_at": "2026-09-02T08:57:07Z",
+      "expected_columns": 3,
+      "lines": [
+        { "category": "普通类", "line_type": "ordinary_first_section", "line_name": "第一段", "score": 490 },
+        { "category": "普通类", "line_type": "ordinary_second_section", "line_name": "第二段", "score": 268 },
+        { "category": "普通类", "line_type": "special_type_control", "line_name": "特殊类型招生控制线", "score": 592, "note": "用于强基计划、军校等提前录取或特殊类型招生的招生录取" }
+      ]
+    },
+    {
+      "id": "zj-score-lines-2026",
+      "admission_year": 2026,
+      "title": "2026年浙江省普通高校招生各类别分数线",
+      "page_url": "https://www.zjzs.net/art/2026/6/25/art_45_12449.html",
+      "expected_sha256": "ecbb3531e9dfed98bb6ae4e31a18d5e9979fe789e04bdad39f7bf6648a5a0550",
+      "page_size": 69180,
+      "retrieved_at": "2026-09-02T08:57:07Z",
+      "expected_columns": 3,
+      "lines": [
+        { "category": "普通类", "line_type": "ordinary_first_section", "line_name": "第一段", "score": 494 },
+        { "category": "普通类", "line_type": "ordinary_second_section", "line_name": "第二段", "score": 266 },
+        { "category": "普通类", "line_type": "special_type_control", "line_name": "特殊类型招生控制线", "score": 594, "note": "用于强基计划、军校等提前录取或特殊类型招生的招生录取" }
+      ]
+    }
+  ]
+}

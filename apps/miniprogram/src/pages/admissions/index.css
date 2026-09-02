@@ -55,6 +55,16 @@
 .historyMetrics text { background: #f0f3f1; border-radius: 20px; padding: 5px 9px; }
 .tieBreaker { color: #7a8880; display: block; font-size: 10px; line-height: 17px; margin-top: 9px; }
 .officialLink { color: #176b4d; font-size: 11px; font-weight: 700; margin: 4px 0 8px; }
+.scoreLinesLoading { margin: 12px 0 0; text-align: center; }
+.scoreLinesSection { margin-bottom: 8px; }
+.scoreLine { margin-bottom: 10px; }
+.scoreLineHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+.scoreLineYear { color: #1d2a24; font-size: 18px; font-weight: 800; }
+.scoreLineOfficial { color: #176b4d; font-size: 10px; font-weight: 700; }
+.scoreLineGrid { display: flex; gap: 8px; margin-bottom: 12px; }
+.scoreLineItem { flex: 1; min-width: 0; padding: 12px 3px; border-radius: 13px; background: #f0f3f1; text-align: center; display: flex; flex-direction: column; }
+.scoreLineValue { color: #176b4d; font-size: 23px; font-weight: 800; }
+.scoreLineName { color: #66736c; font-size: 9px; margin-top: 4px; }
 .newsHead { margin-top: 34px; }
 .categoryScroll { width: 100%; white-space: nowrap; margin-bottom: 13px; }
 .categories { display: inline-flex; gap: 8px; padding-right: 22px; }
