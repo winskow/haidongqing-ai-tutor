@@ -608,7 +608,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -621,6 +621,7 @@ class AdmissionsService:
             "SH": "数据来自上海市教育考试院本科普通批院校专业组投档分数线。官方不公布580分及以上专业组的精确分数，也不直接发布最低位次；本页严格保留官方原文口径。",
             "LN": "数据来自辽宁招生考试之窗普通类本科批投档最低分表。官方按历史、物理学科类发布专业投档分和七项同分排序数据，但不直接发布最低位次；同分排序项全为0的记录按官方注释显示为“无投档考生”。",
             "HN": "数据来自湖南省教育考试院普通高校招生本科批（普通类）第一次投档分数线。官方按历史、物理科类发布院校专业组投档分和七项同分排序数据，但不直接发布最低位次；投档线为空表示该院校专业组线上生源不足。",
+            "GX": "数据来自广西招生考试院本科普通批院校专业组投档最低分数线。官方按首选历史、首选物理科目组发布院校专业组投档分，但不直接发布最低位次；投档最低分为空表示无出档考生。",
         }
         notice = notices.get(
             adapter.policy.code,

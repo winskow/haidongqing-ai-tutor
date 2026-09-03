@@ -1,0 +1,90 @@
+{
+  "province_code": "GX",
+  "source_name": "广西招生考试院",
+  "documents": [
+    {
+      "id": "gx-2024-undergraduate-ordinary-history",
+      "admission_year": 2024,
+      "batch": "本科普通批",
+      "track": "首选历史",
+      "title": "2024年本科普通批院校专业组投档最低分数线（首选历史科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_30532.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_30532.htm",
+      "filename": "2024-history.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 1561,
+      "expected_sha256": "84bf3a374adda30cba58b84a56e6318c64563c62c23b8c2e5b7b7c9131908929"
+    },
+    {
+      "id": "gx-2024-undergraduate-ordinary-physics",
+      "admission_year": 2024,
+      "batch": "本科普通批",
+      "track": "首选物理",
+      "title": "2024年本科普通批院校专业组投档最低分数线（首选物理科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_30533.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_30533.htm",
+      "filename": "2024-physics.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 3128,
+      "expected_sha256": "33168c382af8a2c836b821de276605f331e655b6ebbd2ea28079f66c36ffd3a1"
+    },
+    {
+      "id": "gx-2025-undergraduate-ordinary-history",
+      "admission_year": 2025,
+      "batch": "本科普通批",
+      "track": "首选历史",
+      "title": "2025年本科普通批院校专业组投档最低分数线（首选历史科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_31848.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_31848.htm",
+      "filename": "2025-history.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 1627,
+      "expected_sha256": "f8e2ae0559e5b46e81fba4d994715cd4f281fdca4d085ad3a4494d1b0ce59eac"
+    },
+    {
+      "id": "gx-2025-undergraduate-ordinary-physics",
+      "admission_year": 2025,
+      "batch": "本科普通批",
+      "track": "首选物理",
+      "title": "2025年本科普通批院校专业组投档最低分数线（首选物理科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_31849.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_31849.htm",
+      "filename": "2025-physics.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 3498,
+      "expected_sha256": "52165e1f2fb5c0fa8d32354320c07aea4c084a4b2f72bcbfffac222e9c79b2da"
+    },
+    {
+      "id": "gx-2026-undergraduate-ordinary-history",
+      "admission_year": 2026,
+      "batch": "本科普通批",
+      "track": "首选历史",
+      "title": "2026年本科普通批院校专业组投档最低分数线（首选历史科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_33106.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_33106.htm",
+      "filename": "2026-history.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 1829,
+      "expected_sha256": "41328e51288ba14955f435ecfa92a1cb9c68feddbb49d95e05fa014ac37042bf"
+    },
+    {
+      "id": "gx-2026-undergraduate-ordinary-physics",
+      "admission_year": 2026,
+      "batch": "本科普通批",
+      "track": "首选物理",
+      "title": "2026年本科普通批院校专业组投档最低分数线（首选物理科目组）",
+      "page_url": "https://www.gxeea.cn/view/content_624_33107.htm",
+      "download_url": "https://www.gxeea.cn/view/content_624_33107.htm",
+      "filename": "2026-physics.html",
+      "file_type": "html_gbk",
+      "expected_headers": ["院校代码", "院校名称", "专业组", "投档最低分", "备注"],
+      "expected_row_count": 4222,
+      "expected_sha256": "b7b7f3534ffd33458f46f42c4639d4b9b588d7799741326f113f9566d5560820"
+    }
+  ]
+}

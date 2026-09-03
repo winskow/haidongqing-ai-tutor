@@ -1021,3 +1021,32 @@ def test_v024_hunan_history_preserves_unfilled_group_label_and_ignores_rank_filt
         assert all(item["min_rank"] is None for item in payload["results"])
         assert {item["min_score_text"] for item in payload["results"]} == {None, "线上生源不足"}
         assert "投档线为空" in payload["notice"]
+
+
+def test_v025_guangxi_history_preserves_unfilled_group_label_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v025-guangxi"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gx-v025", "GX", 2026, "本科普通批", "广西招生考试院", "https://www.gxeea.cn/v025", "https://www.gxeea.cn/v025", "a" * 64, 1024, 2, "2026-09-03T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("gx-v025-3", "gx-v025", "GX", 2026, "本科普通批", 3, "10001", "北京大学", "102", "普通类(首选物理)·专业组 102", 685, None, None, None, None, "official"),
+                ("gx-v025-4", "gx-v025", "GX", 2026, "本科普通批", 4, "12345", "示例大学", "101", "普通类(首选历史)·专业组 101", None, "无出档考生", None, None, "备注：专项计划", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=GX&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "无出档考生"}
+        assert "投档最低分为空" in payload["notice"]
