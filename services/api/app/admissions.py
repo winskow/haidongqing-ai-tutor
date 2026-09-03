@@ -282,7 +282,7 @@ class JiangxiAdmissionPolicy(ThreePlusOnePlusTwoAdmissionPolicy):
         choice_unit="1个院校专业组（组内6个专业并可选择服从调剂）", max_choices=45,
         ranking_basis="本科批按物理、历史科目组分列，以院校专业组、选科要求和位次为核心参考",
         selectable_subjects=["物理", "历史", "化学", "生物", "政治", "地理"],
-        official_source_url="https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260615/2293810225.html", status="pilot",
+        official_source_url="https://www.jxeea.cn/jxsjyksy/gsgg91/content/content_2079987024445218816.html", status="pilot",
     )
     safe_ratio = 0.88
     reach_ratio = 1.06
@@ -622,6 +622,7 @@ class AdmissionsService:
             "LN": "数据来自辽宁招生考试之窗普通类本科批投档最低分表。官方按历史、物理学科类发布专业投档分和七项同分排序数据，但不直接发布最低位次；同分排序项全为0的记录按官方注释显示为“无投档考生”。",
             "HN": "数据来自湖南省教育考试院普通高校招生本科批（普通类）第一次投档分数线。官方按历史、物理科类发布院校专业组投档分和七项同分排序数据，但不直接发布最低位次；投档线为空表示该院校专业组线上生源不足。",
             "GX": "数据来自广西招生考试院本科普通批院校专业组投档最低分数线。官方按首选历史、首选物理科目组发布院校专业组投档分，但不直接发布最低位次；投档最低分为空表示无出档考生。",
+            "JX": "数据来自江西省教育考试院本科投档情况统计表，保留历史类、物理类院校专业组的投档分和最低投档排名。2024—2025为完整本科投档表；2026当前仅公布本科缺额院校专业组首次投档范围，请勿将其视为完整本科批名单。",
         }
         notice = notices.get(
             adapter.policy.code,

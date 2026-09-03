@@ -1050,3 +1050,33 @@ def test_v025_guangxi_history_preserves_unfilled_group_label_and_ignores_rank_fi
         assert all(item["min_rank"] is None for item in payload["results"])
         assert {item["min_score_text"] for item in payload["results"]} == {None, "无出档考生"}
         assert "投档最低分为空" in payload["notice"]
+
+
+def test_v026_jiangxi_history_keeps_exact_rank_filter_and_partial_2026_notice():
+    headers = {"Authorization": "Bearer demo:demo-v026-jiangxi"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("jx-v026", "JX", 2026, "本科缺额院校专业组首次投档（历史类、物理类）", "江西省教育考试院", "https://www.jxeea.cn/v026", "https://www.jxeea.cn/v026.xls", "b" * 64, 1024, 2, "2026-09-03T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("jx-v026-2", "jx-v026", "JX", 2026, "本科缺额院校专业组首次投档（历史类、物理类）", 2, "0004", "北京师范大学", "101", "历史类·第101组", 626, None, 10500, None, None, "official"),
+                ("jx-v026-3", "jx-v026", "JX", 2026, "本科缺额院校专业组首次投档（历史类、物理类）", 3, "9003", "香港珠海学院", "501", "物理类·第501组", 412, None, 173871, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=JX&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 1
+        assert payload["results"][0]["university_name"] == "北京师范大学"
+        assert payload["results"][0]["min_rank"] == 10500
+        assert "2026当前仅公布" in payload["notice"]
+        assert "完整本科批名单" in payload["notice"]

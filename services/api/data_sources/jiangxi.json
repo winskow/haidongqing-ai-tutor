@@ -1,0 +1,51 @@
+{
+  "province_code": "JX",
+  "source_name": "江西省教育考试院",
+  "documents": [
+    {
+      "id": "jx-2024-undergraduate-history-physics",
+      "admission_year": 2024,
+      "batch": "本科批（历史类、物理类）",
+      "title": "江西省2024年普通高校招生本科投档情况统计表(历史类、物理类、三校生类)",
+      "page_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/content/content_1856090614535753728.html",
+      "download_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/1856090614535753728/MNwXup7k.pdf",
+      "filename": "2024.pdf",
+      "file_type": "pdf",
+      "expected_headers": ["序号", "科类", "院校代码", "院校名称", "专业组代号", "专业组名称", "投档线", "最低投档排名", "备注"],
+      "expected_page_count": 162,
+      "expected_source_row_count": 4844,
+      "expected_row_count": 4838,
+      "expected_sha256": "d3029f3a6d8a3801f3ea96ca11099204ea4153621402c3c32c60693a9b72b4b5"
+    },
+    {
+      "id": "jx-2025-undergraduate-history-physics",
+      "admission_year": 2025,
+      "batch": "本科批（历史类、物理类）",
+      "title": "江西省2025年普通高校招生本科投档情况统计表(历史类、物理类、三校生类)",
+      "page_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/content/content_1946824770752524288.html",
+      "download_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/1946824770752524288/6GtVOODt.pdf",
+      "filename": "2025.pdf",
+      "file_type": "pdf",
+      "expected_headers": ["序号", "科类", "院校代号", "院校名称", "专业组代号", "专业组名称", "投档线", "最低投档排名"],
+      "expected_page_count": 181,
+      "expected_source_row_count": 5249,
+      "expected_row_count": 5243,
+      "expected_sha256": "2c82c6c9abbeeeadbb9e944309f056ff13740637fe1c72606d7ee9b87b53ea1a"
+    },
+    {
+      "id": "jx-2026-undergraduate-vacancy-first-filing",
+      "admission_year": 2026,
+      "batch": "本科缺额院校专业组首次投档（历史类、物理类）",
+      "title": "江西省2026年普通高校招生本科缺额院校专业组首次投档情况统计表（历史类、物理类、三校生类）",
+      "page_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/content/content_2079987024445218816.html",
+      "download_url": "https://www.jxeea.cn/jxsjyksy/gsgg91/2079987024445218816/v2nYNnic.xls",
+      "filename": "2026.xls",
+      "file_type": "xls",
+      "expected_sheet_name": "历史类、物理类、三校生类",
+      "expected_headers": ["序号", "科类", "院校代号", "院校名称", "专业组代号", "专业组名称", "投档线", "最低投档排名", "备注"],
+      "expected_source_row_count": 615,
+      "expected_row_count": 609,
+      "expected_sha256": "97902e2d7c538744fe46a4a3a83852c7ebb1c6653042c1a4dc3eaf3453c797de"
+    }
+  ]
+}
