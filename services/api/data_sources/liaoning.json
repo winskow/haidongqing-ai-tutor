@@ -1,0 +1,90 @@
+{
+  "province_code": "LN",
+  "source_name": "辽宁招生考试之窗",
+  "documents": [
+    {
+      "id": "ln-2024-undergraduate-history",
+      "admission_year": 2024,
+      "batch": "普通类本科批·历史学科类",
+      "track": "历史学科类",
+      "title": "2024年辽宁省普通高等学校招生录取普通类本科批（历史学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20240720_44108_fsU9XiSRkD.htm#history",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2024/2024gkbkptdxosiexie01w.zip",
+      "filename": "2024-history.zip",
+      "file_type": "zip_xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 3674,
+      "expected_sha256": "ace7041320cb1a2cf9a894adb2b083316b88489e28e90166e086e0aabaa54ec8"
+    },
+    {
+      "id": "ln-2024-undergraduate-physics",
+      "admission_year": 2024,
+      "batch": "普通类本科批·物理学科类",
+      "track": "物理学科类",
+      "title": "2024年辽宁省普通高等学校招生录取普通类本科批（物理学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20240720_44108_fsU9XiSRkD.htm#physics",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2024/2024gkbktdxsiexieft02l.zip",
+      "filename": "2024-physics.zip",
+      "file_type": "zip_xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 10624,
+      "expected_sha256": "7e87b674c0e4a896c60b7098fcf0032325b4cf9db3628a7a8938e14415ef4d65"
+    },
+    {
+      "id": "ln-2025-undergraduate-history",
+      "admission_year": 2025,
+      "batch": "普通类本科批·历史学科类",
+      "track": "历史学科类",
+      "title": "2025年辽宁省普通高等学校招生录取普通类本科批（历史学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20250720_45052_5Iy0UeTt6g.htm#history",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2025/2025gklqfsxbkdiedcpade0720w.xlsx",
+      "filename": "2025-history.xlsx",
+      "file_type": "encrypted_xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 3504,
+      "expected_sha256": "726c803d28dc2d0804bd5ea67c200e1492a76d5bd2eba40b89e4e2d57430b8f2"
+    },
+    {
+      "id": "ln-2025-undergraduate-physics",
+      "admission_year": 2025,
+      "batch": "普通类本科批·物理学科类",
+      "track": "物理学科类",
+      "title": "2025年辽宁省普通高等学校招生录取普通类本科批（物理学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20250720_45052_5Iy0UeTt6g.htm#physics",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2025/2025gklqfsxbksidecpfrf0720l.xlsx",
+      "filename": "2025-physics.xlsx",
+      "file_type": "encrypted_xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 10969,
+      "expected_sha256": "74a4f8993ada43ad90e8b05b0e182eab271cea6af12237d8adff87ca657fcdf2"
+    },
+    {
+      "id": "ln-2026-undergraduate-history",
+      "admission_year": 2026,
+      "batch": "普通类本科批·历史学科类",
+      "track": "历史学科类",
+      "title": "辽宁省2026年普通高等学校招生录取普通类本科批（历史学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20260721_46232_GlYkFBqUyV.htm#history",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2026/2026gklubkfsz0721w.xlsx",
+      "filename": "2026-history.xlsx",
+      "file_type": "xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 3421,
+      "expected_sha256": "a816ae1bf43ba33811f03d0b55f28a901b0bd01548e62965151cc48bff5e6d4e"
+    },
+    {
+      "id": "ln-2026-undergraduate-physics",
+      "admission_year": 2026,
+      "batch": "普通类本科批·物理学科类",
+      "track": "物理学科类",
+      "title": "辽宁省2026年普通高等学校招生录取普通类本科批（物理学科类）投档最低分",
+      "page_url": "https://www.lnzsks.com/newsinfo/IMS_20260721_46232_GlYkFBqUyV.htm#physics",
+      "download_url": "https://www.lnzsks.com/lnzkbfiles/2026/2026gklubkfsz0721l.xlsx",
+      "filename": "2026-physics.xlsx",
+      "file_type": "xlsx",
+      "expected_headers": ["院校编号", "招生院校", "专业编号", "招生专业", "投档最低分", "语数成绩", "语数最高成绩", "外语成绩", "首选科目成绩", "再选科目最高成绩", "再选科目次高成绩", "志愿号"],
+      "expected_row_count": 11628,
+      "expected_sha256": "6fc525da6faeb36b20cbd314fa1942d4ce5922c95e6857a6c9c5937ec88d572c"
+    }
+  ]
+}

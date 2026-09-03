@@ -963,3 +963,32 @@ def test_v022_shandong_beijing_shanghai_history_preserves_official_value_labels(
         assert shanghai["results"][0]["min_score"] is None
         assert shanghai["results"][0]["min_score_text"] == "580分及以上"
         assert "不公布580分及以上" in shanghai["notice"]
+
+
+def test_v023_liaoning_history_preserves_no_filing_label_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v023-liaoning"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("ln-v023", "LN", 2026, "普通类本科批·历史学科类", "辽宁招生考试之窗", "https://www.lnzsks.com/v023", "https://www.lnzsks.com/v023.xlsx", "e" * 64, 1024, 2, "2026-09-03T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("ln-v023-6", "ln-v023", "LN", 2026, "普通类本科批·历史学科类", 6, "0003", "清华大学", "01", "文科试验班类", 685, None, None, None, "语数250；语数最高130", "official"),
+                ("ln-v023-7", "ln-v023", "LN", 2026, "普通类本科批·历史学科类", 7, "0169", "鞍山师范学院", "1S", "地理科学(师范类)", None, "无投档考生", None, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=LN&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert payload["results"][0]["min_rank"] is None
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "无投档考生"}
+        assert "同分排序项全为0" in payload["notice"]

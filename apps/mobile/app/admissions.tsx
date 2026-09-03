@@ -29,7 +29,7 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN']);
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
   GD: '广东省教育考试院',
@@ -37,6 +37,7 @@ const officialSourceNames: Record<string, string> = {
   SD: '山东省教育招生考试院',
   BJ: '北京教育考试院',
   SH: '上海市教育考试院',
+  LN: '辽宁招生考试之窗',
 };
 
 export default function AdmissionsScreen() {
@@ -128,7 +129,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.22 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.23 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
