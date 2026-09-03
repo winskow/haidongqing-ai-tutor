@@ -11,9 +11,9 @@ const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
 };
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN']);
 const officialProvinceNames: Record<string, string> = {
-  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁',
+  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南',
 };
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
@@ -23,6 +23,7 @@ const officialSourceNames: Record<string, string> = {
   BJ: '北京教育考试院',
   SH: '上海市教育考试院',
   LN: '辽宁招生考试之窗',
+  HN: '湖南省教育考试院',
 };
 
 export default function AdmissionsPage() {
@@ -118,7 +119,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.23 · OFFICIAL ADMISSION DATA</Text>
+      <Text className='eyebrow'>V0.24 · OFFICIAL ADMISSION DATA</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>

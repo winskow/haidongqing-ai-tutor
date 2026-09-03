@@ -992,3 +992,32 @@ def test_v023_liaoning_history_preserves_no_filing_label_and_ignores_rank_filter
         assert payload["results"][0]["min_rank"] is None
         assert {item["min_score_text"] for item in payload["results"]} == {None, "无投档考生"}
         assert "同分排序项全为0" in payload["notice"]
+
+
+def test_v024_hunan_history_preserves_unfilled_group_label_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v024-hunan"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("hn-v024", "HN", 2026, "本科批（普通类）", "湖南省教育考试院", "https://jyt.hunan.gov.cn/v024", "https://www.hneeb.cn/v024.zip", "f" * 64, 1024, 2, "2026-09-03T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("hn-v024-4", "hn-v024", "HN", 2026, "本科批（普通类）", 4, "1101", "北京大学", "105", "普通类(首选历史)·第105组", 661, None, None, None, "语数246；语数最高125", "official"),
+                ("hn-v024-5", "hn-v024", "HN", 2026, "本科批（普通类）", 5, "8112", "香港珠海学院", "104", "普通类(首选物理)·第104组", None, "线上生源不足", None, None, "备注：只招收英语语种考生", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=HN&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "线上生源不足"}
+        assert "投档线为空" in payload["notice"]
