@@ -1080,3 +1080,63 @@ def test_v026_jiangxi_history_keeps_exact_rank_filter_and_partial_2026_notice():
         assert payload["results"][0]["min_rank"] == 10500
         assert "2026当前仅公布" in payload["notice"]
         assert "完整本科批名单" in payload["notice"]
+
+
+def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("hu-v027", "HU", 2026, "本科普通批·首选物理", "湖北省教育厅（省招办）", "https://jyt.hubei.gov.cn/v027", "https://jyt.hubei.gov.cn/v027.pdf", "2" * 64, 1024, 2, "2026-09-04T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("hu-v027-3", "hu-v027", "HU", 2026, "本科普通批·首选物理", 3, "A001", "北京大学", "07", "首选物理·北京大学第07组（再选化）", 693, None, None, None, "语数266；语数最高136", "official"),
+                ("hu-v027-4", "hu-v027", "HU", 2026, "本科普通批·首选物理", 4, "C201", "武汉东湖学院", "09", "首选物理·武汉东湖学院第09组（再选不限）", None, "无出档考生", None, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=HU&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "无出档考生"}
+        assert payload["results"][0]["tie_breaker"].startswith("语数266")
+        assert "投档最低分为空" in payload["notice"]
+
+
+def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("hu-v027", "HU", 2026, "本科普通批·首选物理", "湖北省教育厅（省招办）", "https://jyt.hubei.gov.cn/v027", "https://jyt.hubei.gov.cn/v027.pdf", "2" * 64, 1024, 2, "2026-09-04T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("hu-v027-3", "hu-v027", "HU", 2026, "本科普通批·首选物理", 3, "A001", "北京大学", "07", "首选物理·北京大学第07组（再选化）", 693, None, None, None, "语数266；语数最高136", "official"),
+                ("hu-v027-4", "hu-v027", "HU", 2026, "本科普通批·首选物理", 4, "C201", "武汉东湖学院", "09", "首选物理·武汉东湖学院第09组（再选不限）", None, "无出档考生", None, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=HU&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "无出档考生"}
+        assert payload["results"][0]["tie_breaker"].startswith("语数266")
+        assert "投档最低分为空" in payload["notice"]

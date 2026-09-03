@@ -48,7 +48,7 @@ export default function HomeScreen() {
 
     <Pressable style={styles.admissions} onPress={() => router.push('/admissions')}>
       <View style={styles.admissionsIcon}><Ionicons name="map-outline" size={22} color={colors.primary} /></View>
-      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.26 · 官方数据试点</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>浙粤苏鲁京沪辽湘桂赣十地区官方投档数据、浙江普通类分段线已接入</Text></View>
+      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.27 · 官方数据试点</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>浙粤苏鲁京沪辽湘桂赣鄂十一地区官方投档数据、浙江普通类分段线已接入</Text></View>
       <Ionicons name="chevron-forward" size={19} color={colors.primary} />
     </Pressable>
 
