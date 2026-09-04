@@ -1,0 +1,90 @@
+{
+  "province_code": "HL",
+  "source_name": "黑龙江省招生考试院",
+  "documents": [
+    {
+      "id": "hl-2024-undergraduate-history",
+      "admission_year": 2024,
+      "batch": "普通本科批·历史类",
+      "track": "历史类",
+      "title": "2024年普通高校招生普通本科批平行志愿投档分数线（历史类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202407/c00_31754849.shtml#history",
+      "download_url": "https://ncstatic.clewm.net/rsrc/2024/0726/13/ebab1562c1c1ff23feaf8e0edd21bb6e.xlsx",
+      "filename": "2024-history.xlsx",
+      "expected_worksheet_row_count": 1291,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 1289,
+      "expected_sha256": "8fa319deb387451260bf9355a3cdd96d1a0519fd4121f611705a5a19a1794b26"
+    },
+    {
+      "id": "hl-2024-undergraduate-physics",
+      "admission_year": 2024,
+      "batch": "普通本科批·物理类",
+      "track": "物理类",
+      "title": "2024年普通高校招生普通本科批平行志愿投档分数线（物理类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202407/c00_31754849.shtml#physics",
+      "download_url": "https://ncstatic.clewm.net/rsrc/2024/0726/13/71cace4ccedfca0cc694d0366772f78a.xlsx",
+      "filename": "2024-physics.xlsx",
+      "expected_worksheet_row_count": 2527,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 2525,
+      "expected_sha256": "e04db3a13cdfbdadf511d3666f8bae77900aeaa58c240aa4a31d15e29d710f3a"
+    },
+    {
+      "id": "hl-2025-undergraduate-history",
+      "admission_year": 2025,
+      "batch": "普通本科批·历史类",
+      "track": "历史类",
+      "title": "2025年普通高校招生普通本科批平行志愿投档分数线（历史类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202507/c00_31859030.shtml#history",
+      "download_url": "https://www.lzk.hl.cn/gkpd/cjfb/202507/W020250722634336754138.xlsx",
+      "filename": "2025-history.xlsx",
+      "expected_worksheet_row_count": 1259,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 1257,
+      "expected_sha256": "a2a52323e227aef57d093c216c313039a9a53f79f9cf6c3855857ffa8a0bd0f0"
+    },
+    {
+      "id": "hl-2025-undergraduate-physics",
+      "admission_year": 2025,
+      "batch": "普通本科批·物理类",
+      "track": "物理类",
+      "title": "2025年普通高校招生普通本科批平行志愿投档分数线（物理类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202507/c00_31859030.shtml#physics",
+      "download_url": "https://www.lzk.hl.cn/gkpd/cjfb/202507/W020250722634336753055.xlsx",
+      "filename": "2025-physics.xlsx",
+      "expected_worksheet_row_count": 2792,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 2790,
+      "expected_sha256": "3f43ab1d21428a03e8ac832e213c51d2d0c8c4d5a422a53c45e37b01e1b51210"
+    },
+    {
+      "id": "hl-2026-undergraduate-history",
+      "admission_year": 2026,
+      "batch": "普通本科批·历史类",
+      "track": "历史类",
+      "title": "2026年普通高校招生普通本科批平行志愿投档分数线（历史类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202607/c00_31960329.shtml#history",
+      "download_url": "https://ncstatic.clewm.net/rsrc/2026/0721/19/08bf610dac1f9d1b374b94e6508beaaa.xlsx",
+      "filename": "2026-history.xlsx",
+      "expected_worksheet_row_count": 1400,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 1398,
+      "expected_sha256": "799c4848ba35d8fe810f98a2b1dc6965e5e1a11b8599b0b89d6a004d6daafe8f"
+    },
+    {
+      "id": "hl-2026-undergraduate-physics",
+      "admission_year": 2026,
+      "batch": "普通本科批·物理类",
+      "track": "物理类",
+      "title": "2026年普通高校招生普通本科批平行志愿投档分数线（物理类）",
+      "page_url": "https://jyt.hlj.gov.cn/jyt/c110476/202607/c00_31960329.shtml#physics",
+      "download_url": "https://ncstatic.clewm.net/rsrc/2026/0721/19/ab90273a495b403d12e134ec1154c338.xlsx",
+      "filename": "2026-physics.xlsx",
+      "expected_worksheet_row_count": 3407,
+      "expected_worksheet_column_count": 12,
+      "expected_row_count": 3405,
+      "expected_sha256": "3230ff4f24d404c49d1af8f11ef7f2c6b7cb2fbe41331eaa0b173b472535c46c"
+    }
+  ]
+}

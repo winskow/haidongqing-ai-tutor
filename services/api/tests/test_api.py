@@ -1144,6 +1144,38 @@ def test_v028_hebei_history_preserves_major_tie_breaker_no_source_and_ignores_ra
         assert "控制线上无合格生源" in payload["notice"]
 
 
+def test_v029_heilongjiang_history_preserves_group_ties_no_score_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v029-heilongjiang"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("hl-v029", "HL", 2026, "普通本科批·物理类", "黑龙江省招生考试院", "https://jyt.hlj.gov.cn/v029", "https://www.lzk.hl.cn/v029.xlsx", "4" * 64, 1024, 2, "2026-09-04T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("hl-v029-3", "hl-v029", "HL", 2026, "普通本科批·物理类", 3, "1001", "北京大学", "008", "北京大学物理类第008组(化学)", 692, None, None, None, "语数之和263；语数最高136", "official"),
+                ("hl-v029-4", "hl-v029", "HL", 2026, "普通本科批·物理类", 4, "3224", "上海兴伟学院", "004", "上海兴伟学院物理类第004组(不限)", None, "未产生投档分", None, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=HL&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "未产生投档分"}
+        assert payload["results"][0]["major_name"] == "北京大学物理类第008组(化学)"
+        assert payload["results"][0]["tie_breaker"].startswith("语数之和263")
+        assert "不直接发布最低位次" in payload["notice"]
+        assert "未产生投档分" in payload["notice"]
+
+
 def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])
