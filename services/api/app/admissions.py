@@ -608,7 +608,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -624,6 +624,7 @@ class AdmissionsService:
             "GX": "数据来自广西招生考试院本科普通批院校专业组投档最低分数线。官方按首选历史、首选物理科目组发布院校专业组投档分，但不直接发布最低位次；投档最低分为空表示无出档考生。",
             "JX": "数据来自江西省教育考试院本科投档情况统计表，保留历史类、物理类院校专业组的投档分和最低投档排名。2024—2025为完整本科投档表；2026当前仅公布本科缺额院校专业组首次投档范围，请勿将其视为完整本科批名单。",
             "HU": "数据来自湖北省教育厅、省招办发布的本科普通批投档线。官方按首选历史、首选物理发布院校专业组投档分和七项同分排序数据，但不直接发布最低位次；投档最低分为空表示无出档考生。2025完整表使用固定哈希的 HTTPS 镜像，并保留官方发布页供追溯。",
+            "HB": "数据来自河北省教育考试院本科批平行志愿投档情况统计。官方按历史、物理科目组合发布院校和专业投档最低分及七项同分排序数据，但不直接发布最低位次；投档最低分为空表示控制线上无合格生源。历史投档线仅供趋势参考，不等于下一年度录取概率。",
         }
         notice = notices.get(
             adapter.policy.code,

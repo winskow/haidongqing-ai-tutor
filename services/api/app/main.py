@@ -27,7 +27,7 @@ from .tutor import TutorService
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.27.0", docs_url="/docs" if settings.app_env == "development" else None)
+app = FastAPI(title="海冬青升学 AI API", version="0.28.0", docs_url="/docs" if settings.app_env == "development" else None)
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
