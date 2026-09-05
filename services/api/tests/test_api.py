@@ -1208,6 +1208,70 @@ def test_v030_hainan_history_preserves_group_subject_code_and_ignores_rank_filte
         assert "科目要求原始代码" in payload["notice"]
 
 
+def test_v031_shanxi_history_preserves_group_ties_empty_score_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v031-shanxi"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sx-v031", "SX", 2026, "普通本科批", "山西省招生考试管理中心", "http://www.sxkszx.cn/v031", "http://www.sxkszx.cn/v031.pdf", "6" * 64, 1024, 2, "2026-09-05T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("sx-v031-1", "sx-v031", "SX", 2026, "普通本科批", 2, "1001", "北京大学", "301", "物理类·第301组", 686, None, None, None, "语数之和259；语数最高132；外语137", "official"),
+                ("sx-v031-2", "sx-v031", "SX", 2026, "普通本科批", 3, "2379", "山东英才学院", "001", "历史类·第001组", None, "未投档", None, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=SX&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert {item["min_score_text"] for item in payload["results"]} == {None, "未投档"}
+        scored = next(item for item in payload["results"] if item["min_score"] is not None)
+        assert scored["major_name"] == "物理类·第301组"
+        assert scored["tie_breaker"] == "语数之和259；语数最高132；外语137"
+        assert "不直接发布最低位次" in payload["notice"]
+
+
+def test_v031_guizhou_history_preserves_major_type_counts_rank_and_filters_rank():
+    headers = {"Authorization": "Bearer demo:demo-v031-guizhou"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gz-v031", "GZ", 2025, "普通类本科批", "贵州省招生考试院", "https://zsksy.guizhou.gov.cn/v031", "https://zsksy.guizhou.gov.cn/v031.pdf", "7" * 64, 1024, 2, "2026-09-05T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,plan_count,admitted_count,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("gz-v031-1", "gz-v031", "GZ", 2025, "普通类本科批", 2, "0001", "阿坝师范学院", "101", "历史类·汉语言文学（一般统考生）", 1, 1, 542, None, 10019, None, "招考类型：一般统考生", "official"),
+                ("gz-v031-2", "gz-v031", "GZ", 2025, "普通类本科批", 3, "0007", "安徽财经大学", "101", "历史类·金融学类（一般统考生）", 2, 2, 578, None, 4353, None, "招考类型：一般统考生", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=GZ&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 1
+        result = payload["results"][0]
+        assert result["major_name"] == "历史类·汉语言文学（一般统考生）"
+        assert result["plan_count"] == 1
+        assert result["admitted_count"] == 1
+        assert result["min_rank"] == 10019
+        assert result["tie_breaker"] == "招考类型：一般统考生"
+        assert "最低位次" in payload["notice"]
+
+
 def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])

@@ -29,8 +29,8 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI']);
-const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX']);
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
   GD: '广东省教育考试院',
@@ -46,6 +46,8 @@ const officialSourceNames: Record<string, string> = {
   HB: '河北省教育考试院',
   HL: '黑龙江省招生考试院',
   HI: '海南省考试局',
+  SX: '山西省招生考试管理中心',
+  GZ: '贵州省招生考试院',
 };
 
 export default function AdmissionsScreen() {
@@ -137,7 +139,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.30 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.31 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>

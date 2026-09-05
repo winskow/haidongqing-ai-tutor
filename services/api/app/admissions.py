@@ -608,7 +608,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -627,6 +627,8 @@ class AdmissionsService:
             "HB": "数据来自河北省教育考试院本科批平行志愿投档情况统计。官方按历史、物理科目组合发布院校和专业投档最低分及七项同分排序数据，但不直接发布最低位次；投档最低分为空表示控制线上无合格生源。历史投档线仅供趋势参考，不等于下一年度录取概率。",
             "HL": "数据来自黑龙江省招生考试院普通本科批平行志愿投档分数线。官方按历史类、物理类发布院校专业组投档分和六项同分排序数据，但不直接发布最低位次；投档分为空表示该院校专业组未产生投档分。历史投档线仅供趋势参考，不等于下一年度录取概率。",
             "HI": "数据来自海南省考试局本科普通批平行志愿院校专业组投档分数线。官方发布院校专业组代码、科目要求代码和投档分，但不直接发布最低位次；本页保留官方科目要求原始代码，具体含义以来源页说明为准。历史投档线仅供趋势参考，不等于下一年度录取概率。",
+            "SX": "数据来自山西省招生考试管理中心2025—2026普通本科批院校专业组投档最低分。官方最低分小数部分依次保留语数之和、语数最高分和外语成绩，但不直接发布最低位次；空白最低分表示该专业组未投档。历史投档线仅供趋势参考，不等于下一年度录取概率。",
+            "GZ": "数据来自贵州省招生考试院2024—2026普通类本科批平行志愿投档情况。官方按专业公布计划数（2025）、投档人数、最低分和最低位次，并区分一般统考生、专项计划、民族班、预科等招考类型；空白处表示无投档考生。历史投档数据仅供趋势参考，不等于下一年度录取概率。",
         }
         notice = notices.get(
             adapter.policy.code,
