@@ -29,7 +29,8 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI']);
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
   GD: '广东省教育考试院',
@@ -44,6 +45,7 @@ const officialSourceNames: Record<string, string> = {
   HU: '湖北省教育厅（省招办）',
   HB: '河北省教育考试院',
   HL: '黑龙江省招生考试院',
+  HI: '海南省考试局',
 };
 
 export default function AdmissionsScreen() {
@@ -135,7 +137,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.29 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.30 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -207,7 +209,7 @@ export default function AdmissionsScreen() {
       {history.results.map((item) => <View style={styles.historyCard} key={item.id}>
         <View style={styles.historyTop}><Text style={styles.historyYear}>{item.admissionYear} · {item.batch}</Text><Text style={styles.historyCode}>{item.universityCode}-{item.majorCode}</Text></View>
         <Text style={styles.university}>{item.universityName}</Text><Text style={styles.major}>{item.majorName}</Text>
-        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScoreText ?? item.minScore ?? (['SD', 'SH'].includes(item.provinceCode) ? '官方未发布' : '—')}</Text><Text style={styles.historyMetric}>位次 {item.minRankText ?? item.minRank ?? (['JS', 'BJ', 'SH'].includes(item.provinceCode) ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text style={styles.historyMetric}>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
+        <View style={styles.historyMetrics}><Text style={styles.historyMetric}>分数线 {item.minScoreText ?? item.minScore ?? (['SD', 'SH'].includes(item.provinceCode) ? '官方未发布' : '—')}</Text><Text style={styles.historyMetric}>位次 {item.minRankText ?? item.minRank ?? (officialNoRankProvinceCodes.has(item.provinceCode) ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text style={styles.historyMetric}>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text style={styles.historyMetric}>投档 {item.admittedCount}</Text> : null}</View>
         {item.tieBreaker ? <Text style={styles.tieBreaker}>补充口径：{item.tieBreaker}</Text> : null}
       </View>)}
       {history.sources[0] ? <Pressable onPress={() => void Linking.openURL(history.sources[0]!.pageUrl)}><Text style={styles.link}>查看{officialSourceName}官方来源 →</Text></Pressable> : null}

@@ -1,0 +1,52 @@
+{
+  "province_code": "HI",
+  "source_name": "海南省考试局",
+  "documents": [
+    {
+      "id": "hi-2024-undergraduate-regular",
+      "admission_year": 2024,
+      "batch": "本科普通批",
+      "title": "2024年海南省普通高校招生录取本科普通批平行志愿院校专业组投档分数线",
+      "page_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202407/t20240722_3701972.html",
+      "download_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202407/t20240722_3701972.html",
+      "filename": "2024.html",
+      "file_type": "html_utf8",
+      "expected_page_title": "2024年海南省普通高校招生录取本科普通批平行志愿院校专业组投档分数线--海南省考试局",
+      "expected_table_count": 2,
+      "expected_headers": ["院校专业组代码", "院校专业组名称", "科目要求", "投档线"],
+      "expected_row_count": 2241,
+      "expected_sha256": "7cff8c522c901b548820631aa9a477148c44ce3d11609ce4a5898390931764c5"
+    },
+    {
+      "id": "hi-2025-undergraduate-regular",
+      "admission_year": 2025,
+      "batch": "本科普通批（含少数民族班）",
+      "title": "2025年海南省普通高校招生录取本科普通批(含少数民族班)平行志愿院校专业组投档分数线",
+      "page_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202507/t20250722_3901088.html",
+      "download_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202507/t20250722_3901088.html",
+      "filename": "2025.html",
+      "file_type": "html_utf8",
+      "expected_page_title": "2025年海南省普通高校招生录取本科普通批(含少数民族班)平行志愿院校专业组投档分数线--海南省考试局",
+      "expected_table_count": 2,
+      "expected_headers": ["院校专业组代码", "院校专业组名称", "科目要求", "投档线"],
+      "expected_row_count": 2391,
+      "expected_sha256": "1f7197e25135edaf8ab19e696c78efe72b9dafa59ee00ca6d5b98c7fd2af61ec"
+    },
+    {
+      "id": "hi-2026-undergraduate-regular",
+      "admission_year": 2026,
+      "batch": "本科普通批（含少数民族班）",
+      "title": "2026年海南省普通高校招生录取本科普通批(含少数民族班)平行志愿院校专业组投档最低分",
+      "page_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202607/t20260723_4116268.html",
+      "download_url": "https://ea.hainan.gov.cn/ywdt/ptgkyjszsb/202607/P020260723552145578469.xls",
+      "filename": "2026.xls",
+      "file_type": "xls",
+      "expected_sheet_name": "Sheet1",
+      "expected_worksheet_row_count": 2961,
+      "expected_worksheet_column_count": 4,
+      "expected_headers": ["院校专业组代码", "院校专业组名称", "投档最低分", "科目要求"],
+      "expected_row_count": 2958,
+      "expected_sha256": "5939d0ebbfee29f511289ade5c96e267ce45d97c225dc5d41f87172b70f94aa6"
+    }
+  ]
+}

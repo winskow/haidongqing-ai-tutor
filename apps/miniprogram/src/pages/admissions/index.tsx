@@ -11,9 +11,10 @@ const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
 };
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI']);
 const officialProvinceNames: Record<string, string> = {
-  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江',
+  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江', HI: '海南',
 };
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
@@ -29,6 +30,7 @@ const officialSourceNames: Record<string, string> = {
   HU: '湖北省教育厅（省招办）',
   HB: '河北省教育考试院',
   HL: '黑龙江省招生考试院',
+  HI: '海南省考试局',
 };
 
 export default function AdmissionsPage() {
@@ -124,7 +126,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.29 · OFFICIAL ADMISSION DATA</Text>
+      <Text className='eyebrow'>V0.30 · OFFICIAL ADMISSION DATA</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -189,7 +191,7 @@ export default function AdmissionsPage() {
       {history.results.map((item) => <View className='history card' key={item.id}>
         <View className='historyTop'><Text className='historyYear'>{item.admissionYear} · {item.batch}</Text><Text className='historyCode'>{item.universityCode}-{item.majorCode}</Text></View>
         <Text className='university'>{item.universityName}</Text><Text className='major'>{item.majorName}</Text>
-        <View className='historyMetrics'><Text>分数线 {item.minScoreText ?? item.minScore ?? (['SD', 'SH'].includes(item.provinceCode) ? '官方未发布' : '—')}</Text><Text>位次 {item.minRankText ?? item.minRank ?? (['JS', 'BJ', 'SH'].includes(item.provinceCode) ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text>投档 {item.admittedCount}</Text> : null}</View>
+        <View className='historyMetrics'><Text>分数线 {item.minScoreText ?? item.minScore ?? (['SD', 'SH'].includes(item.provinceCode) ? '官方未发布' : '—')}</Text><Text>位次 {item.minRankText ?? item.minRank ?? (officialNoRankProvinceCodes.has(item.provinceCode) ? '官方未发布' : '未满')}</Text>{item.planCount !== undefined ? <Text>计划 {item.planCount}</Text> : null}{item.admittedCount !== undefined ? <Text>投档 {item.admittedCount}</Text> : null}</View>
         {item.tieBreaker ? <Text className='tieBreaker'>补充口径：{item.tieBreaker}</Text> : null}
       </View>)}
       {history.sources[0] ? <View className='officialLink' onClick={() => openArticle(history.sources[0]!.pageUrl)}>{officialSourceName}官方来源 · 点击复制链接</View> : null}

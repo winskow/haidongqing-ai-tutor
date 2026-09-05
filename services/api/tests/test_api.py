@@ -1176,6 +1176,38 @@ def test_v029_heilongjiang_history_preserves_group_ties_no_score_and_ignores_ran
         assert "未产生投档分" in payload["notice"]
 
 
+def test_v030_hainan_history_preserves_group_subject_code_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v030-hainan"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("hi-v030", "HI", 2026, "本科普通批（含少数民族班）", "海南省考试局", "https://ea.hainan.gov.cn/v030", "https://ea.hainan.gov.cn/v030.xls", "5" * 64, 1024, 2, "2026-09-05T00:00:00+00:00", "official"),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("hi-v030-3", "hi-v030", "HI", 2026, "本科普通批（含少数民族班）", 3, "0001", "北京大学", "03", "北京大学(03)", 827, None, None, None, "科目要求代码：000", "official"),
+                ("hi-v030-4", "hi-v030", "HI", 2026, "本科普通批（含少数民族班）", 4, "0001", "北京大学", "04", "北京大学(04)", 837, None, None, None, "科目要求代码：54", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=HI&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 2
+        assert all(item["min_rank"] is None for item in payload["results"])
+        group_04 = next(item for item in payload["results"] if item["major_code"] == "04")
+        assert group_04["major_name"] == "北京大学(04)"
+        assert group_04["tie_breaker"] == "科目要求代码：54"
+        assert "不直接发布最低位次" in payload["notice"]
+        assert "科目要求原始代码" in payload["notice"]
+
+
 def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])
