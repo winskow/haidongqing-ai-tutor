@@ -1,0 +1,34 @@
+{
+  "province_code": "QH",
+  "source_name": "青海省教育招生考试院",
+  "documents": [
+    {
+      "id": "qh-2024-undergraduate-h",
+      "admission_year": 2024,
+      "batch": "本科一段批次H段",
+      "title": "2024年青海省普通高校招生本科一段批次H段招生院校投档情况公告",
+      "page_url": "https://www.gaokzx.com/gk/zhiyuan/125731.html",
+      "download_url": "https://cdn.gaokzx.com/1721706959534H%E6%AE%B5.pdf",
+      "source_note": "青海省教育招生考试院官方原表的公开镜像；PDF落款、发布日期与公开报道交叉核验",
+      "filename": "2024-undergraduate-h.pdf",
+      "expected_sha256": "430bd83935efc7fa950ba0c8a7763f1420a884b1b1f3273f04383163f6782df3",
+      "expected_page_count": 39,
+      "expected_page_rows": [21, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 20],
+      "expected_track_rows": {
+        "文史": 365,
+        "理工": 564
+      },
+      "expected_plan_type_rows": {
+        "普通班": 870,
+        "预科班": 5,
+        "藏文班": 18,
+        "藏文预科班": 6,
+        "蒙文班": 14,
+        "中外合作办学专业计划 普通班": 5,
+        "边防军人子女预科 普通班": 7,
+        "特色班专业计划 普通班": 4
+      },
+      "expected_row_count": 929
+    }
+  ]
+}
