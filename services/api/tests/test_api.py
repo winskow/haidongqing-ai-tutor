@@ -1112,6 +1112,48 @@ def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_fil
         assert "投档最低分为空" in payload["notice"]
 
 
+def test_v035_anhui_history_preserves_group_count_score_rank_and_filters_rank():
+    headers = {"Authorization": "Bearer demo:demo-v035-anhui"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "ah-v035", "AH", 2024, "普通本科批·历史类", "安徽省教育厅（考试院）",
+                "https://jyt.ah.gov.cn/public/7071/40714763.html", "https://example.com/ah-v035.pdf",
+                "a" * 64, 1024, 2, "2026-09-06T00:00:00+00:00", "official",
+            ),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,admitted_count,min_score,min_rank,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("ah-v035-3", "ah-v035", "AH", 2024, "普通本科批·历史类", 3, "2200", "清华大学", "004", "历史类·004专业组(不限)", 5, 673, 19, "official"),
+                ("ah-v035-4", "ah-v035", "AH", 2024, "普通本科批·历史类", 4, "9999", "远位次大学", "001", "历史类·001专业组(不限)", 10, 500, 15000, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/admissions/history?province_code=AH&target_rank=100",
+            headers=headers,
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["years"] == [2024]
+        assert payload["total"] == 1
+        result = payload["results"][0]
+        assert result["major_name"] == "历史类·004专业组(不限)"
+        assert result["admitted_count"] == 5
+        assert result["min_score"] == 673
+        assert result["min_rank"] == 19
+        assert "最低分名次" in payload["notice"]
+        assert "2024年" in payload["notice"]
+
+
 def test_v034_gansu_history_preserves_policy_free_total_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v034-gansu"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])

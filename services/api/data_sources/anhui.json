@@ -1,0 +1,48 @@
+{
+  "province_code": "AH",
+  "source_name": "安徽省教育厅（考试院）",
+  "documents": [
+    {
+      "id": "ah-2024-undergraduate-history",
+      "admission_year": 2024,
+      "batch": "普通本科批·历史类",
+      "track": "历史类",
+      "pdf_track": "历史科目组合",
+      "title": "安徽省2024年普通高校招生普通本科批院校投档分数及名次(历史科目组合)",
+      "page_url": "https://jyt.ah.gov.cn/public/7071/40714763.html",
+      "download_url": "https://cdn.zizzs.com/1722332248588%E5%AE%89%E5%BE%BD2024%E5%B9%B4%E6%99%AE%E9%80%9A%E6%9C%AC%E7%A7%91%E6%89%B9%E9%99%A2%E6%A0%A1%E6%8A%95%E6%A1%A3%E5%88%86%E6%95%B0%E5%8F%8A%E5%90%8D%E6%AC%A1%EF%BC%88%E5%8E%86%E5%8F%B2%EF%BC%89.pdf",
+      "download_note": "安徽省教育厅原公开页的 HTTPS PDF 镜像；原页作为权威来源保留追溯",
+      "filename": "2024-undergraduate-history.pdf",
+      "expected_page_count": 26,
+      "expected_first_page_row_count": 56,
+      "expected_full_page_row_count": 58,
+      "expected_last_page_row_count": 58,
+      "expected_row_count": 1504,
+      "expected_link_prefix_repairs": 4,
+      "expected_group_glyph_repairs": 4,
+      "expected_tibet_suffix_repairs": 4,
+      "expected_sha256": "658166ac4672c4c4f0fdeead49c06e44cf808cfc0847c7830125a9a16438cf5c"
+    },
+    {
+      "id": "ah-2024-undergraduate-physics",
+      "admission_year": 2024,
+      "batch": "普通本科批·物理类",
+      "track": "物理类",
+      "pdf_track": "物理科目组合",
+      "title": "安徽省2024年普通高校招生普通本科批院校投档分数及名次(物理科目组合)",
+      "page_url": "https://jyt.ah.gov.cn/public/7071/40714764.html",
+      "download_url": "https://cdn.zizzs.com/1722332248597%E5%AE%89%E5%BE%BD2024%E5%B9%B4%E6%99%AE%E9%80%9A%E6%9C%AC%E7%A7%91%E6%89%B9%E9%99%A2%E6%A0%A1%E6%8A%95%E6%A1%A3%E5%88%86%E6%95%B0%E5%8F%8A%E5%90%8D%E6%AC%A1%EF%BC%88%E7%89%A9%E7%90%86%EF%BC%89.pdf",
+      "download_note": "安徽省教育厅原公开页的 HTTPS PDF 镜像；原页作为权威来源保留追溯",
+      "filename": "2024-undergraduate-physics.pdf",
+      "expected_page_count": 53,
+      "expected_first_page_row_count": 56,
+      "expected_full_page_row_count": 58,
+      "expected_last_page_row_count": 4,
+      "expected_row_count": 3016,
+      "expected_link_prefix_repairs": 0,
+      "expected_group_glyph_repairs": 26,
+      "expected_tibet_suffix_repairs": 2,
+      "expected_sha256": "604c3c691f572d1afa284f998fdc1cf0bd80fbc804347c9f787eee9ff74daf20"
+    }
+  ]
+}
