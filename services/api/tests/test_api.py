@@ -1346,6 +1346,45 @@ def test_v032_shaanxi_filters_rank_while_xinjiang_ignores_rank():
         assert "不直接发布最低位次" in xinjiang["notice"]
 
 
+def test_v033_tianjin_and_ningxia_history_ignore_rank_and_preserve_official_scope():
+    headers = {"Authorization": "Bearer demo:demo-v033-tj-nx"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.executemany(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("tj-v033", "TJ", 2024, "普通类本科批次A阶段", "天津市教育招生考试院", "https://gaokao.chsi.com.cn/tj-v033", "https://example.com/tj-v033.pdf", "c" * 64, 1024, 2, "2026-09-06T00:00:00+00:00", "official"),
+                ("nx-v033", "NX", 2025, "普通类本科批B段", "宁夏教育考试院", "https://www.eol.cn/nx-v033", "https://example.com/nx-v033.pdf", "d" * 64, 1024, 1, "2026-09-06T00:00:00+00:00", "official"),
+            ],
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("tj-v033-1", "tj-v033", "TJ", 2024, "普通类本科批次A阶段", 54, "0056", "北京大学", "02", "综合改革·北京大学02专业组", None, "674分及以上", None, "语文119；数学134；外语141", "official"),
+                ("tj-v033-2", "tj-v033", "TJ", 2024, "普通类本科批次A阶段", 3, "0002", "安徽财经大学", "01", "综合改革·安徽财经大学01专业组", 582, None, None, "语文107；数学110；外语92", "official"),
+                ("nx-v033-1", "nx-v033", "NX", 2025, "普通类本科批B段", 2, "1001", "北京大学", "002", "历史类·002专业组(选考科目不限)", 637, None, None, "语数之和236；语数最高119；外语131；首选科目82；再选最高96；再选次高92", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        tianjin = client.get("/api/v1/admissions/history?province_code=TJ&target_rank=1", headers=headers).json()
+        ningxia = client.get("/api/v1/admissions/history?province_code=NX&target_rank=1", headers=headers).json()
+        assert tianjin["total"] == 2
+        assert tianjin["years"] == [2024]
+        assert {item["min_score_text"] for item in tianjin["results"]} == {None, "674分及以上"}
+        assert all(item["min_rank"] is None for item in tianjin["results"])
+        assert "674分及以上" in tianjin["notice"]
+        assert ningxia["total"] == 1
+        assert ningxia["years"] == [2025]
+        assert ningxia["results"][0]["major_name"].startswith("历史类")
+        assert ningxia["results"][0]["tie_breaker"].endswith("再选次高92")
+        assert "不直接发布最低位次" in ningxia["notice"]
+
+
 def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])

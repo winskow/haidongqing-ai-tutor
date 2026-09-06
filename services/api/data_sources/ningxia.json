@@ -1,0 +1,23 @@
+{
+  "province_code": "NX",
+  "documents": [
+    {
+      "id": "nx-2025-undergraduate-b",
+      "admission_year": 2025,
+      "batch": "普通类本科批B段",
+      "title": "宁夏2025年普通高校招生本科批B段投档线",
+      "page_url": "https://www.eol.cn/m/gaokao/202507/t20250721_2682286.shtml",
+      "official_attachment_url": "https://www.nxjyks.cn/contents/PTGK/2025/07/20250720162722000.files/20250720162618109_.pdf",
+      "download_url": "https://cdn.zizzs.com/zixunzhan/1753002984234%E5%AE%81%E5%A4%8F2025%E5%B9%B4%E6%99%AE%E9%80%9A%E9%AB%98%E6%A0%A1%E6%8B%9B%E7%94%9F%E6%9C%AC%E7%A7%91%E6%89%B9B%E6%AE%B5%E6%8A%95%E6%A1%A3%E7%BA%BF.pdf",
+      "source_note": "宁夏教育考试院原附件现返回404；下载地址为已核对SHA-256的官方内容镜像",
+      "filename": "2025-undergraduate-b.pdf",
+      "expected_sha256": "df33ef3867e39a8124aadbe5724e6d8501ce94eb9da7506dbb50c6b078c8ee74",
+      "expected_page_count": 65,
+      "expected_track_rows": {
+        "历史类": 767,
+        "物理类": 1724
+      },
+      "expected_row_count": 2491
+    }
+  ]
+}

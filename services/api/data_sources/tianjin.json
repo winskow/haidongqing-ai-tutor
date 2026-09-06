@@ -1,0 +1,22 @@
+{
+  "province_code": "TJ",
+  "documents": [
+    {
+      "id": "tj-2024-undergraduate-a",
+      "admission_year": 2024,
+      "batch": "普通类本科批次A阶段",
+      "track": "综合改革",
+      "title": "2024年普通高校在津招生最低分统计（本科批次A阶段）",
+      "page_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202407/20240721/2293304417.html",
+      "download_url": "https://imgs.app.gaokaozhitongche.com/uploads/file/2024/0721/1721527272301738.pdf",
+      "source_note": "阳光高考转载天津市教育招生考试院发布页；附件使用官方内容镜像",
+      "filename": "2024-undergraduate-a.pdf",
+      "expected_sha256": "ea6046670df70936cb0d8f3c367af2204497f264243d83f4cb2052f3012ad8f4",
+      "expected_page_count": 61,
+      "expected_sequence_count": 1809,
+      "expected_excluded_empty_count": 2,
+      "expected_withdrawn_note_count": 9,
+      "expected_row_count": 1807
+    }
+  ]
+}
