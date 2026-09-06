@@ -1112,6 +1112,34 @@ def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_fil
         assert "投档最低分为空" in payload["notice"]
 
 
+def test_v034_gansu_history_preserves_policy_free_total_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v034-gansu"}
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gs-v034", "GS", 2024, "本科批（C段）·物理类", "甘肃省教育考试院", "https://www.ganseea.cn/shouyegonggao/1181.html", "https://www.ganseea.cn/v034.xls", "9" * 64, 1024, 1, "2026-09-06T00:00:00+00:00", "official"),
+        )
+        db.execute(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_score_text,min_rank,min_rank_text,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gs-v034-3", "gs-v034", "GS", 2024, "本科批（C段）·物理类", 3, "1002", "清华大学", "014", "物理类·普通类", 682, None, None, None, "不含政策性照顾加分总分662；语数之和240", "official"),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/history?province_code=GS&target_rank=10000", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total"] == 1
+        assert payload["years"] == [2024]
+        assert payload["results"][0]["min_rank"] is None
+        assert payload["results"][0]["tie_breaker"].startswith("不含政策性照顾加分总分662")
+        assert "自2025年起" in payload["notice"]
+        assert "只覆盖2024年" in payload["notice"]
+
+
 def test_v028_hebei_history_preserves_major_tie_breaker_no_source_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v028-hebei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])

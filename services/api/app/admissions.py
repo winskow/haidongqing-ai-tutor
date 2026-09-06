@@ -608,7 +608,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX", "GS"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -635,6 +635,7 @@ class AdmissionsService:
             "XJ": "数据来自新疆教育考试院2026年普通类本科一、二批次平行志愿院校投档分数统计。官方按文史、理工发布院校计划数、投档人数、最高分、最低投档排序分和三项单科排序分，但不直接发布最低位次；零投档院校按原表显示为“无投档考生”。历史投档数据仅供趋势参考，不等于下一年度录取概率。",
             "TJ": "数据来自天津市教育招生考试院2024年普通类本科批次A阶段院校专业组平行志愿录取最低分。原附件不直接发布最低位次；30个高分专业组严格保留官方“674分及以上”原文，2条空投档行和退档附注不伪造成录取最低分。历史数据仅供趋势参考，不等于下一年度录取概率。",
             "NX": "数据来自宁夏教育考试院2025年普通高校招生本科批B段历史类、物理类投档线。官方发布院校专业组最低分和六项同分排序，但不直接发布最低位次；国家专项计划、地方专项计划、预科、民族班等入口按原专业组名称保留，使用时须核对报考资格。历史数据仅供趋势参考，不等于下一年度录取概率。",
+            "GS": "数据来自甘肃省教育考试院2024年普通高校招生本科批（C段）历史类、物理类平行志愿投档最低分。官方表不直接发布最低位次，本页保留投档最低分、不含政策性照顾加分总分及七项同分排序。甘肃自2025年起仅向考生本人和在甘招生高校提供投档信息，因此当前公开数据只覆盖2024年；历史数据仅供趋势参考，不等于下一年度录取概率。",
         }
         notice = notices.get(
             adapter.policy.code,

@@ -29,8 +29,8 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX']);
-const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS']);
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
   GD: '广东省教育考试院',
@@ -54,6 +54,7 @@ const officialSourceNames: Record<string, string> = {
   XJ: '新疆教育考试院',
   TJ: '天津市教育招生考试院',
   NX: '宁夏教育考试院',
+  GS: '甘肃省教育考试院',
 };
 
 export default function AdmissionsScreen() {
@@ -145,7 +146,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.33 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.34 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>

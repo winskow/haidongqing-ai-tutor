@@ -1,0 +1,36 @@
+{
+  "province_code": "GS",
+  "source_name": "甘肃省教育考试院",
+  "documents": [
+    {
+      "id": "gs-2024-undergraduate-c-history",
+      "admission_year": 2024,
+      "batch": "本科批（C段）·历史类",
+      "track": "历史类",
+      "title": "2024年甘肃省普通高校招生本科批（C段）历史类平行志愿投档最低分",
+      "page_url": "https://www.ganseea.cn/shouyegonggao/1181.html#history",
+      "download_url": "https://www.ganseea.cn/uploads/allimg/20240811/11-240Q1105311438.xls",
+      "filename": "2024-undergraduate-c-history.xls",
+      "expected_sheet_name": "2024历史投档最低分数线",
+      "expected_worksheet_row_count": 1545,
+      "expected_worksheet_column_count": 13,
+      "expected_row_count": 1543,
+      "expected_sha256": "246240b2f1c6c8a42d8d5ffddd7e206ae9009400b6609e9f2ad3c85f515fd92f"
+    },
+    {
+      "id": "gs-2024-undergraduate-c-physics",
+      "admission_year": 2024,
+      "batch": "本科批（C段）·物理类",
+      "track": "物理类",
+      "title": "2024年甘肃省普通高校招生本科批（C段）物理类平行志愿投档最低分",
+      "page_url": "https://www.ganseea.cn/shouyegonggao/1181.html#physics",
+      "download_url": "https://www.ganseea.cn/uploads/allimg/20240719/11-240G9113416231.xls",
+      "filename": "2024-undergraduate-c-physics.xls",
+      "expected_sheet_name": "2024物理投档最低分数线",
+      "expected_worksheet_row_count": 3030,
+      "expected_worksheet_column_count": 13,
+      "expected_row_count": 3028,
+      "expected_sha256": "f357b61ffe0b639bc4ab55f21a95edcc0c571af23a5ee21ee383ff8dc3220ec1"
+    }
+  ]
+}
