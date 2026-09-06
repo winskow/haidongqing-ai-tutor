@@ -1,0 +1,69 @@
+{
+  "province_code": "XJ",
+  "documents": [
+    {
+      "id": "xj-2026-undergraduate-first-history",
+      "admission_year": 2026,
+      "batch": "普通类本科一批次·文史",
+      "track": "文史",
+      "major_code": "W01",
+      "title": "新疆维吾尔自治区2026年普通高考录取普通类本科一批次平行志愿院校投档分数情况统计（文史）",
+      "page_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/07/24/30282.pdf",
+      "release_page_url": "https://www.xjzk.gov.cn/c/2026-07-25/495625.shtml",
+      "download_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/07/24/30282.pdf",
+      "filename": "2026-b1-history.pdf",
+      "expected_sha256": "bed27c058c04853adc988f3b7175677ca305df1bde77faa998b4f5633c857216",
+      "expected_page_count": 7,
+      "expected_row_count": 231,
+      "expected_title_lines": ["新疆维吾尔自治区2026年普通高考录取普通类本科一批次", "平行志愿院校投档分数情况统计（文史）"]
+    },
+    {
+      "id": "xj-2026-undergraduate-first-science",
+      "admission_year": 2026,
+      "batch": "普通类本科一批次·理工",
+      "track": "理工",
+      "major_code": "L01",
+      "title": "新疆维吾尔自治区2026年普通高考录取普通类本科一批次平行志愿院校投档分数情况统计（理工）",
+      "page_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/07/24/30283.pdf",
+      "release_page_url": "https://www.xjzk.gov.cn/c/2026-07-25/495625.shtml",
+      "download_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/07/24/30283.pdf",
+      "filename": "2026-b1-science.pdf",
+      "expected_sha256": "b20c84d6f53cebda7b3b1cf41d3d0286e94b23af098846e4b38b29581cea1bc4",
+      "expected_page_count": 11,
+      "expected_row_count": 395,
+      "expected_title_lines": ["新疆维吾尔自治区2026年普通高考录取普通类本科一批次", "平行志愿院校投档分数情况统计（理工）"]
+    },
+    {
+      "id": "xj-2026-undergraduate-second-history",
+      "admission_year": 2026,
+      "batch": "普通类本科二批次·文史",
+      "track": "文史",
+      "major_code": "W02",
+      "title": "新疆维吾尔自治区2026年普通高考录取普通类本科二批次平行志愿院校投档分数情况统计（文史）",
+      "page_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/08/05/30341.pdf",
+      "release_page_url": "https://www.xjzk.gov.cn/c/2026-08-06/495728.shtml",
+      "download_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/08/05/30341.pdf",
+      "filename": "2026-b2-history.pdf",
+      "expected_sha256": "3563056c88b86adf81a07de388ac6d4661a131bd1a57548ca4123db356c7cfe5",
+      "expected_page_count": 14,
+      "expected_row_count": 512,
+      "expected_title_lines": ["新疆维吾尔自治区2026年普通高考录取普通类本科二批次", "平行志愿院校投档分数情况统计（文史）"]
+    },
+    {
+      "id": "xj-2026-undergraduate-second-science",
+      "admission_year": 2026,
+      "batch": "普通类本科二批次·理工",
+      "track": "理工",
+      "major_code": "L02",
+      "title": "新疆维吾尔自治区2026年普通高考录取普通类本科二批次平行志愿院校投档分数情况统计（理工）",
+      "page_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/08/05/30342.pdf",
+      "release_page_url": "https://www.xjzk.gov.cn/c/2026-08-06/495728.shtml",
+      "download_url": "https://www.xjzk.gov.cn/upload/resources/file/2026/08/05/30342.pdf",
+      "filename": "2026-b2-science.pdf",
+      "expected_sha256": "c3e3d67fcd1a518d606e0de2dc33ac5f40fb885d1a064d9a844b89364922ed69",
+      "expected_page_count": 16,
+      "expected_row_count": 660,
+      "expected_title_lines": ["新疆维吾尔自治区2026年普通高考录取普通类本科二批次", "平行志愿院校投档分数情况统计（理工）"]
+    }
+  ]
+}

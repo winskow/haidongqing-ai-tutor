@@ -11,10 +11,10 @@ const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
 };
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ']);
-const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ']);
 const officialProvinceNames: Record<string, string> = {
-  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江', HI: '海南', SX: '山西', GZ: '贵州',
+  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江', HI: '海南', SX: '山西', GZ: '贵州', CQ: '重庆', NM: '内蒙古', SN: '陕西', XJ: '新疆',
 };
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
@@ -33,6 +33,10 @@ const officialSourceNames: Record<string, string> = {
   HI: '海南省考试局',
   SX: '山西省招生考试管理中心',
   GZ: '贵州省招生考试院',
+  CQ: '重庆市教育考试院',
+  NM: '内蒙古自治区教育考试院',
+  SN: '陕西省教育考试院',
+  XJ: '新疆教育考试院',
 };
 
 export default function AdmissionsPage() {
@@ -128,7 +132,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.31 · OFFICIAL ADMISSION DATA</Text>
+      <Text className='eyebrow'>V0.32 · OFFICIAL ADMISSION DATA</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -188,7 +192,7 @@ export default function AdmissionsPage() {
       {!result.recommendations.length ? <View className='card muted'>没有匹配结果，请调整输入条件。</View> : null}
     </> : null}
     {history ? <>
-      <View className='sectionHead historyHead'><Text className='sectionTitle compact'>{provinceName}近三年官方投档线</Text><Text className='sectionNote'>{history.total} 条匹配 · {history.years.join(' / ')}</Text></View>
+      <View className='sectionHead historyHead'><Text className='sectionTitle compact'>{provinceName}{history.years.length > 1 ? '近三年官方投档线' : '官方投档数据'}</Text><Text className='sectionNote'>{history.total} 条匹配 · {history.years.join(' / ')}</Text></View>
       <View className='officialNotice'>✓ {history.notice}</View>
       {history.results.map((item) => <View className='history card' key={item.id}>
         <View className='historyTop'><Text className='historyYear'>{item.admissionYear} · {item.batch}</Text><Text className='historyCode'>{item.universityCode}-{item.majorCode}</Text></View>

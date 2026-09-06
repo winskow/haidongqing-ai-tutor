@@ -1,0 +1,33 @@
+{
+  "province_code": "CQ",
+  "documents": [
+    {
+      "id": "cq-2026-undergraduate-history",
+      "admission_year": 2026,
+      "batch": "本科批·历史·平行志愿",
+      "track": "历史类",
+      "title": "2026年重庆市普通高校招生信息表（本科批-历史-平行志愿）",
+      "page_url": "http://www.cqksy.cn/uploadFile/infopub/202607/2079501355588263936.pdf?fileName=2026Bkp_LSl_Px0721.pdf&fileSize=452464",
+      "download_url": "http://www.cqksy.cn/uploadFile/infopub/202607/2079501355588263936.pdf?fileName=2026Bkp_LSl_Px0721.pdf&fileSize=452464",
+      "filename": "2026-history.pdf",
+      "expected_sha256": "09eadc8401275c7d4e51db1694f3cc3964c14db0e57329aae2c7a3dcf74b31ee",
+      "expected_page_count": 88,
+      "expected_row_count": 4021,
+      "expected_title_lines": ["2026年重庆市普通高校招生信息表", "本科批-历史-平行志愿"]
+    },
+    {
+      "id": "cq-2026-undergraduate-physics",
+      "admission_year": 2026,
+      "batch": "本科批·物理·平行志愿",
+      "track": "物理类",
+      "title": "2026年重庆市普通高校招生信息表（本科批-物理-平行志愿）",
+      "page_url": "http://www.cqksy.cn/uploadFile/infopub/202607/2079501355722481664.pdf?fileName=2026Bkp_WLl_Px0721.pdf&fileSize=1108911",
+      "download_url": "http://www.cqksy.cn/uploadFile/infopub/202607/2079501355722481664.pdf?fileName=2026Bkp_WLl_Px0721.pdf&fileSize=1108911",
+      "filename": "2026-physics.pdf",
+      "expected_sha256": "150987af56481c360b550505d4667ff74a9a42c8318033efe2fe88f6ea3ac4e3",
+      "expected_page_count": 273,
+      "expected_row_count": 12508,
+      "expected_title_lines": ["2026年重庆市普通高校招生信息表", "本科批-物理-平行志愿"]
+    }
+  ]
+}

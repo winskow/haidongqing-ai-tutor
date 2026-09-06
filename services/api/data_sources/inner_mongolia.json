@@ -1,0 +1,21 @@
+{
+  "province_code": "NM",
+  "documents": [
+    {
+      "id": "nm-2025-undergraduate-first-filing",
+      "admission_year": 2025,
+      "batch": "本科批第一次投档",
+      "title": "2025年普通高考本科批第一次投档最高分最低分",
+      "page_url": "https://www.nm.zsks.cn/25gktdlq/zdxtdzgdf-bk-wl-qcsj-1/tj/tdzgzdf.html",
+      "download_url": "https://www.nm.zsks.cn/25gktdlq/zdxtdzgdf-bk-wl-qcsj-1/data/td.json",
+      "filename": "2025-first-filing.json",
+      "expected_sha256": "3d416937dfae4b5c039b78e35a187fe7bd73e3a4c0f3701da8de733125433e9d",
+      "expected_row_count": 3976,
+      "expected_fields": [
+        "CXKM1", "CXKM2", "JHLBMC", "KLDM", "KLMC", "PCDM", "PCMC", "SXKM", "TDRS",
+        "YXDH", "YXMC", "ZDF", "ZDF_SX", "ZDF_WY", "ZDF_YSZG", "ZDF_YSZH", "ZDF_YW",
+        "ZGF", "ZYSX", "ZYZDH"
+      ]
+    }
+  ]
+}

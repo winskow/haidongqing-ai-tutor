@@ -1272,6 +1272,80 @@ def test_v031_guizhou_history_preserves_major_type_counts_rank_and_filters_rank(
         assert "最低位次" in payload["notice"]
 
 
+def test_v032_chongqing_and_inner_mongolia_history_ignore_rank_and_explain_scope():
+    headers = {"Authorization": "Bearer demo:demo-v032-cq-nm"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.executemany(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("cq-v032", "CQ", 2026, "本科批·物理·平行志愿", "重庆市教育考试院", "http://www.cqksy.cn/v032", "http://www.cqksy.cn/v032.pdf", "8" * 64, 1024, 1, "2026-09-06T00:00:00+00:00", "official"),
+                ("nm-v032", "NM", 2025, "本科批第一次投档", "内蒙古自治区教育考试院", "https://www.nm.zsks.cn/v032", "https://www.nm.zsks.cn/v032.json", "9" * 64, 1024, 1, "2026-09-06T00:00:00+00:00", "official"),
+            ],
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,admitted_count,min_score,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("cq-v032-1", "cq-v032", "CQ", 2026, "本科批·物理·平行志愿", 4, "1101", "北京大学", "548", "物理类·理科试验班类", None, 693, None, "语数之和273；语数最高144；外语140；首选科目89", "official"),
+                ("nm-v032-1", "nm-v032", "NM", 2025, "本科批第一次投档", 2, "003", "中央民族大学", "001", "历史类·专业组001（普通类）", 55, 615, None, "最高分637；语数之和227；语数最高129；外语133.5", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        chongqing = client.get("/api/v1/admissions/history?province_code=CQ&target_rank=1", headers=headers).json()
+        inner_mongolia = client.get("/api/v1/admissions/history?province_code=NM&target_rank=1", headers=headers).json()
+        assert chongqing["total"] == 1
+        assert chongqing["years"] == [2026]
+        assert chongqing["results"][0]["min_rank"] is None
+        assert chongqing["results"][0]["tie_breaker"].endswith("首选科目89")
+        assert "不直接发布最低位次" in chongqing["notice"]
+        assert inner_mongolia["total"] == 1
+        assert inner_mongolia["years"] == [2025]
+        assert inner_mongolia["results"][0]["admitted_count"] == 55
+        assert inner_mongolia["results"][0]["min_rank"] is None
+        assert "本科批第一次投档" in inner_mongolia["notice"]
+
+
+def test_v032_shaanxi_filters_rank_while_xinjiang_ignores_rank():
+    headers = {"Authorization": "Bearer demo:demo-v032-sn-xj"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.executemany(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("sn-v032", "SN", 2024, "本科一批正式投档·文史", "陕西省教育考试院", "https://www.sneac.com/v032", "https://www.sneac.com/v032.html", "a" * 64, 1024, 2, "2026-09-06T00:00:00+00:00", "official"),
+                ("xj-v032", "XJ", 2026, "普通类本科一批次·文史", "新疆教育考试院", "https://www.xjzk.gov.cn/v032", "https://www.xjzk.gov.cn/v032.pdf", "b" * 64, 1024, 1, "2026-09-06T00:00:00+00:00", "official"),
+            ],
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,plan_count,admitted_count,min_score,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("sn-v032-1", "sn-v032", "SN", 2024, "本科一批正式投档·文史", 2, "1001", "北京大学", "W01", "文史·本科一批院校投档", 21, 21, 643, 26, None, "official"),
+                ("sn-v032-2", "sn-v032", "SN", 2024, "本科一批正式投档·文史", 3, "9999", "远位次大学", "W01", "文史·本科一批院校投档", 1, 1, 400, 99999, None, "official"),
+                ("xj-v032-1", "xj-v032", "XJ", 2026, "普通类本科一批次·文史", 3, "1001", "北京大学", "W01", "文史·普通类本科一批次院校投档", 17, 17, 630, None, "最高投档分658；最低投档排序：总分630；语文132；综合235；数学117", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        shaanxi = client.get("/api/v1/admissions/history?province_code=SN&target_rank=100", headers=headers).json()
+        xinjiang = client.get("/api/v1/admissions/history?province_code=XJ&target_rank=1", headers=headers).json()
+        assert shaanxi["total"] == 1
+        assert shaanxi["results"][0]["min_rank"] == 26
+        assert "最低位次" in shaanxi["notice"]
+        assert xinjiang["total"] == 1
+        assert xinjiang["results"][0]["min_rank"] is None
+        assert xinjiang["results"][0]["tie_breaker"].startswith("最高投档分658")
+        assert "不直接发布最低位次" in xinjiang["notice"]
+
+
 def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v027-hubei"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])

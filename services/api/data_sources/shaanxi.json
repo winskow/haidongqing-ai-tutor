@@ -1,0 +1,29 @@
+{
+  "province_code": "SN",
+  "documents": [
+    {
+      "id": "sn-2024-undergraduate-first-history",
+      "admission_year": 2024,
+      "batch": "本科一批正式投档·文史",
+      "track": "文史",
+      "title": "2024年陕西省普通高等学校招生本科一批最终模拟/正式投档情况统计表",
+      "page_url": "https://www.sneac.com/htm/2024/1BZS-WS.html",
+      "download_url": "https://www.sneac.com/htm/2024/1BZS-WS.html",
+      "filename": "2024-history.html",
+      "expected_sha256": "202f7c96cfc0697ab7cdc6427ae1f0e47c4bf02b7dade06bc49e2a7c99ce0792",
+      "expected_row_count": 323
+    },
+    {
+      "id": "sn-2024-undergraduate-first-science",
+      "admission_year": 2024,
+      "batch": "本科一批正式投档·理工",
+      "track": "理工",
+      "title": "2024年陕西省普通高等学校招生本科一批最终模拟/正式投档情况统计表",
+      "page_url": "https://www.sneac.com/htm/2024/1BZS-LG.html",
+      "download_url": "https://www.sneac.com/htm/2024/1BZS-LG.html",
+      "filename": "2024-science.html",
+      "expected_sha256": "6a9ea330c51cd9354db0accc694444b0a0700938db16cbfcb6a649c2d8b25157",
+      "expected_row_count": 547
+    }
+  ]
+}
