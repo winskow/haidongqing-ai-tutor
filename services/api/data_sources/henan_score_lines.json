@@ -1,0 +1,24 @@
+{
+  "province_code": "HA",
+  "source_name": "河南省教育考试院（郑州市人民政府转载）",
+  "documents": [
+    {
+      "id": "ha-score-lines-2025",
+      "admission_year": 2025,
+      "title": "2025年河南高考分数线划定",
+      "page_url": "https://www.zhengzhou.gov.cn/news1/9419641.jhtml",
+      "expected_sha256": "141ec8c970e9fd738903083b2aee6fba69a0a49c8aca367db4e9e3f2cc67f9ef",
+      "page_size": 13485,
+      "retrieved_at": "2026-09-07T00:00:00Z",
+      "source_note": "郑州市人民政府网站转载郑州日报对河南省教育考试院当日公布结果的完整文字记录；仅结构化普通类控制线",
+      "lines": [
+        { "category": "普通类·历史类", "line_type": "ordinary_history_undergraduate", "line_name": "历史类本科批", "score": 471, "evidence": "历史类：本科471分，专科185分" },
+        { "category": "普通类·物理类", "line_type": "ordinary_physics_undergraduate", "line_name": "物理类本科批", "score": 427, "evidence": "物理类：本科427分，专科185分" },
+        { "category": "普通类·历史类", "line_type": "special_history_control", "line_name": "历史类特殊类型", "score": 552, "evidence": "特殊类型招生录取控制分数线：历史类552分、物理类535分" },
+        { "category": "普通类·物理类", "line_type": "special_physics_control", "line_name": "物理类特殊类型", "score": 535, "evidence": "特殊类型招生录取控制分数线：历史类552分、物理类535分" },
+        { "category": "普通类·历史类", "line_type": "ordinary_history_vocational", "line_name": "历史类专科批", "score": 185, "evidence": "历史类：本科471分，专科185分" },
+        { "category": "普通类·物理类", "line_type": "ordinary_physics_vocational", "line_name": "物理类专科批", "score": 185, "evidence": "物理类：本科427分，专科185分" }
+      ]
+    }
+  ]
+}

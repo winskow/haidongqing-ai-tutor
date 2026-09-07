@@ -1,0 +1,24 @@
+{
+  "province_code": "JL",
+  "source_name": "吉林省教育考试院",
+  "documents": [
+    {
+      "id": "jl-score-lines-2026",
+      "admission_year": 2026,
+      "title": "吉林省2026年普通高考本、专科各科类录取最低控制分数线",
+      "page_url": "https://www.jleea.com.cn/site1/xiangqingye/202728/",
+      "expected_sha256": "ecb12b17a09036dbeeaf16ff05e84c76cd55b35aa083b2f8fbc8938073de9aa4",
+      "page_size": 91227,
+      "retrieved_at": "2026-09-07T00:00:00Z",
+      "source_note": "吉林省教育考试院官方公告；页面同时发布艺术、体育类控制线，本清单仅结构化普通类与特殊类型控制线",
+      "lines": [
+        { "category": "普通类·历史学科组", "line_type": "ordinary_history_undergraduate", "line_name": "历史类本科线", "score": 343, "evidence": "历史学科组：最低控制线343分" },
+        { "category": "普通类·物理学科组", "line_type": "ordinary_physics_undergraduate", "line_name": "物理类本科线", "score": 321, "evidence": "物理学科组：最低控制线321分" },
+        { "category": "普通类·历史学科组", "line_type": "special_history_control", "line_name": "历史类特殊类型", "score": 478, "evidence": "历史学科组：最低控制线478分" },
+        { "category": "普通类·物理学科组", "line_type": "special_physics_control", "line_name": "物理类特殊类型", "score": 473, "evidence": "物理学科组：最低控制线473分" },
+        { "category": "普通类·历史学科组", "line_type": "ordinary_history_vocational", "line_name": "历史类专科线", "score": 160, "evidence": "普通专科（历史学科组、物理学科组） 最低控制线为160分" },
+        { "category": "普通类·物理学科组", "line_type": "ordinary_physics_vocational", "line_name": "物理类专科线", "score": 160, "evidence": "普通专科（历史学科组、物理学科组） 最低控制线为160分" }
+      ]
+    }
+  ]
+}

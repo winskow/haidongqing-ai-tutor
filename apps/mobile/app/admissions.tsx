@@ -29,8 +29,8 @@ const provinceCodes = [
   ['西藏', 'XZ'], ['内蒙古', 'NM'], ['新疆', 'XJ'],
 ] as const;
 const provinceCodeFromName = (province?: string) => provinceCodes.find(([name]) => province?.includes(name))?.[1] || 'ZJ';
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS', 'AH', 'QH', 'YN']);
-const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS', 'QH', 'YN']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS', 'AH', 'QH', 'YN', 'FJ']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS', 'QH', 'YN', 'FJ']);
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
   GD: '广东省教育考试院',
@@ -58,6 +58,7 @@ const officialSourceNames: Record<string, string> = {
   AH: '安徽省教育厅（考试院）',
   QH: '青海省教育招生考试院',
   YN: '云南省招生考试院',
+  FJ: '福建省教育考试院',
 };
 
 export default function AdmissionsScreen() {
@@ -149,7 +150,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.37 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.39 · OFFICIAL ADMISSION DATA</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -178,13 +179,13 @@ export default function AdmissionsScreen() {
 
     {scoreLinesLoading ? <View style={styles.empty}><Text style={styles.muted}>正在核对官方分段线…</Text></View> : null}
     {scoreLines?.lines.length ? <View style={styles.scoreLinesSection}>
-      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>浙江普通类官方分段线</Text><Text style={styles.sectionHint}>{scoreLines.years.join(' / ')}</Text></View>
+      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>{provinceName}普通类官方批次线</Text><Text style={styles.sectionHint}>{scoreLines.years.join(' / ')}</Text></View>
       <View style={styles.officialNotice}><Ionicons name="shield-checkmark-outline" size={19} color={colors.primary} /><Text style={styles.officialNoticeText}>{scoreLines.notice}</Text></View>
       {scoreLines.years.map((year) => {
         const lines = scoreLines.lines.filter((item) => item.admissionYear === year);
         const source = scoreLines.sources.find((item) => item.admissionYear === year);
         return <View style={styles.scoreLineCard} key={year}>
-          <View style={styles.scoreLineHeader}><Text style={styles.scoreLineYear}>{year}</Text><Text style={styles.scoreLineOfficial}>浙江省教育考试院</Text></View>
+          <View style={styles.scoreLineHeader}><Text style={styles.scoreLineYear}>{year}</Text><Text style={styles.scoreLineOfficial}>官方公开来源</Text></View>
           <View style={styles.scoreLineGrid}>{lines.map((line) => <View style={styles.scoreLineItem} key={line.id}><Text style={styles.scoreLineValue}>{line.score}</Text><Text style={styles.scoreLineName}>{line.lineName}</Text></View>)}</View>
           {source ? <Pressable onPress={() => void Linking.openURL(source.pageUrl)}><Text style={styles.link}>查看 {year} 官方原文 →</Text></Pressable> : null}
         </View>;
@@ -279,7 +280,7 @@ const styles = StyleSheet.create({
   tieBreaker: { color: colors.textMuted, fontSize: 10, lineHeight: 17, marginTop: 9 },
   scoreLinesSection: { marginBottom: 8 }, scoreLineCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10 },
   scoreLineHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 }, scoreLineYear: { color: colors.text, fontSize: 18, fontWeight: '800' }, scoreLineOfficial: { color: colors.primary, fontSize: 10, fontWeight: '700' },
-  scoreLineGrid: { flexDirection: 'row', gap: 8, marginBottom: 12 }, scoreLineItem: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' }, scoreLineValue: { color: colors.primary, fontSize: 23, fontWeight: '800' }, scoreLineName: { color: colors.textMuted, fontSize: 9, textAlign: 'center', marginTop: 4 },
+  scoreLineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }, scoreLineItem: { width: '31%', backgroundColor: colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' }, scoreLineValue: { color: colors.primary, fontSize: 23, fontWeight: '800' }, scoreLineName: { color: colors.textMuted, fontSize: 9, textAlign: 'center', marginTop: 4 },
   summary: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginTop: 14 }, summaryItem: { flex: 1, alignItems: 'center', paddingVertical: 14 }, summaryValue: { fontSize: 24, fontWeight: '800' },
   programCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 17, marginBottom: 12 }, programTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   category: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, categoryText: { color: colors.white, fontWeight: '800' }, programMain: { flex: 1 }, university: { color: colors.text, fontWeight: '800', fontSize: 15 }, major: { color: colors.primary, fontWeight: '700', marginTop: 4 }, rank: { color: colors.textMuted, fontSize: 10 }, rationale: { color: colors.textMuted, fontSize: 12, lineHeight: 19, marginTop: 12 },

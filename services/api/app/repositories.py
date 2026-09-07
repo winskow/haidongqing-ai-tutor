@@ -184,27 +184,29 @@ class SQLiteRepository(Repository):
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN min_score_text TEXT")
             if "min_rank_text" not in history_columns:
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN min_rank_text TEXT")
-            score_lines_manifest = json.loads(
-                (Path(__file__).resolve().parents[1] / "data_sources" / "zhejiang_score_lines.json").read_text(encoding="utf-8")
+            score_line_manifests = sorted(
+                (Path(__file__).resolve().parents[1] / "data_sources").glob("*_score_lines.json")
             )
-            for document in score_lines_manifest["documents"]:
-                db.execute(
-                    "INSERT OR REPLACE INTO admission_score_line_sources(id,province_code,admission_year,title,page_url,page_sha256,page_size,line_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                    (
-                        document["id"], score_lines_manifest["province_code"], document["admission_year"],
-                        document["title"], document["page_url"], document["expected_sha256"],
-                        document["page_size"], len(document["lines"]), document["retrieved_at"], "official",
-                    ),
-                )
-                for line in document["lines"]:
+            for manifest_path in score_line_manifests:
+                score_lines_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for document in score_lines_manifest["documents"]:
                     db.execute(
-                        "INSERT OR REPLACE INTO admission_score_lines(id,source_id,province_code,admission_year,category,line_type,line_name,score,note,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        "INSERT OR REPLACE INTO admission_score_line_sources(id,province_code,admission_year,title,page_url,page_sha256,page_size,line_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
                         (
-                            f"{document['id']}-{line['line_type']}", document["id"], score_lines_manifest["province_code"],
-                            document["admission_year"], line["category"], line["line_type"], line["line_name"],
-                            line["score"], line.get("note"), "official",
+                            document["id"], score_lines_manifest["province_code"], document["admission_year"],
+                            document["title"], document["page_url"], document["expected_sha256"],
+                            document["page_size"], len(document["lines"]), document["retrieved_at"], "official",
                         ),
                     )
+                    for line in document["lines"]:
+                        db.execute(
+                            "INSERT OR REPLACE INTO admission_score_lines(id,source_id,province_code,admission_year,category,line_type,line_name,score,note,data_status) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                            (
+                                f"{document['id']}-{line['line_type']}", document["id"], score_lines_manifest["province_code"],
+                                document["admission_year"], line["category"], line["line_type"], line["line_name"],
+                                line["score"], line.get("note"), "official",
+                            ),
+                        )
             for program in DEMO_ADMISSION_PROGRAMS:
                 payload = {**program, "required_subjects": json.dumps(program["required_subjects"], ensure_ascii=False)}
                 columns = ",".join(payload)

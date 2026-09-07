@@ -44,8 +44,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
             assert "tie_breaker" in history_columns
-            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 3
-            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 9
+            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 5
+            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 21
         finally:
             db.close()
     finally:
@@ -921,6 +921,41 @@ def test_v021_zhejiang_official_score_lines_are_traceable_and_year_filterable():
         assert "尚未接入" in unsupported.json()["notice"]
 
 
+def test_v039_henan_and_jilin_official_score_lines_are_traceable():
+    headers = {"Authorization": "Bearer demo:demo-ha-jl-score-lines"}
+    with TestClient(app) as client:
+        henan = client.get("/api/v1/admissions/score-lines?province_code=HA", headers=headers)
+        assert henan.status_code == 200
+        assert henan.json()["years"] == [2025]
+        assert {line["line_type"]: line["score"] for line in henan.json()["lines"]} == {
+            "ordinary_history_undergraduate": 471,
+            "ordinary_physics_undergraduate": 427,
+            "special_history_control": 552,
+            "special_physics_control": 535,
+            "ordinary_history_vocational": 185,
+            "ordinary_physics_vocational": 185,
+        }
+        assert "不代表具体院校" in henan.json()["notice"]
+
+        jilin = client.get("/api/v1/admissions/score-lines?province_code=JL", headers=headers)
+        assert jilin.status_code == 200
+        assert jilin.json()["years"] == [2026]
+        assert {line["line_type"]: line["score"] for line in jilin.json()["lines"]} == {
+            "ordinary_history_undergraduate": 343,
+            "ordinary_physics_undergraduate": 321,
+            "special_history_control": 478,
+            "special_physics_control": 473,
+            "ordinary_history_vocational": 160,
+            "ordinary_physics_vocational": 160,
+        }
+        batch_feature = next(
+            feature for feature in client.get("/api/v1/admissions/hub?province_code=JL", headers=headers).json()["features"]
+            if feature["key"] == "batch_lines"
+        )
+        assert batch_feature["status"] == "active"
+        assert batch_feature["category_filter"] is None
+
+
 def test_v022_shandong_beijing_shanghai_history_preserves_official_value_labels():
     headers = {"Authorization": "Bearer demo:demo-v022-history"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])
@@ -1233,6 +1268,53 @@ def test_v037_yunnan_history_preserves_admission_rounds_and_ignores_rank_filter(
         assert all(item["min_rank"] is None for item in payload["results"])
         assert "六份" in payload["notice"]
         assert "征集最低分" in payload["notice"]
+        assert "未发布最低位次" in payload["notice"]
+
+
+def test_v038_fujian_history_preserves_groups_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v038-fujian"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.executemany(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    "fj-v038-history", "FJ", 2026, "普通类本科批·常规志愿·历史科目组", "福建省教育考试院历史科目组投档最低分",
+                    "https://www.eeafj.cn/gkptgkgsgg/20260725/14749.html", "https://www.eeafj.cn/u/cms/default/202607/20260725125600_988.zip",
+                    "e" * 64, 1024, 1, "2026-09-07T00:00:00+00:00", "official",
+                ),
+                (
+                    "fj-v038-physics", "FJ", 2026, "普通类本科批·常规志愿·物理科目组", "福建省教育考试院物理科目组投档最低分",
+                    "https://www.eeafj.cn/gkptgkgsgg/20260725/14750.html", "https://www.eeafj.cn/u/cms/default/202607/20260725125521_975.zip",
+                    "f" * 64, 2048, 1, "2026-09-07T00:00:00+00:00", "official",
+                ),
+            ],
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,min_score,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("fj-v038-2", "fj-v038-history", "FJ", 2026, "普通类本科批·常规志愿·历史科目组", 2, "1001", "北京大学", "999", "历史类·999 不限选考科目", 690, None, None, "official"),
+                ("fj-v038-3", "fj-v038-physics", "FJ", 2026, "普通类本科批·常规志愿·物理科目组", 2, "2323", "北京协和医学院", "500", "物理类·500 选考化学", 601, None, None, "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/admissions/history?province_code=FJ&target_rank=1",
+            headers=headers,
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["years"] == [2026]
+        assert payload["total"] == 2
+        assert {item["major_code"] for item in payload["results"]} == {"500", "999"}
+        assert {item["min_score"] for item in payload["results"]} == {601, 690}
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert "扫描PDF" in payload["notice"]
         assert "未发布最低位次" in payload["notice"]
 
 

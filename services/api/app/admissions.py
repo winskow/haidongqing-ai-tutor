@@ -565,11 +565,16 @@ def province_categories(policy: ProvincePolicy) -> list[str]:
 
 def province_features(policy: ProvincePolicy) -> list[AdmissionFeature]:
     province_name = region_short_name(policy)
+    score_line_descriptions = {
+        "ZJ": "近三年官方普通类分段线",
+        "HA": "2025普通类官方批次线",
+        "JL": "2026普通类官方批次线",
+    }
     return [
         feature.model_copy(update={
-            "category_filter": None if policy.code == "ZJ" else province_name,
-            "description": "近三年官方普通类分段线" if policy.code == "ZJ" else feature.description,
-            "status": "active" if policy.code == "ZJ" else feature.status,
+            "category_filter": None if policy.code in score_line_descriptions else province_name,
+            "description": score_line_descriptions.get(policy.code, feature.description),
+            "status": "active" if policy.code in score_line_descriptions else feature.status,
         }) if feature.key == "batch_lines" else feature
         for feature in ADMISSION_FEATURES
     ]
@@ -608,7 +613,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX", "GS", "QH", "YN"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX", "GS", "QH", "YN", "FJ"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -639,6 +644,7 @@ class AdmissionsService:
             "AH": "数据来自安徽省教育厅、安徽省教育招生考试院2024年普通本科批院校投档分数及名次。官方按历史、物理科目组合发布院校专业组、投档人数、最低分和最低分名次；当前仅覆盖2024年已核验来源，支持位次窗口查询。原公开页作为权威来源保留追溯，导入使用固定哈希的 HTTPS PDF 镜像。历史数据仅供趋势参考，不等于下一年度录取概率。",
             "QH": "数据来自青海省教育招生考试院2024年本科一段批次H段招生院校投档情况公告。官方按文史、理工及普通班、民族班、预科等计划类型发布投档人数、最高分和最低分，但不直接发布最低位次；页面保留官方小数形式投档成绩原值，使用时须核对对应计划类型资格。当前仅覆盖2024年已核验公开来源，历史数据仅供趋势参考，不等于下一年度录取概率。",
             "YN": "数据来自云南省招生考试院2024年7月23日至30日六份普通高校招生录取日报，覆盖一本、一本预科以及日报内的国家专项批、地方专项批。官方按文史、理工发布录取人数、最高分、原始志愿及最多三轮征集最低分；页面以各轮公开最低分中的最低值供分数查询，并完整保留各轮原文。官方未发布最低位次，因此忽略位次窗口。当前仅代表已核验日报范围，不等于完整本科批或下一年度录取概率。",
+            "FJ": "数据来自福建省教育考试院2026年普通类本科批常规志愿院校专业组投档最低分表，覆盖历史科目组和物理科目组。官方附件为扫描PDF，本项目固定ZIP与内部PDF哈希、逐页表格结构和行数，并通过单元格复核OCR结果；官方未发布最低位次，因此忽略位次窗口。历史投档数据仅供趋势参考，不等于下一年度录取概率。",
         }
         notice = notices.get(
             adapter.policy.code,
@@ -657,11 +663,14 @@ class AdmissionsService:
         adapter = self._policy(province_code)
         sources, lines = await self.repository.list_admission_score_lines(adapter.policy.code, admission_year)
         years = sorted({source.admission_year for source in sources}, reverse=True)
-        notice = (
-            "数据来自浙江省教育考试院公开的普通高校招生各类别分数线。分段线和特殊类型招生控制线用途不同，"
-            "均不代表具体院校或专业的录取分数。"
-            if adapter.policy.code == "ZJ" else
-            f"{adapter.policy.name}结构化官方批次线尚未接入，请以当地教育考试院当年公告为准。"
+        notices = {
+            "ZJ": "数据来自浙江省教育考试院公开的普通高校招生各类别分数线。分段线和特殊类型招生控制线用途不同，均不代表具体院校或专业的录取分数。",
+            "HA": "数据为河南省教育考试院公布、郑州市人民政府网站转载的2025年普通类批次控制线。批次控制线不代表具体院校或专业组的投档分数。",
+            "JL": "数据来自吉林省教育考试院2026年本、专科各科类录取最低控制分数线公告；当前仅结构化普通类和特殊类型控制线，不代表具体院校或专业组的投档分数。",
+        }
+        notice = notices.get(
+            adapter.policy.code,
+            f"{adapter.policy.name}结构化官方批次线尚未接入，请以当地教育考试院当年公告为准。",
         )
         return AdmissionScoreLinesResponse(
             province_code=adapter.policy.code, years=years, notice=notice, sources=sources, lines=lines,
