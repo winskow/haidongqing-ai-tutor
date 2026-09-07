@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.repositories import SQLiteRepository
-from scripts.import_henan_jilin_score_lines import MANIFEST_PATHS, replace_documents, verify_and_parse
+from scripts.import_regional_score_lines import MANIFEST_PATHS, replace_documents, verify_and_parse
 
 
 def sample_document() -> tuple[dict[str, object], bytes]:
@@ -63,7 +63,7 @@ def test_repeated_import_is_idempotent_and_failure_rolls_back(tmp_path: Path):
         ).fetchone()[0] == 471
 
 
-def test_manifests_cover_henan_and_jilin_with_twelve_ordinary_lines():
+def test_manifests_cover_henan_jilin_and_sichuan_with_eighteen_ordinary_lines():
     manifests = [json.loads(path.read_text(encoding="utf-8")) for path in MANIFEST_PATHS]
-    assert [manifest["province_code"] for manifest in manifests] == ["HA", "JL"]
-    assert sum(len(document["lines"]) for manifest in manifests for document in manifest["documents"]) == 12
+    assert [manifest["province_code"] for manifest in manifests] == ["HA", "JL", "SC"]
+    assert sum(len(document["lines"]) for manifest in manifests for document in manifest["documents"]) == 18

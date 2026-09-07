@@ -1,0 +1,24 @@
+{
+  "province_code": "SC",
+  "source_name": "四川省教育考试院",
+  "documents": [
+    {
+      "id": "sc-score-lines-2026",
+      "admission_year": 2026,
+      "title": "官方发布！四川省2026年普通高校招生录取控制分数线",
+      "page_url": "https://www.sceea.cn/Html/202606/Newsdetail_4853.html",
+      "expected_sha256": "23ed23e15170dfa5088ba2d376660aa1aa5e852f7873d1be4fefc0d1f75831fc",
+      "page_size": 15200,
+      "retrieved_at": "2026-09-07T00:00:00Z",
+      "source_note": "四川省教育考试院官方公告；仅结构化普通类历史、物理本科、高职专科和特殊类型控制线",
+      "lines": [
+        { "category": "普通类·历史类", "line_type": "ordinary_history_undergraduate", "line_name": "历史类本科线", "score": 455, "evidence": "历史类本科批次：455分" },
+        { "category": "普通类·物理类", "line_type": "ordinary_physics_undergraduate", "line_name": "物理类本科线", "score": 435, "evidence": "物理类本科批次：435分" },
+        { "category": "普通类·历史类", "line_type": "special_history_control", "line_name": "历史类特殊类型", "score": 525, "evidence": "历史类本科批次：455分；高职（专科）批次：150分；特殊类型招生录取控制分数线：525分" },
+        { "category": "普通类·物理类", "line_type": "special_physics_control", "line_name": "物理类特殊类型", "score": 519, "evidence": "物理类本科批次：435分；高职（专科）批次：150分；特殊类型招生录取控制分数线：519分" },
+        { "category": "普通类·历史类", "line_type": "ordinary_history_vocational", "line_name": "历史类专科线", "score": 150, "evidence": "历史类本科批次：455分；高职（专科）批次：150分" },
+        { "category": "普通类·物理类", "line_type": "ordinary_physics_vocational", "line_name": "物理类专科线", "score": 150, "evidence": "物理类本科批次：435分；高职（专科）批次：150分" }
+      ]
+    }
+  ]
+}

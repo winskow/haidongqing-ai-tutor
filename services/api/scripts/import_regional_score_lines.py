@@ -1,4 +1,4 @@
-"""Verify and atomically import official Henan and Jilin ordinary-class score lines."""
+"""Verify and atomically import official regional ordinary-class score lines."""
 
 from __future__ import annotations
 
@@ -22,10 +22,11 @@ from app.repositories import SQLiteRepository  # noqa: E402
 MANIFEST_PATHS = (
     API_ROOT / "data_sources" / "henan_score_lines.json",
     API_ROOT / "data_sources" / "jilin_score_lines.json",
+    API_ROOT / "data_sources" / "sichuan_score_lines.json",
 )
 DEFAULT_DATABASE = API_ROOT / "data" / "haidongqing.db"
 DEFAULT_DOWNLOAD_DIR = API_ROOT / "data" / "imports" / "score_lines"
-USER_AGENT = "HaidongqingAdmissionsData/0.39 (+official-source-verification)"
+USER_AGENT = "HaidongqingAdmissionsData/0.40 (+official-source-verification)"
 
 
 class VisibleTextParser(HTMLParser):
@@ -48,7 +49,7 @@ class VisibleTextParser(HTMLParser):
 
 
 def normalize_text(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\s+", "", value)
 
 
 def verify_and_parse(payload: bytes, document: dict[str, object]) -> list[dict[str, object]]:
@@ -137,12 +138,12 @@ def main() -> None:
 
     document_ids = [str(item[1]["id"]) for item in staged]
     if len(document_ids) != len(set(document_ids)):
-        raise RuntimeError("河南、吉林批次线清单包含重复来源 ID")
+        raise RuntimeError("地区批次线清单包含重复来源 ID")
     SQLiteRepository(args.database)
     with sqlite3.connect(args.database) as db:
         db.execute("PRAGMA foreign_keys = ON")
         replace_documents(db, staged)
-    print(f"Imported {sum(len(item[3]) for item in staged)} official Henan/Jilin score lines into {args.database}")
+    print(f"Imported {sum(len(item[3]) for item in staged)} official regional score lines into {args.database}")
 
 
 if __name__ == "__main__":

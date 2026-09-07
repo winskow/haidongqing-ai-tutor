@@ -44,8 +44,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
             assert "tie_breaker" in history_columns
-            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 5
-            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 21
+            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 6
+            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 27
         finally:
             db.close()
     finally:
@@ -952,6 +952,29 @@ def test_v039_henan_and_jilin_official_score_lines_are_traceable():
             feature for feature in client.get("/api/v1/admissions/hub?province_code=JL", headers=headers).json()["features"]
             if feature["key"] == "batch_lines"
         )
+        assert batch_feature["status"] == "active"
+        assert batch_feature["category_filter"] is None
+
+
+def test_v040_sichuan_official_score_lines_are_traceable():
+    headers = {"Authorization": "Bearer demo:demo-sc-score-lines"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/score-lines?province_code=SC", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["years"] == [2026]
+        assert {line["line_type"]: line["score"] for line in payload["lines"]} == {
+            "ordinary_history_undergraduate": 455,
+            "ordinary_physics_undergraduate": 435,
+            "special_history_control": 525,
+            "special_physics_control": 519,
+            "ordinary_history_vocational": 150,
+            "ordinary_physics_vocational": 150,
+        }
+        assert payload["sources"][0]["page_url"] == "https://www.sceea.cn/Html/202606/Newsdetail_4853.html"
+        assert "不代表具体院校" in payload["notice"]
+        hub = client.get("/api/v1/admissions/hub?province_code=SC", headers=headers).json()
+        batch_feature = next(feature for feature in hub["features"] if feature["key"] == "batch_lines")
         assert batch_feature["status"] == "active"
         assert batch_feature["category_filter"] is None
 
