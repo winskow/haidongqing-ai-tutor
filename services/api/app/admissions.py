@@ -608,7 +608,7 @@ class AdmissionsService:
         batch: str = "", target_rank: int | None = None, limit: int = 30,
     ):
         adapter = self._policy(province_code)
-        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX", "GS", "QH"} else target_rank
+        effective_rank = None if adapter.policy.code in {"JS", "BJ", "SH", "LN", "HN", "GX", "HU", "HB", "HL", "HI", "SX", "CQ", "NM", "XJ", "TJ", "NX", "GS", "QH", "YN"} else target_rank
         results, total = await self.repository.list_admission_history(
             adapter.policy.code, keyword, admission_year, batch, effective_rank, limit,
         )
@@ -638,6 +638,7 @@ class AdmissionsService:
             "GS": "数据来自甘肃省教育考试院2024年普通高校招生本科批（C段）历史类、物理类平行志愿投档最低分。官方表不直接发布最低位次，本页保留投档最低分、不含政策性照顾加分总分及七项同分排序。甘肃自2025年起仅向考生本人和在甘招生高校提供投档信息，因此当前公开数据只覆盖2024年；历史数据仅供趋势参考，不等于下一年度录取概率。",
             "AH": "数据来自安徽省教育厅、安徽省教育招生考试院2024年普通本科批院校投档分数及名次。官方按历史、物理科目组合发布院校专业组、投档人数、最低分和最低分名次；当前仅覆盖2024年已核验来源，支持位次窗口查询。原公开页作为权威来源保留追溯，导入使用固定哈希的 HTTPS PDF 镜像。历史数据仅供趋势参考，不等于下一年度录取概率。",
             "QH": "数据来自青海省教育招生考试院2024年本科一段批次H段招生院校投档情况公告。官方按文史、理工及普通班、民族班、预科等计划类型发布投档人数、最高分和最低分，但不直接发布最低位次；页面保留官方小数形式投档成绩原值，使用时须核对对应计划类型资格。当前仅覆盖2024年已核验公开来源，历史数据仅供趋势参考，不等于下一年度录取概率。",
+            "YN": "数据来自云南省招生考试院2024年7月23日至30日六份普通高校招生录取日报，覆盖一本、一本预科以及日报内的国家专项批、地方专项批。官方按文史、理工发布录取人数、最高分、原始志愿及最多三轮征集最低分；页面以各轮公开最低分中的最低值供分数查询，并完整保留各轮原文。官方未发布最低位次，因此忽略位次窗口。当前仅代表已核验日报范围，不等于完整本科批或下一年度录取概率。",
         }
         notice = notices.get(
             adapter.policy.code,

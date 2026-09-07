@@ -1195,6 +1195,47 @@ def test_v036_qinghai_history_preserves_plan_type_composite_score_and_ignores_ra
         assert "计划类型" in payload["notice"]
 
 
+def test_v037_yunnan_history_preserves_admission_rounds_and_ignores_rank_filter():
+    headers = {"Authorization": "Bearer demo:demo-v037-yunnan"}
+    SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        db.execute(
+            "INSERT INTO admission_source_documents(id,province_code,admission_year,batch,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "yn-v037", "YN", 2024, "普通高校招生录取日报·7月29日", "云南省招生考试院",
+                "https://www.ynzs.cn/html/content/5362.html#v037", "https://www.ynzs.cn/v037.pdf",
+                "d" * 64, 1024, 2, "2026-09-06T00:00:00+00:00", "official",
+            ),
+        )
+        db.executemany(
+            "INSERT INTO admission_historical_results(id,source_document_id,province_code,admission_year,batch,source_row,university_code,university_name,major_code,major_name,admitted_count,min_score,min_score_text,min_rank,tie_breaker,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                ("yn-v037-2", "yn-v037", "YN", 2024, "普通高校招生录取日报·7月29日", 2, "5308", "云南师范大学", "LG-YB", "理工类·一本·录取日报", 2417, 505, "505", None, "最高录取分：615；原始志愿最低分：520；第一次征集最低分：508；第二次征集最低分：505", "official"),
+                ("yn-v037-3", "yn-v037", "YN", 2024, "普通高校招生录取日报·7月29日", 3, "5316", "云南民族大学", "WS-YB", "文史类·一本·录取日报", 968, 543, "543", None, "最高录取分：600；原始志愿最低分：556；第一次征集最低分：551；第二次征集最低分：543", "official"),
+            ],
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/admissions/history?province_code=YN&target_rank=1",
+            headers=headers,
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["years"] == [2024]
+        assert payload["total"] == 2
+        assert {item["admitted_count"] for item in payload["results"]} == {968, 2417}
+        assert {item["min_score"] for item in payload["results"]} == {505, 543}
+        assert all(item["min_rank"] is None for item in payload["results"])
+        assert "六份" in payload["notice"]
+        assert "征集最低分" in payload["notice"]
+        assert "未发布最低位次" in payload["notice"]
+
+
 def test_v034_gansu_history_preserves_policy_free_total_and_ignores_rank_filter():
     headers = {"Authorization": "Bearer demo:demo-v034-gansu"}
     db = sqlite3.connect(os.environ["DATABASE_PATH"])
