@@ -44,8 +44,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
             assert "tie_breaker" in history_columns
-            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 6
-            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 27
+            assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
+            assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
         finally:
             db.close()
     finally:
@@ -974,6 +974,39 @@ def test_v040_sichuan_official_score_lines_are_traceable():
         assert payload["sources"][0]["page_url"] == "https://www.sceea.cn/Html/202606/Newsdetail_4853.html"
         assert "不代表具体院校" in payload["notice"]
         hub = client.get("/api/v1/admissions/hub?province_code=SC", headers=headers).json()
+        batch_feature = next(feature for feature in hub["features"] if feature["key"] == "batch_lines")
+        assert batch_feature["status"] == "active"
+        assert batch_feature["category_filter"] is None
+
+
+def test_v041_xizang_official_score_lines_preserve_subject_and_candidate_classes():
+    headers = {"Authorization": "Bearer demo:demo-xz-score-lines"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/score-lines?province_code=XZ", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["years"] == [2026]
+        assert {line["line_type"]: line["score"] for line in payload["lines"]} == {
+            "ordinary_literature_first_a": 330,
+            "ordinary_literature_first_b": 400,
+            "ordinary_literature_second_a": 294,
+            "ordinary_literature_second_b": 304,
+            "ordinary_literature_vocational_a": 237,
+            "ordinary_literature_vocational_b": 237,
+            "ordinary_science_first_a": 300,
+            "ordinary_science_first_b": 400,
+            "ordinary_science_second_a": 260,
+            "ordinary_science_second_b": 300,
+            "ordinary_science_vocational_a": 195,
+            "ordinary_science_vocational_b": 195,
+        }
+        assert payload["sources"][0]["page_url"] == "https://lasa.xzdw.gov.cn/fbt/gsgg/202606/t20260626_680354.html"
+        assert {line["note"] for line in payload["lines"]} == {
+            "A类考生指区内世居两代（含两代）以上少数民族考生",
+            "B类考生指汉族及区外少数民族考生",
+        }
+        assert "不代表具体院校" in payload["notice"]
+        hub = client.get("/api/v1/admissions/hub?province_code=XZ", headers=headers).json()
         batch_feature = next(feature for feature in hub["features"] if feature["key"] == "batch_lines")
         assert batch_feature["status"] == "active"
         assert batch_feature["category_filter"] is None

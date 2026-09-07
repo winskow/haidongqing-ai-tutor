@@ -40,6 +40,9 @@ def test_fixed_sample_validates_hash_title_evidence_and_score():
     wrong_score = {**document, "lines": [{**document["lines"][0], "score": 472}]}
     with pytest.raises(RuntimeError, match="证据不一致"):
         verify_and_parse(payload, wrong_score)
+    unsupported_note = {**document, "lines": [{**document["lines"][0], "note": "页面中不存在的类别说明"}]}
+    with pytest.raises(RuntimeError, match="类别说明证据"):
+        verify_and_parse(payload, unsupported_note)
 
 
 def test_repeated_import_is_idempotent_and_failure_rolls_back(tmp_path: Path):
@@ -63,7 +66,7 @@ def test_repeated_import_is_idempotent_and_failure_rolls_back(tmp_path: Path):
         ).fetchone()[0] == 471
 
 
-def test_manifests_cover_henan_jilin_and_sichuan_with_eighteen_ordinary_lines():
+def test_manifests_cover_four_regions_with_thirty_ordinary_lines():
     manifests = [json.loads(path.read_text(encoding="utf-8")) for path in MANIFEST_PATHS]
-    assert [manifest["province_code"] for manifest in manifests] == ["HA", "JL", "SC"]
-    assert sum(len(document["lines"]) for manifest in manifests for document in manifest["documents"]) == 18
+    assert [manifest["province_code"] for manifest in manifests] == ["HA", "JL", "SC", "XZ"]
+    assert sum(len(document["lines"]) for manifest in manifests for document in manifest["documents"]) == 30

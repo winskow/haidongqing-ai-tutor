@@ -1,0 +1,30 @@
+{
+  "province_code": "XZ",
+  "source_name": "中国共产党拉萨市委员会",
+  "documents": [
+    {
+      "id": "xz-score-lines-2026",
+      "admission_year": 2026,
+      "title": "我区2026年普通高等学校招生录取最低控制分数线划定",
+      "page_url": "https://lasa.xzdw.gov.cn/fbt/gsgg/202606/t20260626_680354.html",
+      "expected_sha256": "127d5a0f134ca3e862663baeb8207dd959ab85dca38408f82650eabb3234b046",
+      "page_size": 19073,
+      "retrieved_at": "2026-09-07T00:00:00Z",
+      "source_note": "拉萨市委官方信息发布页面，正文注明分数线由西藏自治区教育厅发布；仅结构化普通生源文史类和理工类控制线及A/B类考生定义",
+      "lines": [
+        { "category": "普通生源·文史类·A类考生", "line_type": "ordinary_literature_first_a", "line_name": "文史类本科一批（A类）", "score": 330, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "本科一批：A类考生330分，B类考生400分" },
+        { "category": "普通生源·文史类·B类考生", "line_type": "ordinary_literature_first_b", "line_name": "文史类本科一批（B类）", "score": 400, "note": "B类考生指汉族及区外少数民族考生", "evidence": "本科一批：A类考生330分，B类考生400分" },
+        { "category": "普通生源·文史类·A类考生", "line_type": "ordinary_literature_second_a", "line_name": "文史类本科二批（A类）", "score": 294, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "本科二批：A类考生294分，B类考生304分" },
+        { "category": "普通生源·文史类·B类考生", "line_type": "ordinary_literature_second_b", "line_name": "文史类本科二批（B类）", "score": 304, "note": "B类考生指汉族及区外少数民族考生", "evidence": "本科二批：A类考生294分，B类考生304分" },
+        { "category": "普通生源·文史类·A类考生", "line_type": "ordinary_literature_vocational_a", "line_name": "文史类专科批（A类）", "score": 237, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "专科批：A类考生237分，B类考生237分" },
+        { "category": "普通生源·文史类·B类考生", "line_type": "ordinary_literature_vocational_b", "line_name": "文史类专科批（B类）", "score": 237, "note": "B类考生指汉族及区外少数民族考生", "evidence": "专科批：A类考生237分，B类考生237分" },
+        { "category": "普通生源·理工类·A类考生", "line_type": "ordinary_science_first_a", "line_name": "理工类本科一批（A类）", "score": 300, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "本科一批：A类考生300分，B类考生400分" },
+        { "category": "普通生源·理工类·B类考生", "line_type": "ordinary_science_first_b", "line_name": "理工类本科一批（B类）", "score": 400, "note": "B类考生指汉族及区外少数民族考生", "evidence": "本科一批：A类考生300分，B类考生400分" },
+        { "category": "普通生源·理工类·A类考生", "line_type": "ordinary_science_second_a", "line_name": "理工类本科二批（A类）", "score": 260, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "本科二批：A类考生260分，B类考生300分" },
+        { "category": "普通生源·理工类·B类考生", "line_type": "ordinary_science_second_b", "line_name": "理工类本科二批（B类）", "score": 300, "note": "B类考生指汉族及区外少数民族考生", "evidence": "本科二批：A类考生260分，B类考生300分" },
+        { "category": "普通生源·理工类·A类考生", "line_type": "ordinary_science_vocational_a", "line_name": "理工类专科批（A类）", "score": 195, "note": "A类考生指区内世居两代（含两代）以上少数民族考生", "evidence": "专科批：A类考生195分，B类考生195分" },
+        { "category": "普通生源·理工类·B类考生", "line_type": "ordinary_science_vocational_b", "line_name": "理工类专科批（B类）", "score": 195, "note": "B类考生指汉族及区外少数民族考生", "evidence": "专科批：A类考生195分，B类考生195分" }
+      ]
+    }
+  ]
+}

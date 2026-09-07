@@ -23,10 +23,11 @@ MANIFEST_PATHS = (
     API_ROOT / "data_sources" / "henan_score_lines.json",
     API_ROOT / "data_sources" / "jilin_score_lines.json",
     API_ROOT / "data_sources" / "sichuan_score_lines.json",
+    API_ROOT / "data_sources" / "xizang_score_lines.json",
 )
 DEFAULT_DATABASE = API_ROOT / "data" / "haidongqing.db"
 DEFAULT_DOWNLOAD_DIR = API_ROOT / "data" / "imports" / "score_lines"
-USER_AGENT = "HaidongqingAdmissionsData/0.40 (+official-source-verification)"
+USER_AGENT = "HaidongqingAdmissionsData/0.41 (+official-source-verification)"
 
 
 class VisibleTextParser(HTMLParser):
@@ -79,6 +80,9 @@ def verify_and_parse(payload: bytes, document: dict[str, object]) -> list[dict[s
         evidence_numbers = {float(value) for value in re.findall(r"\d+(?:\.\d+)?", evidence)}
         if score not in evidence_numbers:
             raise RuntimeError(f"{document['title']} 分数 {score:g} 与证据不一致")
+        note = line.get("note")
+        if note and normalize_text(str(note)) not in visible_text:
+            raise RuntimeError(f"{document['title']} 未找到类别说明证据：{note}")
     return lines
 
 
