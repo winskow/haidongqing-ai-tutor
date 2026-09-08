@@ -1,0 +1,15 @@
+.page { padding: 54px 36px 80px; min-height: 100vh; box-sizing: border-box; }
+.eyebrow { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }
+.title { display: block; margin-top: 12px; font-size: 46px; font-weight: 800; }
+.copy { display: block; color: #66756c; font-size: 26px; line-height: 1.65; margin: 20px 0 30px; }
+.warning { background: #fff5dd; border: 2px solid #efddae; border-radius: 24px; padding: 24px; margin-bottom: 28px; }
+.warningTitle { display: block; color: #8b6720; font-size: 25px; font-weight: 800; }
+.warningCopy { display: block; color: #765d2a; font-size: 23px; line-height: 1.6; margin-top: 8px; }
+.field { margin-bottom: 26px; }.label { display: block; font-size: 27px; font-weight: 800; margin-bottom: 12px; }
+.picker { display: flex; justify-content: space-between; background: white; border: 2px solid #cbdad2; border-radius: 22px; padding: 24px; font-size: 26px; }
+.document { background: white; border-radius: 24px; padding: 26px; margin-bottom: 20px; }
+.documentTitle { display: block; font-size: 29px; font-weight: 800; }.version { display: block; color: #66756c; font-size: 21px; margin-top: 8px; }
+.section { margin-top: 20px; }.sectionTitle { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }.sectionBody { display: block; color: #66756c; font-size: 23px; line-height: 1.65; margin-top: 6px; }
+.check { color: #4e6258; background: white; border: 2px solid #cbdad2; border-radius: 22px; font-size: 24px; text-align: left; margin-top: 18px; }.check.active { color: #176b4d; background: #e3eee8; border-color: #176b4d; }
+.primary { color: white; background: #176b4d; border-radius: 24px; font-size: 28px; font-weight: 700; margin-top: 28px; }.logout { color: #66756c; background: transparent; font-size: 24px; margin-top: 10px; }
+.error { display: block; color: #b42318; font-size: 24px; margin-top: 20px; }

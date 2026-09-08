@@ -17,7 +17,12 @@ export default function HomePage() {
     if (!token) return;
     setLoading(true); setError('');
     try {
-      const [nextAccount, nextDashboard] = await Promise.all([api.getAccount(token), api.getDashboard(token), api.getProfile(token)]);
+      const [nextAccount, legalConsent] = await Promise.all([api.getAccount(token), api.getLegalConsent(token)]);
+      if (!legalConsent.accepted || legalConsent.requiresRenewal) {
+        await Taro.navigateTo({ url: '/pages/legal-consent/index' });
+        return;
+      }
+      const [nextDashboard] = await Promise.all([api.getDashboard(token), api.getProfile(token)]);
       setAccount(nextAccount); setDashboard(nextDashboard);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401) session.clear();
@@ -50,6 +55,7 @@ export default function HomePage() {
       <Text className='title'>海冬青升学 AI</Text>
       <Text className='description'>考试、目标、今日任务和 AI Tutor 使用同一份学习档案。</Text>
       <Button className='primary' loading={loading} onClick={login}>微信快捷登录</Button>
+      <Button className='linkButton' onClick={() => Taro.navigateTo({ url: '/pages/legal-consent/index' })}>用户协议与隐私政策</Button>
       {error ? <Text className='error'>{error}</Text> : null}
     </View>;
   }

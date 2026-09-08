@@ -8,10 +8,10 @@ import { useAuth } from '@/context/AuthContext';
 import { colors } from '@/theme';
 
 export default function WelcomeScreen() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, legalConsent, loading } = useAuth();
   useEffect(() => {
-    if (!loading && user) router.replace(profile ? '/home' : '/onboarding');
-  }, [loading, user, profile]);
+    if (!loading && user) router.replace(!legalConsent?.accepted || legalConsent.requiresRenewal ? '/legal-consent' : profile ? '/home' : '/onboarding');
+  }, [loading, user, profile, legalConsent]);
 
   if (loading || user) return <View style={styles.loading}><ActivityIndicator color={colors.primary} /></View>;
   return (

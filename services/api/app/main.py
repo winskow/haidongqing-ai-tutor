@@ -10,13 +10,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .auth import AuthenticatedIdentity, CurrentUser, get_authenticated_identity, issue_session_token
 from .config import Settings, get_settings
+from .legal import build_legal_policy_bundle
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
     AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
-    GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
+    GoalInput, LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, LegalPolicyBundle, MemoryOverview,
     MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
     TaskUpdate, WechatLoginInput, WeeklyReview,
 )
@@ -93,7 +94,27 @@ async def health():
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
+        "legal_documents": "configured" if settings.legal_documents_configured else "not_configured",
     }
+
+
+@app.get("/api/v1/legal/policies", response_model=LegalPolicyBundle)
+async def read_legal_policies():
+    return build_legal_policy_bundle(settings)
+
+
+@app.get("/api/v1/legal/consent", response_model=LegalConsentStatus)
+async def read_legal_consent(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    return await repository.get_legal_consent(user.id, settings.legal_policy_version)
+
+
+@app.put("/api/v1/legal/consent", response_model=LegalConsentStatus)
+async def save_legal_consent(payload: LegalConsentInput, user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    if settings.app_env != "development" and not settings.legal_documents_configured:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="运营主体或隐私联系方式尚未配置")
+    if payload.policy_version != settings.legal_policy_version:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="协议已经更新，请重新阅读并确认")
+    return await repository.save_legal_consent(user.id, payload, settings.legal_policy_version)
 
 
 @app.post("/api/v1/auth/wechat", response_model=AuthSession)

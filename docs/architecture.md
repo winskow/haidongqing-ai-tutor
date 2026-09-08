@@ -19,7 +19,7 @@ FastAPI /api/v1
   └─ AIProvider：Mock 或 OpenAI
           ↓
 Supabase PostgreSQL（RLS） / SQLite（仅开发）
-  └─ app_users → account_identities → 全部业务数据
+  └─ app_users → account_identities / legal_consents → 全部业务数据
 ```
 
 V0.2 的计算边界：
@@ -53,6 +53,14 @@ V0.44 的 APP 构建边界：
 - EAS development、preview、production 使用独立构建配置，生产构建号由 EAS 远端自动递增。
 - 开发模式可回退本机 API；非开发构建必须显式提供 HTTPS `EXPO_PUBLIC_API_URL`，避免安装包误连开发电脑或明文接口。
 - `EXPO_PUBLIC_*` 只允许包含客户端可公开配置；Service Role、模型 Key、微信 AppSecret 和签名密钥只能由后端秘密管理服务注入。
+
+V0.44 的协议同意边界：
+
+- `/api/v1/legal/policies` 无需登录，以服务端配置作为 APP 与小程序的唯一协议版本来源；四份文档必须作为同一版本完整接受。
+- 只收集成年、14至17周岁、未满14周岁三个年龄范围，不收集精确生日；未满14周岁必须同时记录监护人确认。
+- 客户端在学生建档和核心学习功能前检查同意状态；`policy_version` 不一致时视为需要重新同意。
+- 非开发环境只有配置真实运营主体和隐私邮箱后才能保存同意记录；开发占位内容会明确显示未就绪。
+- `legal_consents` 通过 `app_users` 外键随账号级联删除，客户端只能读取自己的记录，写入统一经过 FastAPI 校验。
 
 V0.5 的志愿边界：
 

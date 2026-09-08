@@ -15,7 +15,7 @@ import httpx
 from .schemas import (
     AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram,
     AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ConversationSummary, ExamInput, ExamRecord, GoalInput,
-    LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
+    LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
 )
@@ -48,6 +48,10 @@ class Repository(ABC):
     async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement: ...
     @abstractmethod
     async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None: ...
+    @abstractmethod
+    async def get_legal_consent(self, user_id: str, current_policy_version: str) -> LegalConsentStatus: ...
+    @abstractmethod
+    async def save_legal_consent(self, user_id: str, data: LegalConsentInput, current_policy_version: str) -> LegalConsentStatus: ...
     @abstractmethod
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement: ...
     @abstractmethod
@@ -159,6 +163,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS entitlements (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, tier TEXT NOT NULL DEFAULT 'free', status TEXT NOT NULL DEFAULT 'active', ai_daily_message_limit INTEGER NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
                 CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS legal_consents (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, policy_version TEXT NOT NULL, age_group TEXT NOT NULL, guardian_confirmed INTEGER NOT NULL DEFAULT 0, accepted_documents TEXT NOT NULL, accepted_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, choice_group_code TEXT, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
                 CREATE TABLE IF NOT EXISTS admission_articles (id TEXT PRIMARY KEY, province_code TEXT, category TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, published_at TEXT, source_name TEXT NOT NULL, source_url TEXT UNIQUE NOT NULL, is_official INTEGER NOT NULL, is_pinned INTEGER NOT NULL, data_status TEXT NOT NULL, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_source_documents (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, download_url TEXT NOT NULL, file_sha256 TEXT NOT NULL, file_size INTEGER NOT NULL, row_count INTEGER NOT NULL, retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL);
@@ -456,11 +461,42 @@ class SQLiteRepository(Repository):
             # so remove every user-owned root explicitly. Child rows cascade.
             for table in (
                 "conversation_summaries", "student_memories", "memory_settings",
-                "weekly_reviews", "study_tasks", "goals", "exams",
+                "weekly_reviews", "study_tasks", "goals", "exams", "legal_consents",
                 "conversations", "profiles",
             ):
                 db.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
             db.execute("DELETE FROM app_users WHERE id=?", (user_id,))
+
+    async def get_legal_consent(self, user_id: str, current_policy_version: str) -> LegalConsentStatus:
+        with self._session() as db:
+            row = db.execute("SELECT * FROM legal_consents WHERE user_id=?", (user_id,)).fetchone()
+        if not row:
+            return LegalConsentStatus(
+                accepted=False, current_policy_version=current_policy_version, requires_renewal=True,
+            )
+        accepted_documents = json.loads(row["accepted_documents"])
+        return LegalConsentStatus(
+            accepted=True,
+            policy_version=row["policy_version"],
+            age_group=row["age_group"],
+            guardian_confirmed=bool(row["guardian_confirmed"]),
+            accepted_documents=accepted_documents,
+            accepted_at=row["accepted_at"],
+            current_policy_version=current_policy_version,
+            requires_renewal=row["policy_version"] != current_policy_version,
+        )
+
+    async def save_legal_consent(self, user_id: str, data: LegalConsentInput, current_policy_version: str) -> LegalConsentStatus:
+        timestamp = now().isoformat()
+        with self._session() as db:
+            if not db.execute("SELECT 1 FROM app_users WHERE id=?", (user_id,)).fetchone():
+                raise LookupError("账号不存在")
+            db.execute(
+                "INSERT INTO legal_consents(user_id,policy_version,age_group,guardian_confirmed,accepted_documents,accepted_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(user_id) DO UPDATE SET policy_version=excluded.policy_version,age_group=excluded.age_group,guardian_confirmed=excluded.guardian_confirmed,accepted_documents=excluded.accepted_documents,accepted_at=excluded.accepted_at",
+                (user_id, data.policy_version, data.age_group, int(data.guardian_confirmed), json.dumps(data.accepted_documents, ensure_ascii=False), timestamp),
+            )
+        return await self.get_legal_consent(user_id, current_policy_version)
 
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
         timestamp = now().isoformat()
@@ -959,6 +995,41 @@ class SupabaseRepository(Repository):
             raise LookupError("账号不存在或已经注销")
         if current_provider == "supabase":
             await delete_auth_users()
+
+    async def get_legal_consent(self, user_id: str, current_policy_version: str) -> LegalConsentStatus:
+        rows = await self._request(
+            "GET", f"/legal_consents?user_id=eq.{user_id}&select=policy_version,age_group,guardian_confirmed,accepted_documents,accepted_at&limit=1",
+        )
+        if not rows:
+            return LegalConsentStatus(
+                accepted=False, current_policy_version=current_policy_version, requires_renewal=True,
+            )
+        row = rows[0]
+        return LegalConsentStatus(
+            accepted=True,
+            policy_version=row["policy_version"],
+            age_group=row["age_group"],
+            guardian_confirmed=bool(row["guardian_confirmed"]),
+            accepted_documents=row["accepted_documents"],
+            accepted_at=row["accepted_at"],
+            current_policy_version=current_policy_version,
+            requires_renewal=row["policy_version"] != current_policy_version,
+        )
+
+    async def save_legal_consent(self, user_id: str, data: LegalConsentInput, current_policy_version: str) -> LegalConsentStatus:
+        await self._request(
+            "POST", "/legal_consents?on_conflict=user_id",
+            json={
+                "user_id": user_id,
+                "policy_version": data.policy_version,
+                "age_group": data.age_group,
+                "guardian_confirmed": data.guardian_confirmed,
+                "accepted_documents": data.accepted_documents,
+                "accepted_at": now().isoformat(),
+            },
+            headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        return await self.get_legal_consent(user_id, current_policy_version)
 
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
         await self._request(

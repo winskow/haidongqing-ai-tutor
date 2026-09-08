@@ -41,6 +41,40 @@ export interface AccountLinkCode {
   expiresAt: string;
 }
 
+export type LegalDocumentKey = 'terms' | 'privacy' | 'minor_protection' | 'ai_notice';
+export type AgeGroup = 'adult' | 'minor_14_plus' | 'minor_under_14';
+
+export interface LegalDocumentSection {
+  heading: string;
+  body: string;
+}
+
+export interface LegalDocument {
+  key: LegalDocumentKey;
+  title: string;
+  version: string;
+  effectiveDate: string;
+  sections: LegalDocumentSection[];
+}
+
+export interface LegalPolicyBundle {
+  operatorName: string;
+  contactEmail: string;
+  productionReady: boolean;
+  documents: LegalDocument[];
+}
+
+export interface LegalConsentStatus {
+  accepted: boolean;
+  policyVersion?: string;
+  ageGroup?: AgeGroup;
+  guardianConfirmed: boolean;
+  acceptedDocuments: LegalDocumentKey[];
+  acceptedAt?: string;
+  currentPolicyVersion: string;
+  requiresRenewal: boolean;
+}
+
 export interface ProvincePolicy {
   code: string;
   name: string;

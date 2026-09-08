@@ -15,7 +15,7 @@ const greeting = () => {
 };
 
 export default function HomeScreen() {
-  const { user, token, profile, loading, isDemoMode } = useAuth();
+  const { user, token, profile, legalConsent, loading, isDemoMode } = useAuth();
   const [dashboard, setDashboard] = useState<LearningDashboard>();
   const [account, setAccount] = useState<AccountOverview>();
 
@@ -26,6 +26,7 @@ export default function HomeScreen() {
       .catch(() => undefined);
   }, [token]));
 
+  if (!loading && user && (!legalConsent?.accepted || legalConsent.requiresRenewal)) return <Redirect href="/legal-consent" />;
   if (!loading && (!user || !profile)) return <Redirect href={user ? '/onboarding' : '/'} />;
   const tasks = dashboard?.todayTasks || [];
   const completed = tasks.filter((task) => task.status === 'completed').length;

@@ -2,18 +2,20 @@ import { createContext, useCallback, useContext, useEffect, useState, type Props
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { storage } from '@/lib/storage';
 import { api } from '@/lib/api';
-import type { AuthUser, StudentProfile } from '@/types';
+import type { AgeGroup, AuthUser, LegalConsentStatus, StudentProfile } from '@/types';
 
 interface AuthValue {
   user: AuthUser | null;
   token: string | null;
   profile: StudentProfile | null;
+  legalConsent: LegalConsentStatus | null;
   loading: boolean;
   isDemoMode: boolean;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
+  acceptLegalPolicies(ageGroup: AgeGroup, guardianConfirmed: boolean): Promise<void>;
   saveProfile(profile: StudentProfile): Promise<void>;
 }
 
@@ -29,19 +31,29 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [legalConsent, setLegalConsent] = useState<LegalConsentStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
   const applySession = useCallback(async (nextUser: AuthUser | null, nextToken: string | null) => {
-    setUser(nextUser); setToken(nextToken);
-    if (!nextUser) { setProfile(null); return; }
-    let stored = await storage.getProfile(nextUser.id);
-    if (!stored && nextToken && isSupabaseConfigured) {
-      try {
-        stored = await api.getProfile(nextToken);
-        await storage.setProfile(nextUser.id, stored);
-      } catch { /* A missing remote profile correctly continues to onboarding. */ }
+    setLoading(true);
+    try {
+      setUser(nextUser); setToken(nextToken); setLegalConsent(null);
+      if (!nextUser) { setProfile(null); return; }
+      let stored = await storage.getProfile(nextUser.id);
+      if (!stored && nextToken && isSupabaseConfigured) {
+        try {
+          stored = await api.getProfile(nextToken);
+          await storage.setProfile(nextUser.id, stored);
+        } catch { /* A missing remote profile correctly continues to onboarding. */ }
+      }
+      setProfile(stored);
+      if (nextToken) {
+        try { setLegalConsent(await api.getLegalConsent(nextToken)); }
+        catch { setLegalConsent(null); }
+      }
+    } finally {
+      setLoading(false);
     }
-    setProfile(stored);
   }, []);
 
   useEffect(() => {
@@ -96,6 +108,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await storage.removeProfile(deletedUserId);
     await applySession(null, null);
   };
+  const acceptLegalPolicies = async (ageGroup: AgeGroup, guardianConfirmed: boolean) => {
+    if (!token) throw new Error('登录已失效，请重新登录。');
+    const policies = await api.getLegalPolicies();
+    const policyVersion = policies.documents[0]?.version;
+    if (!policyVersion) throw new Error('暂时无法读取协议版本，请稍后重试。');
+    setLegalConsent(await api.saveLegalConsent(token, policyVersion, ageGroup, guardianConfirmed));
+  };
   const saveProfile = async (nextProfile: StudentProfile) => {
     if (!user || !token) throw new Error('登录已失效，请重新登录。');
     await api.saveProfile(token, nextProfile);
@@ -103,7 +122,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setProfile(nextProfile);
   };
 
-  const value: AuthValue = { user, token, profile, loading, isDemoMode: !isSupabaseConfigured, signIn, signUp, signOut, deleteAccount, saveProfile };
+  const value: AuthValue = { user, token, profile, legalConsent, loading, isDemoMode: !isSupabaseConfigured, signIn, signUp, signOut, deleteAccount, acceptLegalPolicies, saveProfile };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

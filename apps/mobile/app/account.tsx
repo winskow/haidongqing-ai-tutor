@@ -91,6 +91,7 @@ export default function AccountScreen() {
     </View>
 
     {error ? <Text style={styles.error}>{error}</Text> : null}
+    <Button title="查看协议与隐私设置" variant="secondary" onPress={() => router.push('/legal-consent')} />
     <Button title="退出当前账号" variant="ghost" onPress={logout} />
     <View style={styles.dangerZone}>
       <Text style={styles.dangerTitle}>注销账号</Text>

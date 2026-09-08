@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
@@ -16,7 +16,7 @@ async function request<T>(path: string, token: string, init?: RequestInit): Prom
       ...init,
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init?.headers,
       },
     });
@@ -96,6 +96,30 @@ const toAccount = (value: Json): AccountOverview => {
     },
   };
 };
+const toLegalPolicyBundle = (value: Json): LegalPolicyBundle => ({
+  operatorName: String(value.operator_name),
+  contactEmail: String(value.contact_email || ''),
+  productionReady: Boolean(value.production_ready),
+  documents: ((value.documents as Json[]) || []).map((document) => ({
+    key: document.key as LegalDocumentKey,
+    title: String(document.title),
+    version: String(document.version),
+    effectiveDate: String(document.effective_date),
+    sections: ((document.sections as Json[]) || []).map((section) => ({
+      heading: String(section.heading), body: String(section.body),
+    })),
+  })),
+});
+const toLegalConsent = (value: Json): LegalConsentStatus => ({
+  accepted: Boolean(value.accepted),
+  policyVersion: value.policy_version as string | undefined,
+  ageGroup: value.age_group as AgeGroup | undefined,
+  guardianConfirmed: Boolean(value.guardian_confirmed),
+  acceptedDocuments: (value.accepted_documents as LegalDocumentKey[]) || [],
+  acceptedAt: value.accepted_at as string | undefined,
+  currentPolicyVersion: String(value.current_policy_version),
+  requiresRenewal: Boolean(value.requires_renewal),
+});
 const toProvincePolicy = (value: Json): ProvincePolicy => ({
   code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
   choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices),
@@ -196,6 +220,19 @@ const toAdmissionsHub = (value: Json): AdmissionsHubResponse => ({
 
 export const api = {
   health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
+  getLegalPolicies: async () => toLegalPolicyBundle(await request<Json>('/api/v1/legal/policies', '')),
+  getLegalConsent: async (token: string) => toLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
+  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean) => toLegalConsent(
+    await request<Json>('/api/v1/legal/consent', token, {
+      method: 'PUT',
+      body: JSON.stringify({
+        policy_version: policyVersion,
+        age_group: ageGroup,
+        guardian_confirmed: guardianConfirmed,
+        accepted_documents: ['terms', 'privacy', 'minor_protection', 'ai_notice'],
+      }),
+    }),
+  ),
   getAccount: async (token: string) => toAccount(await request<Json>('/api/v1/account', token)),
   deleteAccount: async (token: string) => request<void>('/api/v1/account', token, {
     method: 'DELETE', body: JSON.stringify({ confirmation: 'DELETE' }),

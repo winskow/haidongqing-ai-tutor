@@ -306,6 +306,12 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
         assert client.post("/api/v1/tutor/chat", headers=app_headers, json={
             "message": "请记住，我喜欢先看例题。",
         }).status_code == 200
+        assert client.put("/api/v1/legal/consent", headers=app_headers, json={
+            "policy_version": "2026-09-08",
+            "age_group": "minor_14_plus",
+            "guardian_confirmed": False,
+            "accepted_documents": ["terms", "privacy", "minor_protection", "ai_notice"],
+        }).status_code == 200
         assert client.put("/api/v1/profile", headers=other_headers, json={
             "nickname": "保留账号", "grade": "高一",
         }).status_code == 200
@@ -343,6 +349,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
             ("goals", "user_id"), ("study_tasks", "user_id"),
             ("weekly_reviews", "user_id"), ("conversations", "user_id"),
             ("student_memories", "user_id"), ("conversation_summaries", "user_id"),
+            ("legal_consents", "user_id"),
         ):
             assert db.execute(
                 f"SELECT count(*) FROM {table} WHERE {column}=?", ("demo-delete-target",),
@@ -353,6 +360,51 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
         ).fetchone()[0] == 0
     finally:
         db.close()
+
+
+def test_v044_legal_policies_and_versioned_minor_consent():
+    headers = {"Authorization": "Bearer demo:demo-legal-consent"}
+    accepted_documents = ["terms", "privacy", "minor_protection", "ai_notice"]
+    with TestClient(app) as client:
+        policies = client.get("/api/v1/legal/policies")
+        assert policies.status_code == 200
+        bundle = policies.json()
+        assert bundle["production_ready"] is False
+        assert bundle["operator_name"] == "待配置运营主体"
+        assert {document["key"] for document in bundle["documents"]} == set(accepted_documents)
+        assert all(document["version"] == "2026-09-08" for document in bundle["documents"])
+
+        initial = client.get("/api/v1/legal/consent", headers=headers)
+        assert initial.status_code == 200
+        assert initial.json()["accepted"] is False
+        assert initial.json()["requires_renewal"] is True
+
+        outdated = client.put("/api/v1/legal/consent", headers=headers, json={
+            "policy_version": "outdated",
+            "age_group": "adult",
+            "accepted_documents": accepted_documents,
+        })
+        assert outdated.status_code == 409
+
+        missing_guardian = client.put("/api/v1/legal/consent", headers=headers, json={
+            "policy_version": "2026-09-08",
+            "age_group": "minor_under_14",
+            "guardian_confirmed": False,
+            "accepted_documents": accepted_documents,
+        })
+        assert missing_guardian.status_code == 422
+
+        accepted = client.put("/api/v1/legal/consent", headers=headers, json={
+            "policy_version": "2026-09-08",
+            "age_group": "minor_under_14",
+            "guardian_confirmed": True,
+            "accepted_documents": accepted_documents,
+        })
+        assert accepted.status_code == 200
+        assert accepted.json()["accepted"] is True
+        assert accepted.json()["guardian_confirmed"] is True
+        assert accepted.json()["requires_renewal"] is False
+        assert client.get("/api/v1/legal/consent").status_code == 401
 
 
 def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():

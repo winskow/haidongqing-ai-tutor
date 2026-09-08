@@ -1,3 +1,4 @@
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,6 +20,10 @@ class Settings(BaseSettings):
     wechat_miniprogram_app_id: str = ""
     wechat_miniprogram_app_secret: str = ""
     free_ai_daily_message_limit: int = 20
+    legal_operator_name: str = "待配置运营主体"
+    legal_contact_email: str = ""
+    legal_policy_version: str = "2026-09-08"
+    legal_policy_effective_date: date = date(2026, 9, 8)
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -38,6 +43,14 @@ class Settings(BaseSettings):
     @property
     def wechat_miniprogram_configured(self) -> bool:
         return bool(self.wechat_miniprogram_app_id and self.wechat_miniprogram_app_secret)
+
+    @property
+    def legal_documents_configured(self) -> bool:
+        return bool(
+            self.legal_operator_name.strip()
+            and self.legal_operator_name != "待配置运营主体"
+            and "@" in self.legal_contact_email
+        )
 
 
 @lru_cache

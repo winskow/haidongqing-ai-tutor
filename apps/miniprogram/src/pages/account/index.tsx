@@ -78,6 +78,7 @@ export default function AccountPage() {
     </View>
 
     <Button className='secondary' onClick={logout}>退出当前账号</Button>
+    <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/legal-consent/index' })}>查看协议与隐私设置</Button>
     <View className='dangerCard'>
       <Text className='dangerTitle'>注销账号</Text>
       <Text className='dangerCopy'>注销会立即删除全部个人学习数据，且无法恢复。</Text>

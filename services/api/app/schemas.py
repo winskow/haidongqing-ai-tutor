@@ -57,6 +57,59 @@ class AccountDeletionInput(BaseModel):
     confirmation: Literal["DELETE"]
 
 
+LegalDocumentKey = Literal["terms", "privacy", "minor_protection", "ai_notice"]
+AgeGroup = Literal["adult", "minor_14_plus", "minor_under_14"]
+
+
+class LegalDocumentSection(BaseModel):
+    heading: str
+    body: str
+
+
+class LegalDocument(BaseModel):
+    key: LegalDocumentKey
+    title: str
+    version: str
+    effective_date: date
+    sections: list[LegalDocumentSection]
+
+
+class LegalPolicyBundle(BaseModel):
+    operator_name: str
+    contact_email: str
+    production_ready: bool
+    documents: list[LegalDocument]
+
+
+class LegalConsentInput(BaseModel):
+    policy_version: str = Field(min_length=1, max_length=50)
+    age_group: AgeGroup
+    guardian_confirmed: bool = False
+    accepted_documents: list[LegalDocumentKey] = Field(min_length=4, max_length=4)
+
+    @model_validator(mode="after")
+    def validate_consent(self):
+        required = {"terms", "privacy", "minor_protection", "ai_notice"}
+        if set(self.accepted_documents) != required:
+            raise ValueError("all required legal documents must be accepted")
+        if len(self.accepted_documents) != len(set(self.accepted_documents)):
+            raise ValueError("accepted documents must be unique")
+        if self.age_group == "minor_under_14" and not self.guardian_confirmed:
+            raise ValueError("guardian confirmation is required for users under 14")
+        return self
+
+
+class LegalConsentStatus(BaseModel):
+    accepted: bool
+    policy_version: str | None = None
+    age_group: AgeGroup | None = None
+    guardian_confirmed: bool = False
+    accepted_documents: list[LegalDocumentKey] = Field(default_factory=list)
+    accepted_at: datetime | None = None
+    current_policy_version: str
+    requires_renewal: bool
+
+
 class ProfileInput(BaseModel):
     nickname: str = Field(min_length=1, max_length=50)
     grade: Literal["高一", "高二", "高三"] | None = None

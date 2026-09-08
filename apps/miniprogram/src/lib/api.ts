@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
-  AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AuthSession,
-  LearningDashboard, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
+  AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
+  LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -94,6 +94,21 @@ const mapAuthSession = (value: Json): AuthSession => ({
   accessToken: String(value.access_token), expiresIn: Number(value.expires_in),
   user: { id: String((value.user as Json).id), email: String((value.user as Json).email || '') },
   account: mapAccount(value.account as Json),
+});
+const mapLegalPolicyBundle = (value: Json): LegalPolicyBundle => ({
+  operatorName: String(value.operator_name), contactEmail: String(value.contact_email || ''),
+  productionReady: Boolean(value.production_ready),
+  documents: ((value.documents as Json[]) || []).map((document) => ({
+    key: document.key as LegalDocumentKey, title: String(document.title), version: String(document.version),
+    effectiveDate: String(document.effective_date),
+    sections: ((document.sections as Json[]) || []).map((section) => ({ heading: String(section.heading), body: String(section.body) })),
+  })),
+});
+const mapLegalConsent = (value: Json): LegalConsentStatus => ({
+  accepted: Boolean(value.accepted), policyVersion: value.policy_version as string | undefined,
+  ageGroup: value.age_group as AgeGroup | undefined, guardianConfirmed: Boolean(value.guardian_confirmed),
+  acceptedDocuments: (value.accepted_documents as LegalDocumentKey[]) || [], acceptedAt: value.accepted_at as string | undefined,
+  currentPolicyVersion: String(value.current_policy_version), requiresRenewal: Boolean(value.requires_renewal),
 });
 const optionalNumber = (value: unknown) => value == null ? undefined : Number(value);
 const mapProvincePolicy = (value: Json): ProvincePolicy => ({
@@ -203,6 +218,16 @@ export const api = {
   ),
   getAccount: async (token: string) => mapAccount(await request<Json>('/api/v1/account', token)),
   deleteAccount: async (token: string) => request<void>('/api/v1/account', token, 'DELETE', { confirmation: 'DELETE' }),
+  getLegalPolicies: async () => mapLegalPolicyBundle(await request<Json>('/api/v1/legal/policies')),
+  getLegalConsent: async (token: string) => mapLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
+  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean) => mapLegalConsent(
+    await request<Json>('/api/v1/legal/consent', token, 'PUT', {
+      policy_version: policyVersion,
+      age_group: ageGroup,
+      guardian_confirmed: guardianConfirmed,
+      accepted_documents: ['terms', 'privacy', 'minor_protection', 'ai_notice'],
+    }),
+  ),
   getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(mapProvincePolicy),
   getAdmissionsHub: async (token: string, provinceCode = 'ZJ', category = '全部') => mapAdmissionsHub(
     await request<Json>(`/api/v1/admissions/hub?province_code=${encodeURIComponent(provinceCode)}&category=${encodeURIComponent(category)}`, token),
