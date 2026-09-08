@@ -100,6 +100,20 @@ pnpm mini:build
 2. 在服务端配置 `WECHAT_MINIPROGRAM_APP_ID`、`WECHAT_MINIPROGRAM_APP_SECRET` 和至少 32 字符的随机 `SESSION_SIGNING_KEY`。
 3. 在微信公众平台配置 HTTPS request 合法域名；AppSecret 只能放在 FastAPI 服务端。
 
+### 5. 构建 APP 预览版和生产版
+
+V0.44 已在 `apps/mobile/eas.json` 区分 development、preview 和 production，并暂定 Android/iOS 标识为 `com.haidongqing.aitutor`。首次在任一应用商店创建产品前必须确认该标识；商店建档后不应随意更换。
+
+将 `EXPO_PUBLIC_API_URL`、`EXPO_PUBLIC_SUPABASE_URL` 和 `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 配置到对应的 EAS 环境后，在 `apps/mobile` 中执行：
+
+```bash
+eas build --profile preview --platform android
+eas build --profile production --platform android
+eas build --profile production --platform ios
+```
+
+preview 采用内部发放；production 自动递增远端构建号。非开发构建没有 API 默认值，并拒绝非 HTTPS 地址，避免误把指向开发电脑的安装包交给测试用户。Supabase Service Role、模型 Key 和微信 AppSecret 仍只允许存在于服务端。
+
 ## 配置 Supabase
 
 1. 新建 Supabase 项目。

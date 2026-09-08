@@ -47,6 +47,13 @@ V0.44 的账号注销边界：
 - 微信会话只允许解析既有 `account_identities`；注销后的旧会话不能通过普通业务接口自动重建账号，用户必须重新执行微信登录。
 - SQLite 开发库显式删除全部用户根表，Supabase 依赖 `app_users` 外键级联；两种仓库都保留其他用户和公共招生数据。
 
+V0.44 的 APP 构建边界：
+
+- Expo 暂定 Android package 与 iOS Bundle ID 为 `com.haidongqing.aitutor`，首次创建商店记录前必须由运营主体确认。
+- EAS development、preview、production 使用独立构建配置，生产构建号由 EAS 远端自动递增。
+- 开发模式可回退本机 API；非开发构建必须显式提供 HTTPS `EXPO_PUBLIC_API_URL`，避免安装包误连开发电脑或明文接口。
+- `EXPO_PUBLIC_*` 只允许包含客户端可公开配置；Service Role、模型 Key、微信 AppSecret 和签名密钥只能由后端秘密管理服务注入。
+
 V0.5 的志愿边界：
 
 - `admission_programs` 使用 `province_code + admission_year` 分区语义，省级数据与省级规则解耦。

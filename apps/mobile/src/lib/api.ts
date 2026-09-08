@@ -1,12 +1,15 @@
 import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
-const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
 async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
+  if (!baseUrl) throw new ApiError('生产 API 地址尚未配置，请联系管理员。');
+  if (!__DEV__ && !baseUrl.startsWith('https://')) throw new ApiError('生产环境必须使用 HTTPS API。');
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${path}`, {

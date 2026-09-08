@@ -7,8 +7,13 @@
     "scheme": "haidongqing",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "ios": { "supportsTablet": true },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.haidongqing.aitutor",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
     "android": {
+      "package": "com.haidongqing.aitutor",
       "adaptiveIcon": { "backgroundColor": "#F4F7F2" },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
