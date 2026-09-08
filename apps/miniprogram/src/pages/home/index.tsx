@@ -72,5 +72,6 @@ export default function HomePage() {
     {!loading && dashboard?.todayTasks.length === 0 ? <View className='card muted'>App 和小程序共用同一份数据。录入考试并设置目标后即可生成学习计划。</View> : null}
     <Button className='secondary' loading={loading} onClick={() => void load()}>刷新进度</Button>
     {!account?.identities.some((identity) => identity.provider === 'supabase' || identity.provider === 'demo') ? <Button className='linkButton' onClick={() => Taro.navigateTo({ url: '/pages/account-link/index' })}>关联已有 APP 账号</Button> : null}
+    <Button className='linkButton' onClick={() => Taro.navigateTo({ url: '/pages/account/index' })}>账号与隐私</Button>
   </View>;
 }

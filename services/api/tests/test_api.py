@@ -281,6 +281,80 @@ def test_v04_account_link_rejects_expired_code():
         assert response.status_code == 404
 
 
+def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_data():
+    app_headers = {"Authorization": "Bearer demo:demo-delete-target"}
+    other_headers = {"Authorization": "Bearer demo:demo-delete-other"}
+    repository = get_repository()
+    asyncio.run(repository.resolve_identity("wechat_miniprogram", "openid-delete-source"))
+    mini_token = issue_session_token("openid-delete-source", "wechat_miniprogram", get_settings())
+    mini_headers = {"Authorization": f"Bearer {mini_token}"}
+
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=app_headers, json={
+            "nickname": "待注销学生", "grade": "高二", "weakest_subject": "数学",
+        }).status_code == 200
+        assert client.post("/api/v1/exams", headers=app_headers, json={
+            "exam_name": "注销前月考", "exam_date": "2026-09-01", "total_score": 120,
+            "subjects": [{"subject": "数学", "score": 120, "full_score": 150}],
+        }).status_code == 201
+        assert client.put("/api/v1/learning-goal", headers=app_headers, json={
+            "title": "注销前目标", "subject_targets": [
+                {"subject": "数学", "target_score": 135, "full_score": 150},
+            ],
+        }).status_code == 200
+        assert client.post("/api/v1/learning/plan", headers=app_headers, json={}).status_code == 200
+        assert client.post("/api/v1/tutor/chat", headers=app_headers, json={
+            "message": "请记住，我喜欢先看例题。",
+        }).status_code == 200
+        assert client.put("/api/v1/profile", headers=other_headers, json={
+            "nickname": "保留账号", "grade": "高一",
+        }).status_code == 200
+
+        link = client.post("/api/v1/account/link-code", headers=app_headers)
+        claimed = client.post(
+            "/api/v1/account/link-code/claim", headers=mini_headers,
+            json={"code": link.json()["code"]},
+        )
+        assert claimed.status_code == 200
+        linked_headers = {"Authorization": f"Bearer {claimed.json()['access_token']}"}
+
+        rejected = client.request(
+            "DELETE", "/api/v1/account", headers=linked_headers,
+            json={"confirmation": "错误确认"},
+        )
+        assert rejected.status_code == 422
+        assert client.get("/api/v1/profile", headers=linked_headers).status_code == 200
+
+        deleted = client.request(
+            "DELETE", "/api/v1/account", headers=linked_headers,
+            json={"confirmation": "DELETE"},
+        )
+        assert deleted.status_code == 204
+        # A stateless WeChat token issued before deletion must not recreate the account.
+        assert client.get("/api/v1/account", headers=linked_headers).status_code == 401
+        assert client.get("/api/v1/profile", headers=other_headers).json()["nickname"] == "保留账号"
+
+    db = sqlite3.connect(os.environ["DATABASE_PATH"])
+    try:
+        for table, column in (
+            ("app_users", "id"), ("account_identities", "user_id"),
+            ("entitlements", "user_id"), ("ai_usage_daily", "user_id"),
+            ("profiles", "user_id"), ("exams", "user_id"),
+            ("goals", "user_id"), ("study_tasks", "user_id"),
+            ("weekly_reviews", "user_id"), ("conversations", "user_id"),
+            ("student_memories", "user_id"), ("conversation_summaries", "user_id"),
+        ):
+            assert db.execute(
+                f"SELECT count(*) FROM {table} WHERE {column}=?", ("demo-delete-target",),
+            ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM account_identities WHERE provider_subject=?",
+            ("openid-delete-source",),
+        ).fetchone()[0] == 0
+    finally:
+        db.close()
+
+
 def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():
     headers = {"Authorization": "Bearer demo:demo-admissions-zj"}
     with TestClient(app) as client:

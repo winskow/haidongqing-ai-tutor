@@ -194,6 +194,9 @@ const toAdmissionsHub = (value: Json): AdmissionsHubResponse => ({
 export const api = {
   health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
   getAccount: async (token: string) => toAccount(await request<Json>('/api/v1/account', token)),
+  deleteAccount: async (token: string) => request<void>('/api/v1/account', token, {
+    method: 'DELETE', body: JSON.stringify({ confirmation: 'DELETE' }),
+  }),
   createAccountLinkCode: async (token: string): Promise<AccountLinkCode> => {
     const value = await request<Json>('/api/v1/account/link-code', token, { method: 'POST' });
     return { code: String(value.code), expiresAt: String(value.expires_at) };

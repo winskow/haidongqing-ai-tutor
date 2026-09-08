@@ -15,10 +15,11 @@ const providerLabel: Record<IdentityProvider, string> = {
 };
 
 export default function AccountScreen() {
-  const { token, signOut } = useAuth();
+  const { token, signOut, deleteAccount } = useAuth();
   const [account, setAccount] = useState<AccountOverview>();
   const [linkCode, setLinkCode] = useState<AccountLinkCode>();
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -38,6 +39,25 @@ export default function AccountScreen() {
     { text: '取消', style: 'cancel' },
     { text: '退出', style: 'destructive', onPress: () => void signOut().then(() => router.replace('/')) },
   ]);
+
+  const confirmDeletion = () => Alert.alert(
+    '永久注销账号',
+    '注销后，档案、考试、目标、任务、聊天、学习记忆、会员与双端关联都会永久删除，且无法恢复。',
+    [
+      { text: '取消', style: 'cancel' },
+      {
+        text: '永久注销', style: 'destructive', onPress: () => void (async () => {
+          setDeleting(true); setError('');
+          try {
+            await deleteAccount();
+            router.replace('/');
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : '账号注销失败，请稍后重试');
+          } finally { setDeleting(false); }
+        })(),
+      },
+    ],
+  );
 
   return <Screen>
     <Text style={styles.title}>一个账号，两端同步</Text>
@@ -72,6 +92,11 @@ export default function AccountScreen() {
 
     {error ? <Text style={styles.error}>{error}</Text> : null}
     <Button title="退出当前账号" variant="ghost" onPress={logout} />
+    <View style={styles.dangerZone}>
+      <Text style={styles.dangerTitle}>注销账号</Text>
+      <Text style={styles.muted}>申请会立即删除账号及全部个人学习数据。操作完成后无法恢复。</Text>
+      <Button title="永久注销账号" loading={deleting} variant="danger" onPress={confirmDeletion} />
+    </View>
   </Screen>;
 }
 
@@ -94,4 +119,6 @@ const styles = StyleSheet.create({
   code: { color: colors.primary, fontSize: 30, fontWeight: '800', letterSpacing: 3 },
   expiry: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   error: { color: colors.danger, marginVertical: 12 },
+  dangerZone: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 18, paddingTop: 22, paddingBottom: 24, gap: 8 },
+  dangerTitle: { color: colors.danger, fontSize: 16, fontWeight: '800' },
 });

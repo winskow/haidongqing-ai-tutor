@@ -13,7 +13,7 @@ from .config import Settings, get_settings
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
+    AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
@@ -27,7 +27,7 @@ from .tutor import TutorService
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.43.0", docs_url="/docs" if settings.app_env == "development" else None)
+app = FastAPI(title="海冬青升学 AI API", version="0.44.0", docs_url="/docs" if settings.app_env == "development" else None)
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
@@ -64,10 +64,17 @@ async def get_current_user(
     identity: AuthenticatedIdentity = Depends(get_authenticated_identity),
     repository: Repository = Depends(get_repository),
 ) -> CurrentUser:
-    user_id = await repository.resolve_identity(
-        identity.provider, identity.subject, identity.email,
-        settings.free_ai_daily_message_limit,
-    )
+    user_id = await repository.find_identity(identity.provider, identity.subject)
+    if not user_id:
+        # Supabase and local Demo identities are provisioned on their first API call.
+        # WeChat identities are provisioned only by /auth/wechat, so a deleted
+        # account cannot be silently recreated by replaying an old app session.
+        if identity.provider == "wechat_miniprogram":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="账号已注销，请重新登录")
+        user_id = await repository.resolve_identity(
+            identity.provider, identity.subject, identity.email,
+            settings.free_ai_daily_message_limit,
+        )
     return CurrentUser(id=user_id, email=identity.email, provider=identity.provider, subject=identity.subject)
 
 
@@ -82,7 +89,7 @@ async def build_account_overview(user_id: str, repository: Repository) -> Accoun
 @app.get("/health")
 async def health():
     return {
-        "status": "ok", "version": "0.43.0",
+        "status": "ok", "version": "0.44.0",
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
@@ -129,6 +136,20 @@ async def wechat_login(payload: WechatLoginInput, repository: Repository = Depen
 @app.get("/api/v1/account", response_model=AccountOverview)
 async def read_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     return await build_account_overview(user.id, repository)
+
+
+@app.delete("/api/v1/account", status_code=204)
+async def delete_account(payload: AccountDeletionInput, user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    try:
+        await repository.delete_account(user.id, user.provider, user.subject)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except httpx.HTTPError as exc:
+        logger.exception("Account deletion could not finish across the app database and external Auth")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="账号注销尚未完全完成，请重试",
+        ) from exc
 
 
 @app.get("/api/v1/admissions/provinces", response_model=list[ProvincePolicy])

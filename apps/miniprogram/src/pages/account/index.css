@@ -1,0 +1,16 @@
+.page { padding: 54px 36px 80px; min-height: 100vh; box-sizing: border-box; }
+.eyebrow { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }
+.title { display: block; margin-top: 12px; font-size: 46px; font-weight: 800; }
+.copy { display: block; color: #66756c; font-size: 26px; line-height: 1.65; margin: 20px 0 30px; }
+.card { background: white; border-radius: 24px; padding: 28px; margin-bottom: 24px; }
+.cardTitle { display: block; font-size: 28px; font-weight: 800; margin-bottom: 20px; }
+.identity { display: flex; align-items: center; gap: 18px; margin-top: 18px; }
+.dot { color: #176b4d; font-size: 22px; }
+.identityTitle { display: block; font-size: 26px; font-weight: 700; }
+.muted { display: block; color: #66756c; font-size: 23px; margin-top: 6px; }
+.secondary { color: #176b4d; background: #e3eee8; border-radius: 24px; font-size: 28px; font-weight: 700; }
+.dangerCard { margin-top: 42px; padding-top: 30px; border-top: 2px solid #e2e8e4; }
+.dangerTitle { display: block; color: #b42318; font-size: 28px; font-weight: 800; }
+.dangerCopy { display: block; color: #66756c; font-size: 24px; line-height: 1.6; margin: 14px 0 20px; }
+.dangerButton { color: #b42318; background: #fff0ee; border-radius: 24px; font-size: 27px; font-weight: 700; }
+.error { display: block; color: #b42318; font-size: 24px; margin-top: 22px; }

@@ -53,6 +53,10 @@ class AccountLinkClaimInput(BaseModel):
     code: str = Field(min_length=8, max_length=20)
 
 
+class AccountDeletionInput(BaseModel):
+    confirmation: Literal["DELETE"]
+
+
 class ProfileInput(BaseModel):
     nickname: str = Field(min_length=1, max_length=50)
     grade: Literal["高一", "高二", "高三"] | None = None

@@ -41,9 +41,13 @@ class Repository(ABC):
     @abstractmethod
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str: ...
     @abstractmethod
+    async def find_identity(self, provider: str, provider_subject: str) -> str | None: ...
+    @abstractmethod
     async def list_identities(self, user_id: str) -> list[AccountIdentity]: ...
     @abstractmethod
     async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement: ...
+    @abstractmethod
+    async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None: ...
     @abstractmethod
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement: ...
     @abstractmethod
@@ -402,6 +406,14 @@ class SQLiteRepository(Repository):
             )
         return user_id
 
+    async def find_identity(self, provider: str, provider_subject: str) -> str | None:
+        with self._session() as db:
+            row = db.execute(
+                "SELECT user_id FROM account_identities WHERE provider=? AND provider_subject=?",
+                (provider, provider_subject),
+            ).fetchone()
+        return str(row["user_id"]) if row else None
+
     async def list_identities(self, user_id: str) -> list[AccountIdentity]:
         with self._session() as db:
             rows = db.execute(
@@ -434,6 +446,21 @@ class SQLiteRepository(Repository):
             ai_daily_message_limit=limit, ai_messages_used_today=used,
             ai_messages_remaining_today=max(limit - used, 0),
         )
+
+    async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None:
+        del current_provider, current_subject
+        with self._session() as db:
+            if not db.execute("SELECT 1 FROM app_users WHERE id=?", (user_id,)).fetchone():
+                raise LookupError("账号不存在或已经注销")
+            # The local demo schema predates app_users foreign keys for business data,
+            # so remove every user-owned root explicitly. Child rows cascade.
+            for table in (
+                "conversation_summaries", "student_memories", "memory_settings",
+                "weekly_reviews", "study_tasks", "goals", "exams",
+                "conversations", "profiles",
+            ):
+                db.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM app_users WHERE id=?", (user_id,))
 
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
         timestamp = now().isoformat()
@@ -810,7 +837,9 @@ class SQLiteRepository(Repository):
 
 class SupabaseRepository(Repository):
     def __init__(self, url: str, service_key: str):
-        self.base = f"{url.rstrip('/')}/rest/v1"
+        self.project_base = url.rstrip("/")
+        self.base = f"{self.project_base}/rest/v1"
+        self.service_key = service_key
         self.headers = {"apikey": service_key, "Authorization": f"Bearer {service_key}", "Content-Type": "application/json"}
 
     async def _request(self, method: str, path: str, **kwargs) -> Any:
@@ -860,6 +889,13 @@ class SupabaseRepository(Repository):
         )
         return user_id
 
+    async def find_identity(self, provider: str, provider_subject: str) -> str | None:
+        encoded_subject = quote(provider_subject, safe="")
+        rows = await self._request(
+            "GET", f"/account_identities?provider=eq.{provider}&provider_subject=eq.{encoded_subject}&select=user_id&limit=1",
+        )
+        return str(rows[0]["user_id"]) if rows else None
+
     async def list_identities(self, user_id: str) -> list[AccountIdentity]:
         rows = await self._request(
             "GET", f"/account_identities?user_id=eq.{user_id}&select=provider,email&order=created_at.asc",
@@ -888,6 +924,41 @@ class SupabaseRepository(Repository):
             ai_daily_message_limit=limit, ai_messages_used_today=used,
             ai_messages_remaining_today=max(limit - used, 0),
         )
+
+    async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None:
+        identities = await self._request(
+            "GET", f"/account_identities?user_id=eq.{user_id}&select=provider,provider_subject",
+        )
+        auth_subjects = [
+            str(identity["provider_subject"])
+            for identity in identities
+            if identity["provider"] == "supabase"
+        ]
+        auth_subjects.sort(key=lambda subject: subject == current_subject and current_provider == "supabase")
+
+        async def delete_auth_users() -> None:
+            async with httpx.AsyncClient(timeout=10) as client:
+                for subject in auth_subjects:
+                    response = await client.delete(
+                        f"{self.project_base}/auth/v1/admin/users/{quote(subject, safe='')}",
+                        headers=self.headers,
+                    )
+                    if response.status_code != 404:
+                        response.raise_for_status()
+
+        # Preserve a usable retry credential across the two remote operations.
+        # A WeChat session survives Auth cleanup, while a Supabase access token
+        # survives public-data cleanup until its Auth user is deleted.
+        if current_provider != "supabase":
+            await delete_auth_users()
+        rows = await self._request(
+            "DELETE", f"/app_users?id=eq.{user_id}",
+            headers={"Prefer": "return=representation"},
+        )
+        if not rows:
+            raise LookupError("账号不存在或已经注销")
+        if current_provider == "supabase":
+            await delete_auth_users()
 
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
         await self._request(

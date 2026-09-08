@@ -13,6 +13,7 @@ interface AuthValue {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
   saveProfile(profile: StudentProfile): Promise<void>;
 }
 
@@ -86,6 +87,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     else await storage.setSession(null);
     await applySession(null, null);
   };
+  const deleteAccount = async () => {
+    if (!user || !token) throw new Error('登录已失效，请重新登录。');
+    const deletedUserId = user.id;
+    await api.deleteAccount(token);
+    if (supabase) await supabase.auth.signOut({ scope: 'local' });
+    else await storage.setSession(null);
+    await storage.removeProfile(deletedUserId);
+    await applySession(null, null);
+  };
   const saveProfile = async (nextProfile: StudentProfile) => {
     if (!user || !token) throw new Error('登录已失效，请重新登录。');
     await api.saveProfile(token, nextProfile);
@@ -93,7 +103,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setProfile(nextProfile);
   };
 
-  const value: AuthValue = { user, token, profile, loading, isDemoMode: !isSupabaseConfigured, signIn, signUp, signOut, saveProfile };
+  const value: AuthValue = { user, token, profile, loading, isDemoMode: !isSupabaseConfigured, signIn, signUp, signOut, deleteAccount, saveProfile };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

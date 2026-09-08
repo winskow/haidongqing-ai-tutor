@@ -21,4 +21,5 @@ export const storage = {
   },
   setProfile: (userId: string, profile: StudentProfile) =>
     AsyncStorage.setItem(profileKey(userId), JSON.stringify(profile)),
+  removeProfile: (userId: string) => AsyncStorage.removeItem(profileKey(userId)),
 };

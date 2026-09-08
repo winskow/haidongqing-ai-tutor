@@ -10,7 +10,7 @@ export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
-async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' = 'GET', data?: unknown): Promise<T> {
+async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', data?: unknown): Promise<T> {
   try {
     const response = await Taro.request<T | { detail?: unknown }>({
       url: `${API_BASE_URL.replace(/\/$/, '')}${path}`,
@@ -202,6 +202,7 @@ export const api = {
     await request<Json>('/api/v1/account/link-code/claim', token, 'POST', { code }),
   ),
   getAccount: async (token: string) => mapAccount(await request<Json>('/api/v1/account', token)),
+  deleteAccount: async (token: string) => request<void>('/api/v1/account', token, 'DELETE', { confirmation: 'DELETE' }),
   getAdmissionProvinces: async (token: string) => (await request<Json[]>('/api/v1/admissions/provinces', token)).map(mapProvincePolicy),
   getAdmissionsHub: async (token: string, provinceCode = 'ZJ', category = '全部') => mapAdmissionsHub(
     await request<Json>(`/api/v1/admissions/hub?province_code=${encodeURIComponent(provinceCode)}&category=${encodeURIComponent(category)}`, token),
