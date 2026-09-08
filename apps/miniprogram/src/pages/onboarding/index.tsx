@@ -1,5 +1,5 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useLoad } from '@tarojs/taro';
 import { useState } from 'react';
 import type { Grade } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
@@ -12,8 +12,39 @@ export default function OnboardingPage() {
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<Grade>('高一');
   const [minutes, setMinutes] = useState('90');
+  const [province, setProvince] = useState('');
+  const [subjectCombination, setSubjectCombination] = useState('');
+  const [currentTotalScore, setCurrentTotalScore] = useState('');
+  const [rank, setRank] = useState('');
+  const [totalStudents, setTotalStudents] = useState('');
+  const [targetUniversity, setTargetUniversity] = useState('');
+  const [targetMajor, setTargetMajor] = useState('');
+  const [weakestSubject, setWeakestSubject] = useState('');
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useLoad((options) => {
+    setEditing(options.mode === 'edit');
+    const token = session.getToken();
+    if (!token) return;
+    void api.getProfile(token).then((profile) => {
+      setNickname(profile.nickname);
+      setGrade(profile.grade || '高一');
+      setMinutes(String(profile.dailyStudyMinutes ?? 90));
+      setProvince(profile.province || '');
+      setSubjectCombination(profile.subjectCombination || '');
+      setCurrentTotalScore(profile.currentTotalScore == null ? '' : String(profile.currentTotalScore));
+      setRank(profile.rank == null ? '' : String(profile.rank));
+      setTotalStudents(profile.totalStudents == null ? '' : String(profile.totalStudents));
+      setTargetUniversity(profile.targetUniversity || '');
+      setTargetMajor(profile.targetMajor || '');
+      setWeakestSubject(profile.weakestSubject || '');
+      setEditing(true);
+    }).catch(() => undefined);
+  });
+
+  const optionalNumber = (value: string) => value.trim() ? Number(value) : undefined;
 
   const save = async () => {
     const token = session.getToken();
@@ -23,7 +54,15 @@ export default function OnboardingPage() {
     try {
       await api.saveProfile(token, {
         nickname: nickname.trim(), grade,
+        province: province.trim() || undefined,
+        subjectCombination: subjectCombination.trim() || undefined,
+        currentTotalScore: optionalNumber(currentTotalScore),
+        rank: optionalNumber(rank),
+        totalStudents: optionalNumber(totalStudents),
+        targetUniversity: targetUniversity.trim() || undefined,
+        targetMajor: targetMajor.trim() || undefined,
         dailyStudyMinutes: Math.min(Math.max(Number(minutes) || 90, 15), 1440),
+        weakestSubject: weakestSubject.trim() || undefined,
       });
       await Taro.switchTab({ url: '/pages/home/index' });
     } catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败'); }
@@ -31,13 +70,23 @@ export default function OnboardingPage() {
   };
 
   return <View className='onboarding'>
-    <Text className='eyebrow'>第一步</Text>
-    <Text className='title'>建立你的学习档案</Text>
-    <Text className='copy'>这些信息会同时服务于小程序、APP、每日任务和 AI Tutor。</Text>
+    <Text className='eyebrow'>{editing ? '个人信息更正' : '第一步'}</Text>
+    <Text className='title'>{editing ? '更新你的学习档案' : '建立你的学习档案'}</Text>
+    <Text className='copy'>这些信息会同时服务于小程序、APP、每日任务和 AI Tutor，之后可以随时回来修改。</Text>
     <View className='field'><Text className='label'>Tutor 怎么称呼你</Text><Input className='input' maxlength={20} value={nickname} placeholder='例如：小青' onInput={(event) => setNickname(event.detail.value)} /></View>
     <View className='field'><Text className='label'>当前年级</Text><Picker mode='selector' range={grades} value={grades.indexOf(grade)} onChange={(event) => setGrade(grades[Number(event.detail.value)] || '高一')}><View className='picker'>{grade}<Text>⌄</Text></View></Picker></View>
+    <View className='field'><Text className='label'>省份（选填）</Text><Input className='input' maxlength={20} value={province} placeholder='例如：浙江' onInput={(event) => setProvince(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>选科组合（选填）</Text><Input className='input' maxlength={50} value={subjectCombination} placeholder='例如：物理、化学、生物' onInput={(event) => setSubjectCombination(event.detail.value)} /></View>
+    <View className='split'>
+      <View className='half'><Text className='label'>当前总分</Text><Input className='input' type='digit' value={currentTotalScore} onInput={(event) => setCurrentTotalScore(event.detail.value)} /></View>
+      <View className='half'><Text className='label'>年级排名</Text><Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} /></View>
+    </View>
+    <View className='field'><Text className='label'>年级总人数（选填）</Text><Input className='input' type='number' value={totalStudents} onInput={(event) => setTotalStudents(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>目标大学（选填）</Text><Input className='input' maxlength={50} value={targetUniversity} onInput={(event) => setTargetUniversity(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>目标专业（选填）</Text><Input className='input' maxlength={50} value={targetMajor} onInput={(event) => setTargetMajor(event.detail.value)} /></View>
     <View className='field'><Text className='label'>每天可自主学习时间（分钟）</Text><Input className='input' type='number' value={minutes} onInput={(event) => setMinutes(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>当前最薄弱科目（选填）</Text><Input className='input' maxlength={20} value={weakestSubject} onInput={(event) => setWeakestSubject(event.detail.value)} /></View>
     {error ? <Text className='error'>{error}</Text> : null}
-    <Button className='primary' loading={saving} onClick={save}>保存并开始学习</Button>
+    <Button className='primary' loading={saving} onClick={save}>{editing ? '保存更正' : '保存并开始学习'}</Button>
   </View>;
 }
