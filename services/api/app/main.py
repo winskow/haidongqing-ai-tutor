@@ -13,7 +13,7 @@ from .config import Settings, get_settings
 from .providers import MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionScoreLinesResponse, AdmissionsHubResponse,
+    AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, MemoryOverview,
@@ -27,7 +27,7 @@ from .tutor import TutorService
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
-app = FastAPI(title="海冬青升学 AI API", version="0.42.0", docs_url="/docs" if settings.app_env == "development" else None)
+app = FastAPI(title="海冬青升学 AI API", version="0.43.0", docs_url="/docs" if settings.app_env == "development" else None)
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
@@ -82,7 +82,7 @@ async def build_account_overview(user_id: str, repository: Repository) -> Accoun
 @app.get("/health")
 async def health():
     return {
-        "status": "ok", "version": "0.42.0",
+        "status": "ok", "version": "0.43.0",
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
@@ -202,6 +202,22 @@ async def list_admission_score_lines(
 ):
     try:
         return await service.score_lines(province_code, admission_year)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/admissions/rank-table", response_model=AdmissionRankTableResponse)
+async def list_admission_rank_table(
+    province_code: str = Query(default="ZJ", min_length=2, max_length=10),
+    admission_year: int | None = Query(default=None, ge=2020, le=2100),
+    candidate_category: str = Query(default="", max_length=30),
+    score: int | None = Query(default=None, ge=0, le=1500),
+    limit: int = Query(default=1000, ge=1, le=5000),
+    _user: CurrentUser = Depends(get_current_user),
+    service: AdmissionsService = Depends(get_admissions_service),
+):
+    try:
+        return await service.rank_table(province_code, admission_year, candidate_category, score, limit)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

@@ -419,6 +419,45 @@ class AdmissionScoreLinesResponse(BaseModel):
     lines: list[AdmissionScoreLine]
 
 
+class AdmissionRankTableSource(BaseModel):
+    id: str
+    province_code: str
+    admission_year: int
+    track: str
+    candidate_category: str
+    title: str
+    page_url: str
+    download_url: str
+    file_sha256: str = Field(min_length=64, max_length=64)
+    file_size: int = Field(ge=1)
+    row_count: int = Field(ge=1)
+    retrieved_at: datetime
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionRankTableEntry(BaseModel):
+    id: str
+    source_id: str
+    province_code: str
+    admission_year: int
+    track: str
+    candidate_category: str
+    source_row: int = Field(ge=1)
+    score: int = Field(ge=0, le=1500)
+    score_text: str
+    count_at_score: int = Field(ge=0)
+    cumulative_count: int = Field(ge=0)
+    data_status: Literal["official", "expired"]
+
+
+class AdmissionRankTableResponse(BaseModel):
+    province_code: str
+    years: list[int]
+    notice: str
+    sources: list[AdmissionRankTableSource]
+    entries: list[AdmissionRankTableEntry]
+
+
 class AdmissionCoverageDimension(BaseModel):
     key: Literal["score_lines", "admission_history", "rank_table", "admission_plan"]
     label: str
@@ -447,6 +486,8 @@ class AdmissionCoverageReport(BaseModel):
     basic_covered_provinces: int = Field(ge=0)
     history_provinces: int = Field(ge=0)
     score_line_provinces: int = Field(ge=0)
+    rank_table_provinces: int = Field(ge=0)
+    admission_plan_provinces: int = Field(ge=0)
     official_recommendation_ready_provinces: int = Field(ge=0)
     provinces: list[ProvinceAdmissionCoverage]
 

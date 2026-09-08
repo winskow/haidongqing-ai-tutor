@@ -155,6 +155,7 @@ const toAdmissionCoverage = (value: Json): AdmissionCoverageReport => ({
   generatedAt: String(value.generated_at), targetDimensions: (value.target_dimensions as string[]) || [],
   totalProvinces: Number(value.total_provinces), basicCoveredProvinces: Number(value.basic_covered_provinces),
   historyProvinces: Number(value.history_provinces), scoreLineProvinces: Number(value.score_line_provinces),
+  rankTableProvinces: Number(value.rank_table_provinces), admissionPlanProvinces: Number(value.admission_plan_provinces),
   officialRecommendationReadyProvinces: Number(value.official_recommendation_ready_provinces),
   provinces: ((value.provinces as Json[]) || []).map((province) => ({
     provinceCode: String(province.province_code), provinceName: String(province.province_name),

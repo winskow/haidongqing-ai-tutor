@@ -204,6 +204,45 @@ export interface AdmissionScoreLinesResponse {
   lines: AdmissionScoreLine[];
 }
 
+export interface AdmissionRankTableSource {
+  id: string;
+  provinceCode: string;
+  admissionYear: number;
+  track: string;
+  candidateCategory: string;
+  title: string;
+  pageUrl: string;
+  downloadUrl: string;
+  fileSha256: string;
+  fileSize: number;
+  rowCount: number;
+  retrievedAt: string;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionRankTableEntry {
+  id: string;
+  sourceId: string;
+  provinceCode: string;
+  admissionYear: number;
+  track: string;
+  candidateCategory: string;
+  sourceRow: number;
+  score: number;
+  scoreText: string;
+  countAtScore: number;
+  cumulativeCount: number;
+  dataStatus: 'official' | 'expired';
+}
+
+export interface AdmissionRankTableResponse {
+  provinceCode: string;
+  years: number[];
+  notice: string;
+  sources: AdmissionRankTableSource[];
+  entries: AdmissionRankTableEntry[];
+}
+
 export interface AdmissionCoverageDimension {
   key: 'score_lines' | 'admission_history' | 'rank_table' | 'admission_plan';
   label: string;
@@ -232,6 +271,8 @@ export interface AdmissionCoverageReport {
   basicCoveredProvinces: number;
   historyProvinces: number;
   scoreLineProvinces: number;
+  rankTableProvinces: number;
+  admissionPlanProvinces: number;
   officialRecommendationReadyProvinces: number;
   provinces: ProvinceAdmissionCoverage[];
 }

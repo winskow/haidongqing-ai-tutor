@@ -153,7 +153,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.42 · DATA COVERAGE AUDIT</Text>
+      <Text className='eyebrow'>V0.43 · VERIFIED RANK TABLES</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -174,6 +174,7 @@ export default function AdmissionsPage() {
         <View className='coverageMetric'><Text className='coverageValue'>{coverage.basicCoveredProvinces}/{coverage.totalProvinces}</Text><Text className='coverageLabel'>基础覆盖</Text></View>
         <View className='coverageMetric'><Text className='coverageValue'>{coverage.historyProvinces}</Text><Text className='coverageLabel'>有投档历史</Text></View>
         <View className='coverageMetric'><Text className='coverageValue'>{coverage.scoreLineProvinces}</Text><Text className='coverageLabel'>有批次线</Text></View>
+        <View className='coverageMetric'><Text className='coverageValue'>{coverage.rankTableProvinces}</Text><Text className='coverageLabel'>有一分一段</Text></View>
         <View className='coverageMetric'><Text className='coverageValue coverageDanger'>{coverage.officialRecommendationReadyProvinces}</Text><Text className='coverageLabel'>真实推荐就绪</Text></View>
       </View>
       <View className='auditNotice'>! 全国入口已覆盖不等于数据完整。真实推荐需同时具备投档历史、一分一段表和当年招生计划。</View>

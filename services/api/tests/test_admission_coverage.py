@@ -11,6 +11,8 @@ def test_nationwide_manifest_audit_exposes_depth_gaps_without_claiming_recommend
     assert report.basic_covered_provinces == 31
     assert report.history_provinces == 27
     assert report.score_line_provinces == 5
+    assert report.rank_table_provinces == 2
+    assert report.admission_plan_provinces == 0
     assert report.official_recommendation_ready_provinces == 0
     assert len(report.provinces) == 31
 
@@ -24,8 +26,10 @@ def test_nationwide_manifest_audit_exposes_depth_gaps_without_claiming_recommend
     zhejiang = next(item for item in report.provinces if item.province_code == "ZJ")
     assert next(item for item in zhejiang.dimensions if item.key == "score_lines").status == "covered"
     assert next(item for item in zhejiang.dimensions if item.key == "admission_history").status == "covered"
+    assert next(item for item in zhejiang.dimensions if item.key == "rank_table").status == "covered"
     assert not zhejiang.official_recommendation_ready
-    assert {"一分一段表", "当年招生计划"}.issubset(zhejiang.gaps)
+    assert "一分一段表" not in zhejiang.gaps
+    assert "当年招生计划" in zhejiang.gaps
 
 
 def test_every_manifest_maps_to_a_registered_province():

@@ -48,7 +48,7 @@ export default function HomeScreen() {
 
     <Pressable style={styles.admissions} onPress={() => router.push('/admissions')}>
       <View style={styles.admissionsIcon}><Ionicons name="map-outline" size={22} color={colors.primary} /></View>
-      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.42 · 数据覆盖审计</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>全国31地区基础覆盖完成，并可逐省查看投档历史、批次线、一分一段和招生计划缺口</Text></View>
+      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.43 · 数据深度补全</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>全国31地区基础覆盖完成，浙江与山东已接入2026官方一分一段表</Text></View>
       <Ionicons name="chevron-forward" size={19} color={colors.primary} />
     </Pressable>
 

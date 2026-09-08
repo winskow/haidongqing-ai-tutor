@@ -46,6 +46,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert "tie_breaker" in history_columns
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
+            assert db.execute("SELECT count(*) FROM admission_rank_table_sources").fetchone()[0] == 2
+            assert db.execute("SELECT count(*) FROM admission_rank_table_entries").fetchone()[0] == 976
         finally:
             db.close()
     finally:
@@ -82,9 +84,24 @@ def test_v042_admission_coverage_endpoint_reports_basic_coverage_and_real_gaps()
         assert payload["basic_covered_provinces"] == 31
         assert payload["history_provinces"] == 27
         assert payload["score_line_provinces"] == 5
+        assert payload["rank_table_provinces"] == 2
+        assert payload["admission_plan_provinces"] == 0
         assert payload["official_recommendation_ready_provinces"] == 0
         assert len(payload["provinces"]) == 31
         assert client.get("/api/v1/admissions/coverage").status_code == 401
+
+
+def test_v043_rank_table_endpoint_returns_verified_zhejiang_and_shandong_rows():
+    headers = {"Authorization": "Bearer demo:demo-rank-table"}
+    with TestClient(app) as client:
+        zhejiang = client.get("/api/v1/admissions/rank-table?province_code=ZJ&admission_year=2026&score=693", headers=headers)
+        assert zhejiang.status_code == 200
+        assert zhejiang.json()["entries"][0]["cumulative_count"] == 392
+        assert zhejiang.json()["sources"][0]["file_sha256"] == "7097b4da1ecd5f9d378c1a8aad25b0e832acaa8d6a624309716277e50a9f924d"
+        shandong = client.get("/api/v1/admissions/rank-table?province_code=SD&admission_year=2026&score=697", headers=headers)
+        assert shandong.status_code == 200
+        assert shandong.json()["entries"][0]["cumulative_count"] == 56
+        assert client.get("/api/v1/admissions/rank-table?province_code=ZJ").status_code == 401
 
 
 def test_v02_goal_loop():

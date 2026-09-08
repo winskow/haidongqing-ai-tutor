@@ -28,6 +28,7 @@ def as_markdown() -> str:
         "",
         f"基础覆盖：{report.basic_covered_provinces}/{report.total_provinces}；"
         f"投档历史：{report.history_provinces}；批次线：{report.score_line_provinces}；"
+        f"一分一段：{report.rank_table_provinces}；当年计划：{report.admission_plan_provinces}；"
         f"真实推荐就绪：{report.official_recommendation_ready_provinces}。",
         "",
         "| 地区 | 当前层级 | 最新年份 | 缺口 | 下一步 |",

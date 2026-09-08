@@ -162,7 +162,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.42 · DATA COVERAGE AUDIT</Text>
+      <Text style={styles.kicker}>V0.43 · VERIFIED RANK TABLES</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -196,6 +196,7 @@ export default function AdmissionsScreen() {
         <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.basicCoveredProvinces}/{coverage.totalProvinces}</Text><Text style={styles.coverageLabel}>基础覆盖</Text></View>
         <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.historyProvinces}</Text><Text style={styles.coverageLabel}>有投档历史</Text></View>
         <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.scoreLineProvinces}</Text><Text style={styles.coverageLabel}>有批次线</Text></View>
+        <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.rankTableProvinces}</Text><Text style={styles.coverageLabel}>有一分一段</Text></View>
         <View style={styles.coverageMetric}><Text style={[styles.coverageValue, styles.coverageDanger]}>{coverage.officialRecommendationReadyProvinces}</Text><Text style={styles.coverageLabel}>真实推荐就绪</Text></View>
       </View>
       <View style={styles.auditNotice}><Ionicons name="alert-circle-outline" size={19} color={colors.danger} /><Text style={styles.auditNoticeText}>全国入口已覆盖不等于数据完整。真实推荐需同时具备投档历史、一分一段表和当年招生计划。</Text></View>

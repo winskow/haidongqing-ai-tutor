@@ -1,0 +1,23 @@
+{
+  "data_kind": "rank_table",
+  "province_code": "SD",
+  "source_name": "山东省教育招生考试院",
+  "documents": [
+    {
+      "id": "sd-rank-table-2026-all",
+      "admission_year": 2026,
+      "track": "夏季高考普通类",
+      "candidate_category": "全体",
+      "title": "2026年夏季高考文化成绩一分一段表",
+      "page_url": "https://www.sdzk.cn/NewsInfo.aspx?BCID=20&CID=1204&NewsID=7258",
+      "download_url": "https://cdn.sdzk.cn/Floadup/file/20260625/6391799529165570082629463.xls",
+      "expected_sha256": "707cabfd571f1f4362833c379b3fd0351e5a8f6db16a2341d30de2dc59adf59e",
+      "file_size": 86528,
+      "expected_row_count": 548,
+      "normalized_file": "normalized/shandong_2026_rank_table.json",
+      "parser": "shandong_all_xls",
+      "retrieved_at": "2026-09-08T00:00:00Z",
+      "source_note": "官方XLS的全体考生列；保留本段人数和累计人数，选科分列不在本批范围内"
+    }
+  ]
+}

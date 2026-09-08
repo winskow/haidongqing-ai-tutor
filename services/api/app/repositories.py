@@ -14,7 +14,7 @@ import httpx
 
 from .schemas import (
     AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram,
-    AdmissionScoreLine, AdmissionScoreLineSource, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
@@ -60,6 +60,8 @@ class Repository(ABC):
     async def list_admission_sources(self, province_code: str) -> list[AdmissionDataSource]: ...
     @abstractmethod
     async def list_admission_score_lines(self, province_code: str, admission_year: int | None = None) -> tuple[list[AdmissionScoreLineSource], list[AdmissionScoreLine]]: ...
+    @abstractmethod
+    async def list_admission_rank_table(self, province_code: str, admission_year: int | None = None, candidate_category: str = "", score: int | None = None, limit: int = 1000) -> tuple[list[AdmissionRankTableSource], list[AdmissionRankTableEntry]]: ...
     @abstractmethod
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile: ...
     @abstractmethod
@@ -159,6 +161,8 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS admission_historical_results (id TEXT PRIMARY KEY, source_document_id TEXT NOT NULL REFERENCES admission_source_documents(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, source_row INTEGER NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, plan_count INTEGER, admitted_count INTEGER, min_score REAL, min_score_text TEXT, min_rank INTEGER, min_rank_text TEXT, tie_breaker TEXT, data_status TEXT NOT NULL, UNIQUE(source_document_id, source_row));
                 CREATE TABLE IF NOT EXISTS admission_score_line_sources (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, page_sha256 TEXT NOT NULL CHECK(length(page_sha256)=64), page_size INTEGER NOT NULL CHECK(page_size>0), line_count INTEGER NOT NULL CHECK(line_count>=0), retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')));
                 CREATE TABLE IF NOT EXISTS admission_score_lines (id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES admission_score_line_sources(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, category TEXT NOT NULL, line_type TEXT NOT NULL, line_name TEXT NOT NULL, score REAL NOT NULL CHECK(score>=0 AND score<=1500), note TEXT, data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')), UNIQUE(source_id,line_type));
+                CREATE TABLE IF NOT EXISTS admission_rank_table_sources (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, track TEXT NOT NULL, candidate_category TEXT NOT NULL, title TEXT NOT NULL, page_url TEXT NOT NULL UNIQUE, download_url TEXT NOT NULL, file_sha256 TEXT NOT NULL CHECK(length(file_sha256)=64), file_size INTEGER NOT NULL CHECK(file_size>0), row_count INTEGER NOT NULL CHECK(row_count>0), retrieved_at TEXT NOT NULL, data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')));
+                CREATE TABLE IF NOT EXISTS admission_rank_table_entries (id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES admission_rank_table_sources(id) ON DELETE CASCADE, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, track TEXT NOT NULL, candidate_category TEXT NOT NULL, source_row INTEGER NOT NULL, score INTEGER NOT NULL CHECK(score>=0 AND score<=1500), score_text TEXT NOT NULL, count_at_score INTEGER NOT NULL CHECK(count_at_score>=0), cumulative_count INTEGER NOT NULL CHECK(cumulative_count>=0), data_status TEXT NOT NULL CHECK(data_status IN ('official','expired')), UNIQUE(source_id,source_row));
                 CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
                 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, exam_date DESC);
@@ -171,6 +175,7 @@ class SQLiteRepository(Repository):
                 CREATE INDEX IF NOT EXISTS idx_admission_history_lookup ON admission_historical_results(province_code, admission_year DESC, university_name, major_name, min_rank);
                 CREATE INDEX IF NOT EXISTS idx_admission_history_source ON admission_historical_results(source_document_id, source_row);
                 CREATE INDEX IF NOT EXISTS idx_admission_score_lines_lookup ON admission_score_lines(province_code, admission_year DESC, line_type);
+                CREATE INDEX IF NOT EXISTS idx_admission_rank_table_lookup ON admission_rank_table_entries(province_code, admission_year DESC, candidate_category, score DESC);
             """)
             program_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_programs)").fetchall()}
             if "choice_group_code" not in program_columns:
@@ -207,6 +212,35 @@ class SQLiteRepository(Repository):
                                 line["score"], line.get("note"), "official",
                             ),
                         )
+            rank_table_manifests = sorted(
+                (Path(__file__).resolve().parents[1] / "data_sources").glob("*_rank_table.json")
+            )
+            for manifest_path in rank_table_manifests:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for document in manifest["documents"]:
+                    normalized_path = manifest_path.parent / document["normalized_file"]
+                    rows = json.loads(normalized_path.read_text(encoding="utf-8"))
+                    if len(rows) != document["expected_row_count"]:
+                        raise RuntimeError(f"{document['title']} 规范化行数与清单不一致")
+                    db.execute(
+                        "INSERT OR REPLACE INTO admission_rank_table_sources(id,province_code,admission_year,track,candidate_category,title,page_url,download_url,file_sha256,file_size,row_count,retrieved_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (
+                            document["id"], manifest["province_code"], document["admission_year"],
+                            document["track"], document["candidate_category"], document["title"],
+                            document["page_url"], document["download_url"], document["expected_sha256"],
+                            document["file_size"], len(rows), document["retrieved_at"], "official",
+                        ),
+                    )
+                    db.execute("DELETE FROM admission_rank_table_entries WHERE source_id=?", (document["id"],))
+                    db.executemany(
+                        "INSERT INTO admission_rank_table_entries(id,source_id,province_code,admission_year,track,candidate_category,source_row,score,score_text,count_at_score,cumulative_count,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        [(
+                            f"{document['id']}-{row['source_row']}", document["id"], manifest["province_code"],
+                            document["admission_year"], document["track"], document["candidate_category"],
+                            row["source_row"], row["score"], row["score_text"], row["count_at_score"],
+                            row["cumulative_count"], "official",
+                        ) for row in rows],
+                    )
             for program in DEMO_ADMISSION_PROGRAMS:
                 payload = {**program, "required_subjects": json.dumps(program["required_subjects"], ensure_ascii=False)}
                 columns = ",".join(payload)
@@ -320,6 +354,24 @@ class SQLiteRepository(Repository):
             [AdmissionScoreLineSource(**dict(row)) for row in source_rows],
             [AdmissionScoreLine(**dict(row)) for row in line_rows],
         )
+
+    async def list_admission_rank_table(self, province_code: str, admission_year: int | None = None, candidate_category: str = "", score: int | None = None, limit: int = 1000) -> tuple[list[AdmissionRankTableSource], list[AdmissionRankTableEntry]]:
+        source_clause = "province_code=? AND data_status='official'"
+        entry_clause = "province_code=? AND data_status='official'"
+        source_values: list[Any] = [province_code.upper()]
+        entry_values: list[Any] = [province_code.upper()]
+        if admission_year is not None:
+            source_clause += " AND admission_year=?"; entry_clause += " AND admission_year=?"
+            source_values.append(admission_year); entry_values.append(admission_year)
+        if candidate_category.strip():
+            source_clause += " AND candidate_category=?"; entry_clause += " AND candidate_category=?"
+            source_values.append(candidate_category.strip()); entry_values.append(candidate_category.strip())
+        if score is not None:
+            entry_clause += " AND score=?"; entry_values.append(score)
+        with self._session() as db:
+            sources = db.execute(f"SELECT * FROM admission_rank_table_sources WHERE {source_clause} ORDER BY admission_year DESC,candidate_category", tuple(source_values)).fetchall()
+            entries = db.execute(f"SELECT * FROM admission_rank_table_entries WHERE {entry_clause} ORDER BY admission_year DESC,candidate_category,score DESC LIMIT ?", (*entry_values, max(1, min(limit, 5000)))).fetchall()
+        return ([AdmissionRankTableSource(**dict(row)) for row in sources], [AdmissionRankTableEntry(**dict(row)) for row in entries])
 
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str:
         timestamp = now().isoformat()
@@ -924,6 +976,25 @@ class SupabaseRepository(Repository):
         return (
             [AdmissionScoreLineSource(**row) for row in source_rows],
             [AdmissionScoreLine(**row) for row in line_rows],
+        )
+
+    async def list_admission_rank_table(self, province_code: str, admission_year: int | None = None, candidate_category: str = "", score: int | None = None, limit: int = 1000) -> tuple[list[AdmissionRankTableSource], list[AdmissionRankTableEntry]]:
+        province = quote(province_code.upper(), safe="")
+        filters = f"province_code=eq.{province}&data_status=eq.official"
+        if admission_year is not None:
+            filters += f"&admission_year=eq.{admission_year}"
+        if candidate_category.strip():
+            filters += f"&candidate_category=eq.{quote(candidate_category.strip(), safe='')}"
+        source_rows = await self._request(
+            "GET", f"/admission_rank_table_sources?{filters}&select=*&order=admission_year.desc,candidate_category.asc",
+        )
+        entry_filters = filters + (f"&score=eq.{score}" if score is not None else "")
+        entry_rows = await self._request(
+            "GET", f"/admission_rank_table_entries?{entry_filters}&select=*&order=admission_year.desc,candidate_category.asc,score.desc&limit={max(1, min(limit, 5000))}",
+        )
+        return (
+            [AdmissionRankTableSource(**row) for row in source_rows],
+            [AdmissionRankTableEntry(**row) for row in entry_rows],
         )
 
     async def upsert_profile(self, user_id: str, data: ProfileInput) -> Profile:

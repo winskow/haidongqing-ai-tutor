@@ -1,0 +1,23 @@
+{
+  "data_kind": "rank_table",
+  "province_code": "ZJ",
+  "source_name": "浙江省教育考试院",
+  "documents": [
+    {
+      "id": "zj-rank-table-2026-general",
+      "admission_year": 2026,
+      "track": "普通类",
+      "candidate_category": "普通类总分",
+      "title": "浙江省2026年普通高校招生成绩分数段表（总分）",
+      "page_url": "https://www.zjzs.net/art/2026/6/26/art_45_12452.html",
+      "download_url": "https://www.zjzs.net/module/download/downfile.jsp?classid=0&filename=2af4db3ba885492fa7a607469eb75800.pdf",
+      "expected_sha256": "7097b4da1ecd5f9d378c1a8aad25b0e832acaa8d6a624309716277e50a9f924d",
+      "file_size": 174896,
+      "expected_row_count": 428,
+      "normalized_file": "normalized/zhejiang_2026_rank_table.json",
+      "parser": "zhejiang_total_pdf",
+      "retrieved_at": "2026-09-08T00:00:00Z",
+      "source_note": "文本型PDF；逐表抽取总分、人数、累计人数，并校验分数严格递减与累计人数单调递增"
+    }
+  ]
+}

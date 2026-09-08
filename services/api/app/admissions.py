@@ -2,7 +2,7 @@ from abc import ABC
 
 from .repositories import Repository
 from .schemas import (
-    AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
+    AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionRecommendation, AdmissionRecommendationInput,
     AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy,
 )
 from .admission_coverage import build_admission_coverage_report
@@ -683,6 +683,24 @@ class AdmissionsService:
         )
         return AdmissionScoreLinesResponse(
             province_code=adapter.policy.code, years=years, notice=notice, sources=sources, lines=lines,
+        )
+
+    async def rank_table(self, province_code: str, admission_year: int | None = None, candidate_category: str = "", score: int | None = None, limit: int = 1000) -> AdmissionRankTableResponse:
+        adapter = self._policy(province_code)
+        sources, entries = await self.repository.list_admission_rank_table(
+            adapter.policy.code, admission_year, candidate_category, score, limit,
+        )
+        years = sorted({source.admission_year for source in sources}, reverse=True)
+        notices = {
+            "ZJ": "浙江普通类总分一分一段表；累计人数可用于估算同分位次区间，不代表录取概率。",
+            "SD": "山东夏季高考文化成绩一分一段表的全体考生口径；选科要求仍须结合招生计划单独校验。",
+        }
+        return AdmissionRankTableResponse(
+            province_code=adapter.policy.code,
+            years=years,
+            notice=notices.get(adapter.policy.code, "当前地区尚未接入经过核验的一分一段表。"),
+            sources=sources,
+            entries=entries,
         )
 
     async def recommend(self, data: AdmissionRecommendationInput) -> AdmissionRecommendationResponse:
