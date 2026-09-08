@@ -2,9 +2,10 @@ from abc import ABC
 
 from .repositories import Repository
 from .schemas import (
-    AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
+    AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendation, AdmissionRecommendationInput,
     AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy,
 )
+from .admission_coverage import build_admission_coverage_report
 from .repositories import now
 
 
@@ -538,6 +539,7 @@ ADMISSION_FEATURES = [
     AdmissionFeature(key="early_batch", title="提前批", description="政策与报考提醒", icon="calendar", group="special", status="official_reference", category_filter="志愿填报"),
     AdmissionFeature(key="rank", title="位次查询", description="按位次生成候选池", icon="trending-up", group="planning", status="active"),
     AdmissionFeature(key="batch_lines", title="批次线", description="官方分数线入口", icon="stats-chart", group="planning", status="official_reference", category_filter="浙江"),
+    AdmissionFeature(key="data_coverage", title="数据体检", description="全国覆盖与缺口审计", icon="analytics", group="planning", status="active"),
     AdmissionFeature(key="subjects", title="选科助手", description="校验专业选科要求", icon="checkbox", group="planning", status="active"),
     AdmissionFeature(key="major_fit", title="专业定位", description="兴趣能力测评待建设", icon="locate", group="planning", status="planned"),
     AdmissionFeature(key="strong_base", title="强基计划", description="简章与报考流程", icon="ribbon", group="special", status="official_reference", category_filter="强基计划"),
@@ -588,6 +590,9 @@ class AdmissionsService:
 
     def list_policies(self) -> list[ProvincePolicy]:
         return [adapter.policy for adapter in PROVINCE_POLICIES.values()]
+
+    def coverage(self) -> AdmissionCoverageReport:
+        return build_admission_coverage_report(self.list_policies())
 
     async def hub(self, province_code: str = "ZJ", category: str = "全部", limit: int = 30) -> AdmissionsHubResponse:
         adapter = self._policy(province_code)

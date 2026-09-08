@@ -204,6 +204,38 @@ export interface AdmissionScoreLinesResponse {
   lines: AdmissionScoreLine[];
 }
 
+export interface AdmissionCoverageDimension {
+  key: 'score_lines' | 'admission_history' | 'rank_table' | 'admission_plan';
+  label: string;
+  status: 'covered' | 'partial' | 'missing';
+  years: number[];
+  documentCount: number;
+  recordCount?: number;
+  note: string;
+}
+
+export interface ProvinceAdmissionCoverage {
+  provinceCode: string;
+  provinceName: string;
+  coverageLevel: 'uncovered' | 'reference_only' | 'history_partial' | 'history_multi_year' | 'core_ready';
+  latestYear?: number;
+  officialRecommendationReady: boolean;
+  dimensions: AdmissionCoverageDimension[];
+  gaps: string[];
+  nextAction: string;
+}
+
+export interface AdmissionCoverageReport {
+  generatedAt: string;
+  targetDimensions: string[];
+  totalProvinces: number;
+  basicCoveredProvinces: number;
+  historyProvinces: number;
+  scoreLineProvinces: number;
+  officialRecommendationReadyProvinces: number;
+  provinces: ProvinceAdmissionCoverage[];
+}
+
 export interface StudentProfile {
   nickname: string;
   grade?: Grade;

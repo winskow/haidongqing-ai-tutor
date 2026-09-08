@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ExamRecord, LearningDashboard, LearningGoal, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -151,6 +151,27 @@ const toAdmissionScoreLines = (value: Json): AdmissionScoreLinesResponse => ({
     dataStatus: item.data_status as 'official' | 'expired',
   })),
 });
+const toAdmissionCoverage = (value: Json): AdmissionCoverageReport => ({
+  generatedAt: String(value.generated_at), targetDimensions: (value.target_dimensions as string[]) || [],
+  totalProvinces: Number(value.total_provinces), basicCoveredProvinces: Number(value.basic_covered_provinces),
+  historyProvinces: Number(value.history_provinces), scoreLineProvinces: Number(value.score_line_provinces),
+  officialRecommendationReadyProvinces: Number(value.official_recommendation_ready_provinces),
+  provinces: ((value.provinces as Json[]) || []).map((province) => ({
+    provinceCode: String(province.province_code), provinceName: String(province.province_name),
+    coverageLevel: province.coverage_level as AdmissionCoverageReport['provinces'][number]['coverageLevel'],
+    latestYear: province.latest_year == null ? undefined : Number(province.latest_year),
+    officialRecommendationReady: Boolean(province.official_recommendation_ready),
+    gaps: (province.gaps as string[]) || [], nextAction: String(province.next_action),
+    dimensions: ((province.dimensions as Json[]) || []).map((dimension) => ({
+      key: dimension.key as AdmissionCoverageReport['provinces'][number]['dimensions'][number]['key'],
+      label: String(dimension.label),
+      status: dimension.status as AdmissionCoverageReport['provinces'][number]['dimensions'][number]['status'],
+      years: (dimension.years as number[]) || [], documentCount: Number(dimension.document_count),
+      recordCount: dimension.record_count == null ? undefined : Number(dimension.record_count),
+      note: String(dimension.note),
+    })),
+  })),
+});
 const toAdmissionFeature = (value: Json): AdmissionFeature => ({
   key: String(value.key), title: String(value.title), description: String(value.description), icon: String(value.icon),
   group: value.group as AdmissionFeature['group'], status: value.status as AdmissionFeature['status'],
@@ -193,6 +214,9 @@ export const api = {
     const query = new URLSearchParams({ province_code: provinceCode });
     return toAdmissionScoreLines(await request<Json>(`/api/v1/admissions/score-lines?${query}`, token));
   },
+  getAdmissionCoverage: async (token: string) => toAdmissionCoverage(
+    await request<Json>('/api/v1/admissions/coverage', token),
+  ),
   recommendAdmissions: async (token: string, input: { provinceCode?: string; rank: number; score?: number; selectedSubjects: string[]; keyword?: string; limit?: number }) => toAdmissionResponse(await request<Json>('/api/v1/admissions/recommendations', token, {
     method: 'POST', body: JSON.stringify({ province_code: input.provinceCode || 'ZJ', rank: input.rank, score: input.score, selected_subjects: input.selectedSubjects, keyword: input.keyword, limit: input.limit || 30 }),
   })),

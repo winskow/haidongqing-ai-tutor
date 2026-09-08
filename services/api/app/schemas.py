@@ -419,6 +419,38 @@ class AdmissionScoreLinesResponse(BaseModel):
     lines: list[AdmissionScoreLine]
 
 
+class AdmissionCoverageDimension(BaseModel):
+    key: Literal["score_lines", "admission_history", "rank_table", "admission_plan"]
+    label: str
+    status: Literal["covered", "partial", "missing"]
+    years: list[int] = Field(default_factory=list)
+    document_count: int = Field(default=0, ge=0)
+    record_count: int | None = Field(default=None, ge=0)
+    note: str
+
+
+class ProvinceAdmissionCoverage(BaseModel):
+    province_code: str
+    province_name: str
+    coverage_level: Literal["uncovered", "reference_only", "history_partial", "history_multi_year", "core_ready"]
+    latest_year: int | None = None
+    official_recommendation_ready: bool
+    dimensions: list[AdmissionCoverageDimension]
+    gaps: list[str]
+    next_action: str
+
+
+class AdmissionCoverageReport(BaseModel):
+    generated_at: date
+    target_dimensions: list[str]
+    total_provinces: int = Field(ge=0)
+    basic_covered_provinces: int = Field(ge=0)
+    history_provinces: int = Field(ge=0)
+    score_line_provinces: int = Field(ge=0)
+    official_recommendation_ready_provinces: int = Field(ge=0)
+    provinces: list[ProvinceAdmissionCoverage]
+
+
 class AdmissionRecommendationInput(BaseModel):
     province_code: str = Field(default="ZJ", min_length=2, max_length=10)
     admission_year: int | None = Field(default=None, ge=2020, le=2100)

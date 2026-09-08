@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
+import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
 import { colors, radius } from '@/theme';
 
 const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
@@ -15,7 +15,9 @@ const featureIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
   school: 'school-outline', book: 'book-outline', briefcase: 'briefcase-outline', calendar: 'calendar-outline',
   'trending-up': 'trending-up-outline', 'stats-chart': 'stats-chart-outline', checkbox: 'checkbox-outline',
   locate: 'locate-outline', ribbon: 'ribbon-outline', shield: 'shield-checkmark-outline',
+  analytics: 'analytics-outline',
 };
+const coverageStatus = { covered: '已覆盖', partial: '部分覆盖', missing: '缺失' } as const;
 const provinceCodes = [
   ['广东', 'GD'], ['江苏', 'JS'], ['山东', 'SD'], ['山西', 'SX'], ['河南', 'HA'], ['河北', 'HB'],
   ['北京', 'BJ'], ['上海', 'SH'], ['天津', 'TJ'],
@@ -75,6 +77,8 @@ export default function AdmissionsScreen() {
   const [history, setHistory] = useState<AdmissionHistoryResponse>();
   const [scoreLines, setScoreLines] = useState<AdmissionScoreLinesResponse>();
   const [scoreLinesLoading, setScoreLinesLoading] = useState(false);
+  const [coverage, setCoverage] = useState<AdmissionCoverageReport>();
+  const [coverageLoading, setCoverageLoading] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -102,6 +106,13 @@ export default function AdmissionsScreen() {
       Alert.alert(`${feature.title}正在建设`, `${feature.description}。入口已经预留，接入权威数据后会直接开放。`);
       return;
     }
+    if (feature.key === 'data_coverage' && token) {
+      setCoverageLoading(true);
+      try { setCoverage(await api.getAdmissionCoverage(token)); }
+      catch (reason) { Alert.alert('数据体检加载失败', reason instanceof Error ? reason.message : '请稍后重试'); }
+      finally { setCoverageLoading(false); }
+      return;
+    }
     if (feature.key === 'batch_lines' && feature.status === 'active' && token) {
       setScoreLinesLoading(true);
       try {
@@ -125,6 +136,7 @@ export default function AdmissionsScreen() {
   }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 }, [result]);
   const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || provinceCodes.find(([, code]) => code === provinceCode)?.[0] || '浙江';
   const officialSourceName = officialSourceNames[provinceCode] || '省级教育考试院';
+  const provinceCoverage = coverage?.provinces.find((item) => item.provinceCode === provinceCode);
 
   const generate = async () => {
     if (!token) return;
@@ -150,7 +162,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.41 · OFFICIAL ADMISSION DATA</Text>
+      <Text style={styles.kicker}>V0.42 · DATA COVERAGE AUDIT</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -176,6 +188,27 @@ export default function AdmissionsScreen() {
         </Pressable>)}
       </View>
     </View>
+
+    {coverageLoading ? <View style={styles.empty}><Text style={styles.muted}>正在生成全国数据缺口报告…</Text></View> : null}
+    {coverage ? <View style={styles.coverageSection}>
+      <View style={styles.sectionRow}><Text style={styles.sectionCompact}>全国数据体检</Text><Text style={styles.sectionHint}>{coverage.generatedAt}</Text></View>
+      <View style={styles.coverageSummary}>
+        <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.basicCoveredProvinces}/{coverage.totalProvinces}</Text><Text style={styles.coverageLabel}>基础覆盖</Text></View>
+        <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.historyProvinces}</Text><Text style={styles.coverageLabel}>有投档历史</Text></View>
+        <View style={styles.coverageMetric}><Text style={styles.coverageValue}>{coverage.scoreLineProvinces}</Text><Text style={styles.coverageLabel}>有批次线</Text></View>
+        <View style={styles.coverageMetric}><Text style={[styles.coverageValue, styles.coverageDanger]}>{coverage.officialRecommendationReadyProvinces}</Text><Text style={styles.coverageLabel}>真实推荐就绪</Text></View>
+      </View>
+      <View style={styles.auditNotice}><Ionicons name="alert-circle-outline" size={19} color={colors.danger} /><Text style={styles.auditNoticeText}>全国入口已覆盖不等于数据完整。真实推荐需同时具备投档历史、一分一段表和当年招生计划。</Text></View>
+      {provinceCoverage ? <View style={styles.coverageCard}>
+        <View style={styles.coverageHeader}><Text style={styles.policyTitle}>{provinceCoverage.provinceName}</Text><Text style={styles.coverageLatest}>{provinceCoverage.latestYear || '—'} 最新</Text></View>
+        {provinceCoverage.dimensions.map((dimension) => <View style={styles.dimensionRow} key={dimension.key}>
+          <View style={styles.dimensionText}><Text style={styles.dimensionLabel}>{dimension.label}</Text><Text style={styles.dimensionMeta}>{dimension.years.length ? dimension.years.join(' / ') : dimension.note}</Text></View>
+          <Text style={[styles.dimensionStatus, dimension.status === 'covered' ? styles.dimensionCovered : dimension.status === 'partial' ? styles.dimensionPartial : styles.dimensionMissing]}>{coverageStatus[dimension.status]}</Text>
+        </View>)}
+        <Text style={styles.nextAction}>下一步：{provinceCoverage.nextAction}</Text>
+      </View> : null}
+      <Text style={styles.priorityText}>最高优先级：{coverage.provinces.filter((item) => item.coverageLevel === 'reference_only').map((item) => item.provinceName.replace(/(自治区|省|市)$/, '')).join('、')}补齐院校/专业组投档历史。</Text>
+    </View> : null}
 
     {scoreLinesLoading ? <View style={styles.empty}><Text style={styles.muted}>正在核对官方分段线…</Text></View> : null}
     {scoreLines?.lines.length ? <View style={styles.scoreLinesSection}>
@@ -274,6 +307,8 @@ const styles = StyleSheet.create({
   link: { color: colors.primary, fontWeight: '700', fontSize: 12 }, section: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 24, marginBottom: 14 },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 12, gap: 12 }, sectionCompact: { color: colors.text, fontWeight: '800', fontSize: 19 }, sectionHint: { color: colors.textMuted, fontSize: 10, flex: 1, textAlign: 'right' },
   toolCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 8 }, toolGrid: { flexDirection: 'row', flexWrap: 'wrap' }, toolItem: { width: '20%', alignItems: 'center', paddingHorizontal: 2, paddingVertical: 8 }, toolIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }, toolIconPlanned: { backgroundColor: colors.surfaceMuted }, toolTitle: { color: colors.text, fontSize: 11, fontWeight: '700', marginTop: 7, textAlign: 'center' }, toolStatus: { fontSize: 8, marginTop: 3 }, statusActive: { color: colors.primary }, statusOfficial: { color: '#2C6687' }, statusPlanned: { color: colors.textMuted },
+  coverageSection: { marginBottom: 8 }, coverageSummary: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }, coverageMetric: { width: '50%', alignItems: 'center', paddingVertical: 14 }, coverageValue: { color: colors.primary, fontSize: 22, fontWeight: '800' }, coverageDanger: { color: colors.danger }, coverageLabel: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
+  auditNotice: { flexDirection: 'row', gap: 9, backgroundColor: '#FAEDEA', borderRadius: radius.md, padding: 14, marginBottom: 10 }, auditNoticeText: { flex: 1, color: colors.danger, fontSize: 11, lineHeight: 18 }, coverageCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 16 }, coverageHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }, coverageLatest: { color: colors.primary, fontSize: 10, fontWeight: '700' }, dimensionRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.border }, dimensionText: { flex: 1, paddingRight: 8 }, dimensionLabel: { color: colors.text, fontWeight: '700', fontSize: 12 }, dimensionMeta: { color: colors.textMuted, fontSize: 9, lineHeight: 14, marginTop: 2 }, dimensionStatus: { fontSize: 9, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill }, dimensionCovered: { color: colors.primary, backgroundColor: colors.primarySoft }, dimensionPartial: { color: '#8A5A16', backgroundColor: '#F7EEDB' }, dimensionMissing: { color: colors.danger, backgroundColor: '#FAEDEA' }, nextAction: { color: colors.textMuted, fontSize: 11, lineHeight: 18, marginTop: 10 }, priorityText: { color: colors.danger, fontSize: 10, lineHeight: 17, marginTop: 9 },
   muted: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, notice: { flexDirection: 'row', gap: 10, backgroundColor: '#FAEDEA', borderRadius: radius.md, padding: 15, marginTop: 20 }, noticeText: { flex: 1, color: colors.danger, fontSize: 12, lineHeight: 19 },
   officialNotice: { flexDirection: 'row', gap: 9, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14, marginBottom: 12 }, officialNoticeText: { flex: 1, color: colors.primary, fontSize: 11, lineHeight: 18 },
   historyCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 15, marginBottom: 10 }, historyTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }, historyYear: { color: colors.primary, fontWeight: '800', fontSize: 11 }, historyCode: { color: colors.textMuted, fontSize: 10 }, historyMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }, historyMetric: { color: colors.textMuted, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10 },

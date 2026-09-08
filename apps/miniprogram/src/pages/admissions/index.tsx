@@ -1,7 +1,7 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
+import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -10,7 +10,9 @@ const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item)
 const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
+  data_coverage: '检',
 };
+const coverageStatus = { covered: '已覆盖', partial: '部分覆盖', missing: '缺失' } as const;
 const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS', 'AH', 'QH', 'YN', 'FJ']);
 const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS', 'QH', 'YN', 'FJ']);
 const officialProvinceNames: Record<string, string> = {
@@ -58,6 +60,8 @@ export default function AdmissionsPage() {
   const [history, setHistory] = useState<AdmissionHistoryResponse | null>(null);
   const [scoreLines, setScoreLines] = useState<AdmissionScoreLinesResponse | null>(null);
   const [scoreLinesLoading, setScoreLinesLoading] = useState(false);
+  const [coverage, setCoverage] = useState<AdmissionCoverageReport | null>(null);
+  const [coverageLoading, setCoverageLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -89,6 +93,15 @@ export default function AdmissionsPage() {
   const openFeature = async (feature: AdmissionFeature) => {
     if (feature.status === 'planned') {
       void Taro.showModal({ title: `${feature.title}正在建设`, content: `${feature.description}。入口已预留，权威数据准备完成后开放。`, showCancel: false });
+      return;
+    }
+    if (feature.key === 'data_coverage') {
+      const token = session.getToken();
+      if (!token) return;
+      setCoverageLoading(true); setError('');
+      try { setCoverage(await api.getAdmissionCoverage(token)); }
+      catch (reason) { setError(reason instanceof Error ? reason.message : '数据体检加载失败'); }
+      finally { setCoverageLoading(false); }
       return;
     }
     if (feature.key === 'batch_lines' && feature.status === 'active') {
@@ -136,10 +149,11 @@ export default function AdmissionsPage() {
   }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 };
   const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || officialProvinceNames[provinceCode] || '浙江';
   const officialSourceName = officialSourceNames[provinceCode] || '省级教育考试院';
+  const provinceCoverage = coverage?.provinces.find((item) => item.provinceCode === provinceCode);
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.41 · OFFICIAL ADMISSION DATA</Text>
+      <Text className='eyebrow'>V0.42 · DATA COVERAGE AUDIT</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
@@ -153,6 +167,26 @@ export default function AdmissionsPage() {
         <Text className={`toolStatus status-${feature.status}`}>{feature.status === 'active' ? '可用' : feature.status === 'official_reference' ? '官方' : '建设中'}</Text>
       </View>)}
     </View>
+    {coverageLoading ? <View className='card muted coverageLoading'>正在生成全国数据缺口报告…</View> : null}
+    {coverage ? <View className='coverageSection'>
+      <View className='sectionHead'><Text className='sectionTitle compact'>全国数据体检</Text><Text className='sectionNote'>{coverage.generatedAt}</Text></View>
+      <View className='coverageSummary card'>
+        <View className='coverageMetric'><Text className='coverageValue'>{coverage.basicCoveredProvinces}/{coverage.totalProvinces}</Text><Text className='coverageLabel'>基础覆盖</Text></View>
+        <View className='coverageMetric'><Text className='coverageValue'>{coverage.historyProvinces}</Text><Text className='coverageLabel'>有投档历史</Text></View>
+        <View className='coverageMetric'><Text className='coverageValue'>{coverage.scoreLineProvinces}</Text><Text className='coverageLabel'>有批次线</Text></View>
+        <View className='coverageMetric'><Text className='coverageValue coverageDanger'>{coverage.officialRecommendationReadyProvinces}</Text><Text className='coverageLabel'>真实推荐就绪</Text></View>
+      </View>
+      <View className='auditNotice'>! 全国入口已覆盖不等于数据完整。真实推荐需同时具备投档历史、一分一段表和当年招生计划。</View>
+      {provinceCoverage ? <View className='coverageCard card'>
+        <View className='coverageHeader'><Text className='cardTitle'>{provinceCoverage.provinceName}</Text><Text className='coverageLatest'>{provinceCoverage.latestYear || '—'} 最新</Text></View>
+        {provinceCoverage.dimensions.map((dimension) => <View className='dimensionRow' key={dimension.key}>
+          <View className='dimensionText'><Text className='dimensionLabel'>{dimension.label}</Text><Text className='dimensionMeta'>{dimension.years.length ? dimension.years.join(' / ') : dimension.note}</Text></View>
+          <Text className={`dimensionStatus dimension-${dimension.status}`}>{coverageStatus[dimension.status]}</Text>
+        </View>)}
+        <Text className='nextAction'>下一步：{provinceCoverage.nextAction}</Text>
+      </View> : null}
+      <Text className='priorityText'>最高优先级：{coverage.provinces.filter((item) => item.coverageLevel === 'reference_only').map((item) => item.provinceName.replace(/(自治区|省|市)$/, '')).join('、')}补齐院校/专业组投档历史。</Text>
+    </View> : null}
     {scoreLinesLoading ? <View className='card muted scoreLinesLoading'>正在核对官方分段线…</View> : null}
     {scoreLines?.lines.length ? <View className='scoreLinesSection'>
       <View className='sectionHead'><Text className='sectionTitle compact'>{provinceName}普通类官方批次线</Text><Text className='sectionNote'>{scoreLines.years.join(' / ')}</Text></View>

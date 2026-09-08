@@ -72,6 +72,21 @@ def test_rejects_missing_token():
         assert client.get("/api/v1/profile").status_code == 401
 
 
+def test_v042_admission_coverage_endpoint_reports_basic_coverage_and_real_gaps():
+    headers = {"Authorization": "Bearer demo:demo-coverage-audit"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/coverage", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["total_provinces"] == 31
+        assert payload["basic_covered_provinces"] == 31
+        assert payload["history_provinces"] == 27
+        assert payload["score_line_provinces"] == 5
+        assert payload["official_recommendation_ready_provinces"] == 0
+        assert len(payload["provinces"]) == 31
+        assert client.get("/api/v1/admissions/coverage").status_code == 401
+
+
 def test_v02_goal_loop():
     headers = {"Authorization": "Bearer demo:demo-goal-loop"}
     with TestClient(app) as client:
@@ -296,7 +311,9 @@ def test_v06_admissions_hub_exposes_features_and_official_content():
         assert response.status_code == 200
         payload = response.json()
         assert payload["policy"]["code"] == "ZJ"
-        assert len(payload["features"]) == 10
+        assert len(payload["features"]) == 11
+        coverage_feature = next(feature for feature in payload["features"] if feature["key"] == "data_coverage")
+        assert coverage_feature["status"] == "active"
         assert {item["status"] for item in payload["features"]} == {"active", "official_reference", "planned"}
         assert "志愿填报" in payload["categories"]
         assert all(item["source_url"].startswith("https://") for item in payload["articles"])

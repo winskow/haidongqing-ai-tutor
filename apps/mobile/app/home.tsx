@@ -48,7 +48,7 @@ export default function HomeScreen() {
 
     <Pressable style={styles.admissions} onPress={() => router.push('/admissions')}>
       <View style={styles.admissionsIcon}><Ionicons name="map-outline" size={22} color={colors.primary} /></View>
-      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.41 · 官方数据试点</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>二十七地区官方投档/录取数据，以及浙江、河南、吉林、四川、西藏官方批次线已接入</Text></View>
+      <View style={styles.actionText}><Text style={styles.admissionsKicker}>V0.42 · 数据覆盖审计</Text><Text style={styles.admissionsTitle}>升学信息中心</Text><Text style={styles.muted}>全国31地区基础覆盖完成，并可逐省查看投档历史、批次线、一分一段和招生计划缺口</Text></View>
       <Ionicons name="chevron-forward" size={19} color={colors.primary} />
     </Pressable>
 
