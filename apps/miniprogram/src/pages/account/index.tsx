@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AccountOverview, IdentityProvider } from '@haidongqing/contracts';
+import type { AccountOverview, ContentReport, ContentReportReason, IdentityProvider } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -11,9 +11,12 @@ const providerLabel: Record<IdentityProvider, string> = {
   supabase: 'APP 邮箱账号',
   wechat_miniprogram: '微信小程序',
 };
+const reportReasonLabel: Record<ContentReportReason, string> = { inaccurate: '内容不准确', harmful: '有害或不当', privacy: '涉及隐私', other: '其他问题' };
+const reportStatusLabel: Record<ContentReport['status'], string> = { pending: '等待审核', reviewed: '审核中', resolved: '已处理' };
 
 export default function AccountPage() {
   const [account, setAccount] = useState<AccountOverview | null>(null);
+  const [reports, setReports] = useState<ContentReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +24,9 @@ export default function AccountPage() {
   useLoad(() => {
     const token = session.getToken();
     if (!token) return;
-    void api.getAccount(token).then(setAccount).catch((reason) => {
+    void Promise.all([api.getAccount(token), api.listTutorReports(token)]).then(([nextAccount, nextReports]) => {
+      setAccount(nextAccount); setReports(nextReports);
+    }).catch((reason) => {
       setError(reason instanceof Error ? reason.message : '账号信息加载失败');
     });
   });
@@ -89,6 +94,15 @@ export default function AccountPage() {
         </View>
       </View>)}
       {!account && !error ? <Text className='muted'>正在读取账号信息…</Text> : null}
+    </View>
+
+    <View className='card'>
+      <Text className='cardTitle'>我的 AI 内容反馈</Text>
+      {reports.length === 0 ? <Text className='muted'>暂无举报记录，可在 Tutor 回答下方提交问题反馈。</Text> : reports.slice(0, 5).map((report) => <View className='reportItem' key={report.id}>
+        <View className='reportHeader'><Text className='identityTitle'>{reportReasonLabel[report.reason]}</Text><Text className={`reportStatus ${report.status}`}>{reportStatusLabel[report.status]}</Text></View>
+        <Text className='muted'>提交于 {new Date(report.createdAt).toLocaleString('zh-CN')}</Text>
+        {report.resolutionMessage ? <Text className='reportResolution'>{report.resolutionMessage}</Text> : null}
+      </View>)}
     </View>
 
     <Button className='secondary' onClick={logout}>退出当前账号</Button>

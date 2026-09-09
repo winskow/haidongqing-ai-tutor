@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     ai_enabled: bool = True
     ai_provider_display_name: str = "OpenAI"
     ai_service_filing_number: str = ""
+    operations_api_key: str = ""
     openai_api_key: str = ""
     openai_model: str = "gpt-5.6-luna"
     openai_moderation_model: str = "omni-moderation-latest"
@@ -80,6 +81,8 @@ class Settings(BaseSettings):
             errors.append("AI_PROVIDER=openai、OPENAI_API_KEY 或模型配置未完成")
         if self.ai_enabled and not self.ai_provider_display_name.strip():
             errors.append("AI_PROVIDER_DISPLAY_NAME 未配置")
+        if len(self.operations_api_key) < 32 or self.operations_api_key in {"replace-with-at-least-32-random-characters", "development-only-change-me"}:
+            errors.append("OPERATIONS_API_KEY 必须使用至少32位随机密钥")
         if self.allow_demo_auth:
             errors.append("ALLOW_DEMO_AUTH 必须关闭")
         if len(self.session_signing_key) < 32 or self.session_signing_key in {"development-only-change-me", "replace-with-at-least-32-random-characters"}:

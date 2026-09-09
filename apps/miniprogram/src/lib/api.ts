@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
+  ContentReport, ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -78,6 +78,14 @@ const mapDashboard = (value: Json): LearningDashboard => ({
 const mapMessage = (value: Json): TutorMessage => ({
   id: String(value.id), role: value.role as TutorMessage['role'], content: String(value.content),
   createdAt: String(value.created_at), aiGenerated: Boolean(value.ai_generated ?? value.role === 'assistant'),
+});
+
+const mapContentReport = (value: Json): ContentReport => ({
+  id: String(value.id), messageId: String(value.message_id), reason: value.reason as ContentReportReason,
+  detail: value.detail as string | undefined, status: value.status as ContentReport['status'],
+  resolutionMessage: value.resolution_message as string | undefined,
+  reviewedAt: value.reviewed_at as string | undefined, resolvedAt: value.resolved_at as string | undefined,
+  createdAt: String(value.created_at),
 });
 
 const mapProfile = (value: Json): StudentProfile => ({
@@ -272,9 +280,12 @@ export const api = {
     const value = await request<Json>('/api/v1/tutor/chat', token, 'POST', { message, conversation_id: conversationId });
     return { conversationId: String(value.conversation_id), message: mapMessage(value.message as Json) };
   },
-  reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason) => request<Json>(
-    '/api/v1/tutor/reports', token, 'POST', { message_id: messageId, reason },
+  reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason): Promise<ContentReport> => mapContentReport(
+    await request<Json>('/api/v1/tutor/reports', token, 'POST', { message_id: messageId, reason }),
   ),
+  listTutorReports: async (token: string): Promise<ContentReport[]> => (
+    await request<Json[]>('/api/v1/tutor/reports', token)
+  ).map(mapContentReport),
   getTutorStatus: async (token: string): Promise<TutorAvailability> => {
     const value = await request<Json>('/api/v1/tutor/status', token);
     return {

@@ -441,6 +441,9 @@ export interface ContentReport {
   reason: ContentReportReason;
   detail?: string;
   status: 'pending' | 'reviewed' | 'resolved';
+  resolutionMessage?: string;
+  reviewedAt?: string;
+  resolvedAt?: string;
   createdAt: string;
 }
 

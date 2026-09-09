@@ -186,6 +186,7 @@ class ChatResponse(BaseModel):
 
 
 ContentReportReason = Literal["inaccurate", "harmful", "privacy", "other"]
+ContentReportStatus = Literal["pending", "reviewed", "resolved"]
 
 
 class ContentReportInput(BaseModel):
@@ -200,8 +201,29 @@ class ContentReport(BaseModel):
     message_id: str
     reason: ContentReportReason
     detail: str | None = None
-    status: Literal["pending", "reviewed", "resolved"] = "pending"
+    status: ContentReportStatus = "pending"
+    resolution_message: str | None = None
+    reviewed_at: datetime | None = None
+    resolved_at: datetime | None = None
     created_at: datetime
+
+
+class ContentReportReviewInput(BaseModel):
+    status: Literal["reviewed", "resolved"]
+    resolution_message: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def require_resolution_message(self):
+        if self.status == "resolved" and not (self.resolution_message or "").strip():
+            raise ValueError("resolution message is required when resolving a report")
+        if self.resolution_message is not None:
+            self.resolution_message = self.resolution_message.strip() or None
+        return self
+
+
+class OperationsContentReport(ContentReport):
+    reported_content: str
+    reported_content_created_at: datetime
 
 
 class Conversation(BaseModel):

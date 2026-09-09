@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { Button } from '@/components/Button';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { AccountLinkCode, AccountOverview, IdentityProvider } from '@/types';
+import type { AccountLinkCode, AccountOverview, ContentReport, ContentReportReason, IdentityProvider } from '@/types';
 import { colors, radius } from '@/theme';
 
 const providerLabel: Record<IdentityProvider, string> = {
@@ -13,10 +13,13 @@ const providerLabel: Record<IdentityProvider, string> = {
   supabase: 'APP 邮箱账号',
   wechat_miniprogram: '微信小程序',
 };
+const reportReasonLabel: Record<ContentReportReason, string> = { inaccurate: '内容不准确', harmful: '有害或不当', privacy: '涉及隐私', other: '其他问题' };
+const reportStatusLabel: Record<ContentReport['status'], string> = { pending: '等待审核', reviewed: '审核中', resolved: '已处理' };
 
 export default function AccountScreen() {
   const { token, signOut, deleteAccount } = useAuth();
   const [account, setAccount] = useState<AccountOverview>();
+  const [reports, setReports] = useState<ContentReport[]>([]);
   const [linkCode, setLinkCode] = useState<AccountLinkCode>();
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -25,7 +28,9 @@ export default function AccountScreen() {
 
   useEffect(() => {
     if (!token) return;
-    void api.getAccount(token).then(setAccount).catch((reason) => setError(reason instanceof Error ? reason.message : '账号信息加载失败'));
+    void Promise.all([api.getAccount(token), api.listTutorReports(token)])
+      .then(([nextAccount, nextReports]) => { setAccount(nextAccount); setReports(nextReports); })
+      .catch((reason) => setError(reason instanceof Error ? reason.message : '账号信息加载失败'));
   }, [token]);
 
   const generateCode = async () => {
@@ -94,6 +99,15 @@ export default function AccountScreen() {
       {!account && !error ? <Text style={styles.muted}>正在读取账号…</Text> : null}
     </View>
 
+    <Text style={styles.sectionTitle}>我的 AI 内容反馈</Text>
+    <View style={styles.card}>
+      {reports.length === 0 ? <Text style={styles.muted}>暂无举报记录。你可以在 Tutor 回答下方提交问题反馈。</Text> : reports.slice(0, 5).map((report) => <View key={report.id} style={styles.reportItem}>
+        <View style={styles.reportHeader}><Text style={styles.reportReason}>{reportReasonLabel[report.reason]}</Text><Text style={[styles.reportStatus, report.status === 'resolved' && styles.reportResolved]}>{reportStatusLabel[report.status]}</Text></View>
+        <Text style={styles.muted}>提交于 {new Date(report.createdAt).toLocaleString('zh-CN')}</Text>
+        {report.resolutionMessage ? <Text style={styles.reportResolution}>{report.resolutionMessage}</Text> : null}
+      </View>)}
+    </View>
+
     <Text style={styles.sectionTitle}>关联微信小程序</Text>
     <View style={styles.linkCard}>
       <Text style={styles.linkTitle}>在小程序中输入一次性绑定码</Text>
@@ -130,6 +144,12 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
   identityTitle: { color: colors.text, fontWeight: '700' },
+  reportItem: { gap: 7, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  reportHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  reportReason: { color: colors.text, fontWeight: '700' },
+  reportStatus: { color: '#8B6720', backgroundColor: '#FFF5DD', borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, fontSize: 11, fontWeight: '700' },
+  reportResolved: { color: colors.primary, backgroundColor: colors.primarySoft },
+  reportResolution: { color: colors.primary, backgroundColor: colors.primarySoft, borderRadius: radius.sm, padding: 11, fontSize: 13, lineHeight: 20 },
   muted: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   linkCard: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 20, marginBottom: 14, gap: 14 },
   linkTitle: { color: colors.primary, fontSize: 18, fontWeight: '800' },

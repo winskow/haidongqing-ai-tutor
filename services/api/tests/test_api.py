@@ -62,7 +62,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert "knowledge_point" in task_columns
             legal_columns = {row[1] for row in db.execute("PRAGMA table_info(legal_consents)").fetchall()}
             assert {"ai_data_consent", "ai_data_consent_at"} <= legal_columns
-            assert db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='content_reports'").fetchone()
+            report_columns = {row[1] for row in db.execute("PRAGMA table_info(content_reports)").fetchall()}
+            assert {"resolution_message", "reviewed_at", "resolved_at"} <= report_columns
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
             assert db.execute("SELECT count(*) FROM admission_rank_table_sources").fetchone()[0] == 2
@@ -157,6 +158,7 @@ def test_release_readiness_fails_closed_and_responses_are_traceable():
         wechat_miniprogram_app_secret="wechat-secret",
         legal_operator_name="测试运营主体",
         legal_contact_email="privacy@example.com",
+        operations_api_key="o" * 48,
     )
     assert production.production_configuration_errors() == []
     assert len(build_safety_identifier("internal-user-id")) == 64
@@ -595,6 +597,74 @@ def test_v044_ai_kill_switch_preserves_non_ai_features():
             assert client.get("/api/v1/admissions/provinces", headers=headers).status_code == 200
     finally:
         app_settings.ai_enabled = previous
+
+
+def test_v044_content_report_operations_and_user_visible_resolution():
+    user_headers = {"Authorization": "Bearer demo:demo-report-resolution"}
+    other_headers = {"Authorization": "Bearer demo:demo-report-resolution-other"}
+    operations_key = "operations-test-key-1234567890abcdef"
+    operations_headers = {"X-Operations-Key": operations_key}
+    previous = app_settings.operations_api_key
+    try:
+        app_settings.operations_api_key = operations_key
+        with TestClient(app) as client:
+            accept_ai_consent(client, user_headers)
+            assert client.put("/api/v1/profile", headers=user_headers, json={"nickname": "反馈学生", "grade": "高二"}).status_code == 200
+            chat = client.post("/api/v1/tutor/chat", headers=user_headers, json={"message": "给我一个复习建议"})
+            assert chat.status_code == 200
+            report = client.post("/api/v1/tutor/reports", headers=user_headers, json={
+                "message_id": chat.json()["message"]["id"], "reason": "inaccurate", "detail": "建议与当前进度不符",
+            })
+            assert report.status_code == 201
+            report_id = report.json()["id"]
+
+            assert client.get("/api/v1/operations/content-reports?status=pending").status_code == 401
+            assert client.get("/api/v1/operations/content-reports?status=pending", headers={"X-Operations-Key": "wrong"}).status_code == 401
+            queue = client.get("/api/v1/operations/content-reports?status=pending", headers=operations_headers)
+            assert queue.status_code == 200
+            queued = next(item for item in queue.json() if item["id"] == report_id)
+            assert queued["reported_content"] == chat.json()["message"]["content"]
+            assert queued["user_id"] == "demo-report-resolution"
+
+            missing_message = client.patch(
+                f"/api/v1/operations/content-reports/{report_id}", headers=operations_headers,
+                json={"status": "resolved"},
+            )
+            assert missing_message.status_code == 422
+            reviewed = client.patch(
+                f"/api/v1/operations/content-reports/{report_id}", headers=operations_headers,
+                json={"status": "reviewed", "resolution_message": "我们正在核对这条回答。"},
+            )
+            assert reviewed.status_code == 200
+            assert reviewed.json()["reviewed_at"]
+            assert reviewed.json()["resolved_at"] is None
+
+            resolved = client.patch(
+                f"/api/v1/operations/content-reports/{report_id}", headers=operations_headers,
+                json={"status": "resolved", "resolution_message": "已核实并调整相关回答策略，感谢反馈。"},
+            )
+            assert resolved.status_code == 200
+            assert resolved.json()["resolved_at"]
+            own_reports = client.get("/api/v1/tutor/reports", headers=user_headers)
+            assert own_reports.status_code == 200
+            assert own_reports.json()[0]["resolution_message"] == "已核实并调整相关回答策略，感谢反馈。"
+            assert client.get("/api/v1/tutor/reports", headers=other_headers).json() == []
+            assert client.get("/api/v1/tutor/reports").status_code == 401
+            assert client.patch(
+                f"/api/v1/operations/content-reports/{report_id}", headers=operations_headers,
+                json={"status": "reviewed"},
+            ).status_code == 409
+
+            reopened = client.post("/api/v1/tutor/reports", headers=user_headers, json={
+                "message_id": chat.json()["message"]["id"], "reason": "other",
+            })
+            assert reopened.status_code == 201
+            assert reopened.json()["id"] == report_id
+            assert reopened.json()["status"] == "pending"
+            assert reopened.json()["resolution_message"] is None
+            assert reopened.json()["reviewed_at"] is None
+    finally:
+        app_settings.operations_api_key = previous
 
 
 def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():

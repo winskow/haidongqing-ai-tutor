@@ -14,9 +14,9 @@ import httpx
 
 from .schemas import (
     AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram,
-    AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ContentReport, ContentReportInput, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ContentReport, ContentReportInput, ContentReportReviewInput, ContentReportStatus, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, MembershipEntitlement, MemoryCandidate,
-    Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
+    Message, OperationsContentReport, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
 )
 from .admissions_seed import ADMISSION_ARTICLES, DEMO_ADMISSION_PROGRAMS
@@ -87,6 +87,10 @@ class Repository(ABC):
     @abstractmethod
     async def list_content_reports(self, user_id: str, limit: int = 1_000) -> list[ContentReport]: ...
     @abstractmethod
+    async def list_content_reports_for_operations(self, report_status: ContentReportStatus | None = None, limit: int = 100) -> list[OperationsContentReport]: ...
+    @abstractmethod
+    async def review_content_report(self, report_id: str, data: ContentReportReviewInput) -> OperationsContentReport: ...
+    @abstractmethod
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord: ...
     @abstractmethod
     async def list_exams(self, user_id: str, limit: int = 10) -> list[ExamRecord]: ...
@@ -155,7 +159,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('user','assistant')), content TEXT NOT NULL, created_at TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS content_reports (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE, reason TEXT NOT NULL CHECK(reason IN ('inaccurate','harmful','privacy','other')), detail TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, UNIQUE(user_id,message_id));
+                CREATE TABLE IF NOT EXISTS content_reports (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE, reason TEXT NOT NULL CHECK(reason IN ('inaccurate','harmful','privacy','other')), detail TEXT, status TEXT NOT NULL DEFAULT 'pending', resolution_message TEXT, reviewed_at TEXT, resolved_at TEXT, created_at TEXT NOT NULL, UNIQUE(user_id,message_id));
                 CREATE TABLE IF NOT EXISTS exams (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, exam_name TEXT NOT NULL, exam_date TEXT NOT NULL, total_score REAL NOT NULL, rank INTEGER, total_students INTEGER, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS subject_scores (id TEXT PRIMARY KEY, exam_id TEXT NOT NULL REFERENCES exams(id) ON DELETE CASCADE, subject TEXT NOT NULL, score REAL NOT NULL, full_score REAL NOT NULL, UNIQUE(exam_id, subject));
                 CREATE TABLE IF NOT EXISTS goals (id TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL, title TEXT NOT NULL, target_university TEXT, target_major TEXT, target_total_score REAL, target_rank INTEGER, target_date TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -213,6 +217,13 @@ class SQLiteRepository(Repository):
                 db.execute("ALTER TABLE legal_consents ADD COLUMN ai_data_consent INTEGER NOT NULL DEFAULT 0")
             if "ai_data_consent_at" not in consent_columns:
                 db.execute("ALTER TABLE legal_consents ADD COLUMN ai_data_consent_at TEXT")
+            report_columns = {row[1] for row in db.execute("PRAGMA table_info(content_reports)").fetchall()}
+            if "resolution_message" not in report_columns:
+                db.execute("ALTER TABLE content_reports ADD COLUMN resolution_message TEXT")
+            if "reviewed_at" not in report_columns:
+                db.execute("ALTER TABLE content_reports ADD COLUMN reviewed_at TEXT")
+            if "resolved_at" not in report_columns:
+                db.execute("ALTER TABLE content_reports ADD COLUMN resolved_at TEXT")
             score_line_manifests = sorted(
                 (Path(__file__).resolve().parents[1] / "data_sources").glob("*_score_lines.json")
             )
@@ -725,7 +736,7 @@ class SQLiteRepository(Repository):
                 reason=data.reason, detail=data.detail, created_at=now(),
             )
             db.execute(
-                "INSERT INTO content_reports(id,user_id,message_id,reason,detail,status,created_at) VALUES(?,?,?,?,?,'pending',?) ON CONFLICT(user_id,message_id) DO UPDATE SET reason=excluded.reason,detail=excluded.detail,status='pending',created_at=excluded.created_at",
+                "INSERT INTO content_reports(id,user_id,message_id,reason,detail,status,resolution_message,reviewed_at,resolved_at,created_at) VALUES(?,?,?,?,?,'pending',NULL,NULL,NULL,?) ON CONFLICT(user_id,message_id) DO UPDATE SET reason=excluded.reason,detail=excluded.detail,status='pending',resolution_message=NULL,reviewed_at=NULL,resolved_at=NULL,created_at=excluded.created_at",
                 (report.id, user_id, report.message_id, report.reason, report.detail, report.created_at.isoformat()),
             )
             row = db.execute("SELECT * FROM content_reports WHERE user_id=? AND message_id=?", (user_id, data.message_id)).fetchone()
@@ -738,6 +749,34 @@ class SQLiteRepository(Repository):
                 (user_id, limit),
             ).fetchall()
         return [ContentReport(**dict(row)) for row in rows]
+
+    async def list_content_reports_for_operations(self, report_status: ContentReportStatus | None = None, limit: int = 100) -> list[OperationsContentReport]:
+        where = "WHERE r.status=?" if report_status else ""
+        parameters: tuple[Any, ...] = (report_status, limit) if report_status else (limit,)
+        with self._session() as db:
+            rows = db.execute(
+                f"SELECT r.*,m.content AS reported_content,m.created_at AS reported_content_created_at FROM content_reports r JOIN messages m ON m.id=r.message_id {where} ORDER BY r.created_at ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [OperationsContentReport(**dict(row)) for row in rows]
+
+    async def review_content_report(self, report_id: str, data: ContentReportReviewInput) -> OperationsContentReport:
+        timestamp = now().isoformat()
+        with self._session() as db:
+            current = db.execute("SELECT status FROM content_reports WHERE id=?", (report_id,)).fetchone()
+            if not current:
+                raise LookupError("举报记录不存在")
+            if current["status"] == "resolved":
+                raise ValueError("已完成的举报不能再次修改；用户重新提交后可重新进入待处理队列")
+            db.execute(
+                "UPDATE content_reports SET status=?,resolution_message=?,reviewed_at=?,resolved_at=? WHERE id=?",
+                (data.status, data.resolution_message, timestamp, timestamp if data.status == "resolved" else None, report_id),
+            )
+            row = db.execute(
+                "SELECT r.*,m.content AS reported_content,m.created_at AS reported_content_created_at FROM content_reports r JOIN messages m ON m.id=r.message_id WHERE r.id=?",
+                (report_id,),
+            ).fetchone()
+        return OperationsContentReport(**dict(row))
 
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord:
         exam_id = str(uuid4()); created = now()
@@ -988,6 +1027,7 @@ class SupabaseRepository(Repository):
 
     async def find_identity(self, provider: str, provider_subject: str) -> str | None:
         encoded_subject = quote(provider_subject, safe="")
+        timestamp = now().isoformat()
         rows = await self._request(
             "GET", f"/account_identities?provider=eq.{provider}&provider_subject=eq.{encoded_subject}&select=user_id&limit=1",
         )
@@ -1245,9 +1285,15 @@ class SupabaseRepository(Repository):
         owned = await self._request("GET", f"/tutor_conversations?id=eq.{conversation_id}&user_id=eq.{user_id}&select=id")
         if not owned:
             raise LookupError("可举报的 AI 回答不存在")
+        timestamp = now().isoformat()
         rows = await self._request(
             "POST", "/content_reports?on_conflict=user_id,message_id",
-            json={"user_id": user_id, **data.model_dump(exclude_none=True)},
+            json={
+                "user_id": user_id, **data.model_dump(exclude_none=True),
+                "status": "pending", "resolution_message": None,
+                "reviewed_at": None, "resolved_at": None,
+                "created_at": timestamp,
+            },
             headers={"Prefer": "resolution=merge-duplicates,return=representation"},
         )
         return ContentReport(**rows[0])
@@ -1258,6 +1304,64 @@ class SupabaseRepository(Repository):
             f"/content_reports?user_id=eq.{user_id}&select=*&order=created_at.desc&limit={limit}",
         )
         return [ContentReport(**row) for row in rows]
+
+    async def _content_report_for_operations(self, report: dict[str, Any]) -> OperationsContentReport:
+        messages = await self._request(
+            "GET",
+            f"/tutor_messages?id=eq.{quote(str(report['message_id']), safe='')}&select=content,created_at&limit=1",
+        )
+        if not messages:
+            raise LookupError("举报对应的 AI 回答不存在")
+        return OperationsContentReport(
+            **report,
+            reported_content=messages[0]["content"],
+            reported_content_created_at=messages[0]["created_at"],
+        )
+
+    async def list_content_reports_for_operations(self, report_status: ContentReportStatus | None = None, limit: int = 100) -> list[OperationsContentReport]:
+        status_filter = f"&status=eq.{report_status}" if report_status else ""
+        rows = await self._request(
+            "GET",
+            f"/content_reports?select=*&order=created_at.asc&limit={limit}{status_filter}",
+        )
+        if not rows:
+            return []
+        message_ids = ",".join(quote(str(row["message_id"]), safe="") for row in rows)
+        messages = await self._request(
+            "GET", f"/tutor_messages?id=in.({message_ids})&select=id,content,created_at",
+        )
+        message_by_id = {str(message["id"]): message for message in messages}
+        result = []
+        for row in rows:
+            message = message_by_id.get(str(row["message_id"]))
+            if not message:
+                raise LookupError("举报对应的 AI 回答不存在")
+            result.append(OperationsContentReport(
+                **row,
+                reported_content=message["content"],
+                reported_content_created_at=message["created_at"],
+            ))
+        return result
+
+    async def review_content_report(self, report_id: str, data: ContentReportReviewInput) -> OperationsContentReport:
+        report_filter = quote(report_id, safe="")
+        current = await self._request("GET", f"/content_reports?id=eq.{report_filter}&select=*&limit=1")
+        if not current:
+            raise LookupError("举报记录不存在")
+        if current[0]["status"] == "resolved":
+            raise ValueError("已完成的举报不能再次修改；用户重新提交后可重新进入待处理队列")
+        timestamp = now().isoformat()
+        rows = await self._request(
+            "PATCH", f"/content_reports?id=eq.{report_filter}",
+            json={
+                "status": data.status,
+                "resolution_message": data.resolution_message,
+                "reviewed_at": timestamp,
+                "resolved_at": timestamp if data.status == "resolved" else None,
+            },
+            headers={"Prefer": "return=representation"},
+        )
+        return await self._content_report_for_operations(rows[0])
 
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord:
         payload = data.model_dump(exclude={"subjects"}, mode="json")

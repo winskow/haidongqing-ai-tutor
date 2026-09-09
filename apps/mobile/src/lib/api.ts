@@ -83,7 +83,13 @@ const toDashboard = (value: Json): LearningDashboard => ({ goal: value.goal ? to
 const toWeeklyReview = (value: Json): WeeklyReview => ({ id: String(value.id), weekStart: String(value.week_start), taskCompletionRate: Number(value.task_completion_rate), studyMinutes: Number(value.study_minutes), scoreCloseness: Number(value.score_closeness), continuity: Number(value.continuity), goalAchievementIndex: Number(value.goal_achievement_index), summary: String(value.summary), createdAt: String(value.created_at) });
 const toMemory = (value: Json): StudentMemory => ({ id: String(value.id), memoryType: value.memory_type as StudentMemory['memoryType'], subject: value.subject as string | undefined, content: String(value.content), importance: Number(value.importance), confidence: Number(value.confidence), createdAt: String(value.created_at), updatedAt: String(value.updated_at) });
 const toMemoryOverview = (value: Json): MemoryOverview => ({ enabled: Boolean(value.enabled), conversationSummary: value.conversation_summary as string | undefined, memories: (value.memories as Json[] || []).map(toMemory) });
-const toContentReport = (value: Json): ContentReport => ({ id: String(value.id), messageId: String(value.message_id), reason: value.reason as ContentReportReason, detail: value.detail as string | undefined, status: value.status as ContentReport['status'], createdAt: String(value.created_at) });
+const toContentReport = (value: Json): ContentReport => ({
+  id: String(value.id), messageId: String(value.message_id), reason: value.reason as ContentReportReason,
+  detail: value.detail as string | undefined, status: value.status as ContentReport['status'],
+  resolutionMessage: value.resolution_message as string | undefined,
+  reviewedAt: value.reviewed_at as string | undefined, resolvedAt: value.resolved_at as string | undefined,
+  createdAt: String(value.created_at),
+});
 const toAccount = (value: Json): AccountOverview => {
   const entitlement = value.entitlement as Json;
   return {
@@ -311,6 +317,9 @@ export const api = {
     });
     return toContentReport(value);
   },
+  listTutorReports: async (token: string): Promise<ContentReport[]> => (
+    await request<Json[]>('/api/v1/tutor/reports', token)
+  ).map(toContentReport),
   getTutorStatus: async (token: string): Promise<TutorAvailability> => {
     const value = await request<Json>('/api/v1/tutor/status', token);
     return {

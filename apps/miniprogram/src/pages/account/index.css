@@ -7,6 +7,11 @@
 .identity { display: flex; align-items: center; gap: 18px; margin-top: 18px; }
 .dot { color: #176b4d; font-size: 22px; }
 .identityTitle { display: block; font-size: 26px; font-weight: 700; }
+.reportItem { padding: 20px 0; border-bottom: 1px solid #e2e8e4; }
+.reportHeader { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.reportStatus { color: #8b6720; background: #fff5dd; border-radius: 999px; padding: 7px 14px; font-size: 21px; font-weight: 700; }
+.reportStatus.resolved { color: #176b4d; background: #e3eee8; }
+.reportResolution { display: block; color: #176b4d; background: #e3eee8; border-radius: 16px; padding: 18px; font-size: 23px; line-height: 1.55; margin-top: 14px; }
 .muted { display: block; color: #66756c; font-size: 23px; margin-top: 6px; }
 .secondary { color: #176b4d; background: #e3eee8; border-radius: 24px; font-size: 28px; font-weight: 700; }
 .privacyButton { color: #176b4d; background: transparent; font-size: 25px; margin-top: 14px; }

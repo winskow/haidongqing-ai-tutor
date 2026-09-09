@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -18,9 +18,9 @@ from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
     AccountDataExport, AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
-    AuthUser, ChatRequest, ChatResponse, ContentReport, ContentReportInput, Conversation, ExamInput, ExamRecord,
+    AuthUser, ChatRequest, ChatResponse, ContentReport, ContentReportInput, ContentReportReviewInput, ContentReportStatus, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, LegalPolicyBundle, MemoryOverview,
-    MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
+    MemorySettingsUpdate, OperationsContentReport, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
     TaskUpdate, TutorAvailability, WechatLoginInput, WeeklyReview,
 )
 from .learning import LearningService
@@ -34,7 +34,7 @@ production_configuration_errors = settings.production_configuration_errors()
 if settings.app_env == "production" and production_configuration_errors:
     raise RuntimeError("Production configuration is incomplete: " + "; ".join(production_configuration_errors))
 app = FastAPI(title="海冬青升学 AI API", version="0.44.0", docs_url="/docs" if settings.app_env == "development" else None)
-app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origin_list, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"], expose_headers=["X-Request-ID"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origin_list, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Operations-Key"], expose_headers=["X-Request-ID"])
 
 
 @app.middleware("http")
@@ -127,6 +127,14 @@ async def get_ai_authorized_user(
     if not consent.ai_data_consent:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="请先在协议与隐私页面单独同意 AI 数据处理")
     return user
+
+
+async def require_operations_access(x_operations_key: str = Header(default="", alias="X-Operations-Key")) -> None:
+    configured_key = settings.operations_api_key
+    if len(configured_key) < 32 or configured_key in {"replace-with-at-least-32-random-characters", "development-only-change-me"}:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="运营审核接口尚未安全配置")
+    if not secrets.compare_digest(x_operations_key, configured_key):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="运营审核凭据无效")
 
 
 async def build_account_overview(user_id: str, repository: Repository) -> AccountOverview:
@@ -487,12 +495,42 @@ async def read_conversation(user: CurrentUser = Depends(get_current_user), repos
     return Conversation(id=conversation_id, title=title, messages=messages)
 
 
+@app.get("/api/v1/tutor/reports", response_model=list[ContentReport])
+async def read_own_content_reports(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    return await repository.list_content_reports(user.id, limit=100)
+
+
 @app.post("/api/v1/tutor/reports", response_model=ContentReport, status_code=201)
 async def report_tutor_content(payload: ContentReportInput, user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     try:
         return await repository.create_content_report(user.id, payload)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/operations/content-reports", response_model=list[OperationsContentReport])
+async def read_content_reports_for_operations(
+    report_status: ContentReportStatus | None = Query(default=None, alias="status"),
+    limit: int = Query(default=100, ge=1, le=500),
+    _: None = Depends(require_operations_access),
+    repository: Repository = Depends(get_repository),
+):
+    return await repository.list_content_reports_for_operations(report_status, limit)
+
+
+@app.patch("/api/v1/operations/content-reports/{report_id}", response_model=OperationsContentReport)
+async def review_content_report(
+    report_id: str,
+    payload: ContentReportReviewInput,
+    _: None = Depends(require_operations_access),
+    repository: Repository = Depends(get_repository),
+):
+    try:
+        return await repository.review_content_report(report_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/tutor/status", response_model=TutorAvailability)
