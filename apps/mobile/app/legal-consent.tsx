@@ -20,6 +20,7 @@ export default function LegalConsentScreen() {
   const [policies, setPolicies] = useState<LegalPolicyBundle | null>(null);
   const [ageGroup, setAgeGroup] = useState<AgeGroup | undefined>(legalConsent?.ageGroup);
   const [guardianConfirmed, setGuardianConfirmed] = useState(Boolean(legalConsent?.guardianConfirmed));
+  const [aiDataConsent, setAiDataConsent] = useState(Boolean(legalConsent?.aiDataConsent));
   const [accepted, setAccepted] = useState(Boolean(legalConsent?.accepted && !legalConsent.requiresRenewal));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +46,7 @@ export default function LegalConsentScreen() {
     }
     setLoading(true); setError('');
     try {
-      await acceptLegalPolicies(ageGroup, guardianConfirmed);
+      await acceptLegalPolicies(ageGroup, guardianConfirmed, ageGroup === 'minor_under_14' ? false : aiDataConsent);
       router.replace(profile ? '/home' : '/onboarding');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '同意记录保存失败');
@@ -55,6 +56,7 @@ export default function LegalConsentScreen() {
   const selectAge = (label: string) => {
     setAgeGroup((Object.keys(ageLabels) as AgeGroup[]).find((key) => ageLabels[key] === label));
     setGuardianConfirmed(false);
+    setAiDataConsent(false);
     setError('');
   };
 
@@ -95,6 +97,18 @@ export default function LegalConsentScreen() {
         <View style={[styles.checkbox, accepted && styles.checked]}><Text style={styles.checkmark}>{accepted ? '✓' : ''}</Text></View>
         <Text style={styles.checkText}>我已阅读并同意用户服务协议、隐私政策、未成年人保护规则和 AI 使用说明。</Text>
       </Pressable>
+      {ageGroup === 'minor_under_14' ? <View style={styles.aiNotice}>
+        <Text style={styles.aiNoticeTitle}>AI Tutor 暂不开放</Text>
+        <Text style={styles.aiNoticeText}>首发版本不向未满14周岁用户发送数据到第三方 AI；成绩、目标、任务和升学资料功能仍可正常使用。</Text>
+      </View> : <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: aiDataConsent }}
+        style={styles.checkRow}
+        onPress={() => { setAiDataConsent((value) => !value); setError(''); }}
+      >
+        <View style={[styles.checkbox, aiDataConsent && styles.checked]}><Text style={styles.checkmark}>{aiDataConsent ? '✓' : ''}</Text></View>
+        <Text style={styles.checkText}>我单独同意将本次问题和生成回答所必需的去标识化学习信息发送给 {policies?.aiProviderName || '已披露的 AI 服务商'}。不同意仍可使用非 AI 功能。</Text>
+      </Pressable>}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       <Button title="同意并继续" loading={loading} disabled={!policies} onPress={() => void submit()} accessibilityRole="button" />
       {(!legalConsent?.accepted || legalConsent.requiresRenewal) ? <Button title="不同意并退出登录" variant="ghost" onPress={() => void signOut().then(() => router.replace('/'))} accessibilityRole="button" /> : null}
@@ -116,4 +130,7 @@ const styles = StyleSheet.create({
   confirmation: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 18, marginTop: 22, gap: 8 },
   confirmationTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
   confirmationCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  aiNotice: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14, marginTop: 14 },
+  aiNoticeTitle: { color: colors.primary, fontWeight: '800', fontSize: 13 },
+  aiNoticeText: { color: colors.textMuted, fontSize: 12, lineHeight: 19, marginTop: 5 },
 });

@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
+  ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -102,6 +102,8 @@ const mapAuthSession = (value: Json): AuthSession => ({
 const mapLegalPolicyBundle = (value: Json): LegalPolicyBundle => ({
   operatorName: String(value.operator_name), contactEmail: String(value.contact_email || ''),
   productionReady: Boolean(value.production_ready),
+  aiEnabled: Boolean(value.ai_enabled), aiProviderName: String(value.ai_provider_name),
+  aiServiceFilingNumber: value.ai_service_filing_number as string | undefined,
   documents: ((value.documents as Json[]) || []).map((document) => ({
     key: document.key as LegalDocumentKey, title: String(document.title), version: String(document.version),
     effectiveDate: String(document.effective_date),
@@ -111,6 +113,7 @@ const mapLegalPolicyBundle = (value: Json): LegalPolicyBundle => ({
 const mapLegalConsent = (value: Json): LegalConsentStatus => ({
   accepted: Boolean(value.accepted), policyVersion: value.policy_version as string | undefined,
   ageGroup: value.age_group as AgeGroup | undefined, guardianConfirmed: Boolean(value.guardian_confirmed),
+  aiDataConsent: Boolean(value.ai_data_consent), aiDataConsentAt: value.ai_data_consent_at as string | undefined,
   acceptedDocuments: (value.accepted_documents as LegalDocumentKey[]) || [], acceptedAt: value.accepted_at as string | undefined,
   currentPolicyVersion: String(value.current_policy_version), requiresRenewal: Boolean(value.requires_renewal),
 });
@@ -225,11 +228,12 @@ export const api = {
   deleteAccount: async (token: string) => request<void>('/api/v1/account', token, 'DELETE', { confirmation: 'DELETE' }),
   getLegalPolicies: async () => mapLegalPolicyBundle(await request<Json>('/api/v1/legal/policies')),
   getLegalConsent: async (token: string) => mapLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
-  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean) => mapLegalConsent(
+  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean, aiDataConsent: boolean) => mapLegalConsent(
     await request<Json>('/api/v1/legal/consent', token, 'PUT', {
       policy_version: policyVersion,
       age_group: ageGroup,
       guardian_confirmed: guardianConfirmed,
+      ai_data_consent: aiDataConsent,
       accepted_documents: ['terms', 'privacy', 'minor_protection', 'ai_notice'],
     }),
   ),
@@ -271,4 +275,12 @@ export const api = {
   reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason) => request<Json>(
     '/api/v1/tutor/reports', token, 'POST', { message_id: messageId, reason },
   ),
+  getTutorStatus: async (token: string): Promise<TutorAvailability> => {
+    const value = await request<Json>('/api/v1/tutor/status', token);
+    return {
+      enabled: Boolean(value.enabled), available: Boolean(value.available), providerName: String(value.provider_name),
+      consentRequired: Boolean(value.consent_required), canRequestConsent: Boolean(value.can_request_consent),
+      reason: value.reason as string | undefined,
+    };
+  },
 };

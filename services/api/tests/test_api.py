@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.config import Settings
 from app.auth import issue_session_token
-from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service
+from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service, settings as app_settings
 from app.providers.base import build_safety_identifier
 from app.repositories import SQLiteRepository
 
@@ -29,6 +29,18 @@ def setup_module():
 def teardown_module():
     path = Path(os.environ["DATABASE_PATH"])
     if path.exists(): path.unlink()
+
+
+def accept_ai_consent(client: TestClient, headers: dict[str, str], age_group: str = "adult"):
+    response = client.put("/api/v1/legal/consent", headers=headers, json={
+        "policy_version": "2026-09-08",
+        "age_group": age_group,
+        "guardian_confirmed": False,
+        "ai_data_consent": True,
+        "accepted_documents": ["terms", "privacy", "minor_protection", "ai_notice"],
+    })
+    assert response.status_code == 200
+    return response
 
 
 def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
@@ -48,6 +60,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert "tie_breaker" in history_columns
             task_columns = {row[1] for row in db.execute("PRAGMA table_info(study_tasks)").fetchall()}
             assert "knowledge_point" in task_columns
+            legal_columns = {row[1] for row in db.execute("PRAGMA table_info(legal_consents)").fetchall()}
+            assert {"ai_data_consent", "ai_data_consent_at"} <= legal_columns
             assert db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='content_reports'").fetchone()
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
@@ -65,6 +79,7 @@ def test_complete_demo_flow_and_isolation():
     second = {"Authorization": "Bearer demo:demo-student-2"}
     profile = {"nickname": "小明", "grade": "高二", "weakest_subject": "数学", "target_university": "浙江大学", "daily_study_minutes": 90}
     with TestClient(app) as client:
+        accept_ai_consent(client, first)
         assert client.put("/api/v1/profile", headers=first, json=profile).status_code == 200
         response = client.post("/api/v1/tutor/chat", headers=first, json={"message": "我今天应该先学什么？"})
         assert response.status_code == 200
@@ -78,6 +93,7 @@ def test_account_data_export_is_complete_and_user_isolated():
     headers = {"Authorization": "Bearer demo:demo-data-export"}
     other = {"Authorization": "Bearer demo:demo-data-export-other"}
     with TestClient(app) as client:
+        accept_ai_consent(client, headers)
         assert client.put("/api/v1/profile", headers=headers, json={"nickname": "导出测试", "grade": "高三"}).status_code == 200
         chat = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "请帮我制定今天的学习安排"})
         assert chat.status_code == 200
@@ -109,7 +125,8 @@ def test_account_data_export_is_complete_and_user_isolated():
         assert next(item for item in payload["conversation"]["messages"] if item["role"] == "assistant")["ai_generated"] is True
         assert next(item for item in payload["conversation"]["messages"] if item["role"] == "user")["ai_generated"] is False
         assert payload["generated_at"]
-        assert payload["legal_consent"]["accepted"] is False
+        assert payload["legal_consent"]["accepted"] is True
+        assert payload["legal_consent"]["ai_data_consent"] is True
         assert len(payload["content_reports"]) == 1
         assert payload["content_reports"][0]["reason"] == "other"
 
@@ -245,6 +262,7 @@ def test_v03_learning_memory_and_controls():
     headers = {"Authorization": "Bearer demo:demo-memory"}
     other = {"Authorization": "Bearer demo:demo-memory-other"}
     with TestClient(app) as client:
+        accept_ai_consent(client, headers)
         assert client.put("/api/v1/profile", headers=headers, json={"nickname": "小忆", "grade": "高二", "weakest_subject": "数学"}).status_code == 200
         initial = client.get("/api/v1/tutor/memory", headers=headers).json()
         assert initial == {"enabled": True, "conversation_summary": None, "memories": []}
@@ -275,6 +293,7 @@ def test_v03_learning_memory_and_controls():
 def test_v03_rolling_summary_batches_messages():
     headers = {"Authorization": "Bearer demo:demo-summary"}
     with TestClient(app) as client:
+        accept_ai_consent(client, headers)
         assert client.put("/api/v1/profile", headers=headers, json={"nickname": "小结", "grade": "高一"}).status_code == 200
         for index in range(6):
             response = client.post("/api/v1/tutor/chat", headers=headers, json={"message": f"这是第{index + 1}次学习复盘。"})
@@ -290,6 +309,7 @@ def test_v03_rolling_summary_batches_messages():
 def test_v04_account_identity_and_server_side_ai_quota():
     headers = {"Authorization": "Bearer demo:demo-multiplatform"}
     with TestClient(app) as client:
+        accept_ai_consent(client, headers)
         account = client.get("/api/v1/account", headers=headers)
         assert account.status_code == 200
         assert account.json()["user_id"] == "demo-multiplatform"
@@ -325,6 +345,7 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
     mini_headers = {"Authorization": f"Bearer {old_mini_token}"}
 
     with TestClient(app) as client:
+        accept_ai_consent(client, mini_headers)
         assert client.put("/api/v1/profile", headers=app_headers, json={
             "nickname": "APP学生", "target_university": "浙江大学",
         }).status_code == 200
@@ -400,6 +421,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
     mini_headers = {"Authorization": f"Bearer {mini_token}"}
 
     with TestClient(app) as client:
+        accept_ai_consent(client, app_headers, age_group="minor_14_plus")
         assert client.put("/api/v1/profile", headers=app_headers, json={
             "nickname": "待注销学生", "grade": "高二", "weakest_subject": "数学",
         }).status_code == 200
@@ -420,6 +442,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
             "policy_version": "2026-09-08",
             "age_group": "minor_14_plus",
             "guardian_confirmed": False,
+            "ai_data_consent": True,
             "accepted_documents": ["terms", "privacy", "minor_protection", "ai_notice"],
         }).status_code == 200
         assert client.put("/api/v1/profile", headers=other_headers, json={
@@ -474,6 +497,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
 
 def test_v044_legal_policies_and_versioned_minor_consent():
     headers = {"Authorization": "Bearer demo:demo-legal-consent"}
+    adult_headers = {"Authorization": "Bearer demo:demo-ai-consent"}
     accepted_documents = ["terms", "privacy", "minor_protection", "ai_notice"]
     with TestClient(app) as client:
         policies = client.get("/api/v1/legal/policies")
@@ -481,13 +505,21 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         bundle = policies.json()
         assert bundle["production_ready"] is False
         assert bundle["operator_name"] == "待配置运营主体"
+        assert bundle["ai_enabled"] is True
+        assert bundle["ai_provider_name"] == "OpenAI"
         assert {document["key"] for document in bundle["documents"]} == set(accepted_documents)
         assert all(document["version"] == "2026-09-08" for document in bundle["documents"])
 
         initial = client.get("/api/v1/legal/consent", headers=headers)
         assert initial.status_code == 200
         assert initial.json()["accepted"] is False
+        assert initial.json()["ai_data_consent"] is False
         assert initial.json()["requires_renewal"] is True
+        initial_status = client.get("/api/v1/tutor/status", headers=headers)
+        assert initial_status.status_code == 200
+        assert initial_status.json()["available"] is False
+        assert initial_status.json()["can_request_consent"] is True
+        assert client.post("/api/v1/tutor/chat", headers=headers, json={"message": "绕过页面调用"}).status_code == 403
 
         outdated = client.put("/api/v1/legal/consent", headers=headers, json={
             "policy_version": "outdated",
@@ -504,17 +536,65 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         })
         assert missing_guardian.status_code == 422
 
+        under_14_ai = client.put("/api/v1/legal/consent", headers=headers, json={
+            "policy_version": "2026-09-08",
+            "age_group": "minor_under_14",
+            "guardian_confirmed": True,
+            "ai_data_consent": True,
+            "accepted_documents": accepted_documents,
+        })
+        assert under_14_ai.status_code == 422
+
         accepted = client.put("/api/v1/legal/consent", headers=headers, json={
             "policy_version": "2026-09-08",
             "age_group": "minor_under_14",
             "guardian_confirmed": True,
+            "ai_data_consent": False,
             "accepted_documents": accepted_documents,
         })
         assert accepted.status_code == 200
         assert accepted.json()["accepted"] is True
         assert accepted.json()["guardian_confirmed"] is True
+        assert accepted.json()["ai_data_consent"] is False
         assert accepted.json()["requires_renewal"] is False
+        minor_status = client.get("/api/v1/tutor/status", headers=headers).json()
+        assert minor_status["available"] is False
+        assert minor_status["can_request_consent"] is False
+        assert "未满14周岁" in minor_status["reason"]
+
+        adult_without_ai = client.put("/api/v1/legal/consent", headers=adult_headers, json={
+            "policy_version": "2026-09-08",
+            "age_group": "adult",
+            "guardian_confirmed": False,
+            "ai_data_consent": False,
+            "accepted_documents": accepted_documents,
+        })
+        assert adult_without_ai.status_code == 200
+        assert client.get("/api/v1/tutor/status", headers=adult_headers).json()["available"] is False
+        assert client.post("/api/v1/tutor/chat", headers=adult_headers, json={"message": "尚未单独授权"}).status_code == 403
+
+        adult_with_ai = accept_ai_consent(client, adult_headers)
+        assert adult_with_ai.json()["ai_data_consent_at"]
+        available = client.get("/api/v1/tutor/status", headers=adult_headers).json()
+        assert available["available"] is True
+        assert available["consent_required"] is False
         assert client.get("/api/v1/legal/consent").status_code == 401
+
+
+def test_v044_ai_kill_switch_preserves_non_ai_features():
+    headers = {"Authorization": "Bearer demo:demo-ai-kill-switch"}
+    previous = app_settings.ai_enabled
+    try:
+        app_settings.ai_enabled = False
+        with TestClient(app) as client:
+            tutor_status = client.get("/api/v1/tutor/status", headers=headers)
+            assert tutor_status.status_code == 200
+            assert tutor_status.json()["enabled"] is False
+            assert tutor_status.json()["available"] is False
+            assert client.post("/api/v1/tutor/chat", headers=headers, json={"message": "测试停用"}).status_code == 503
+            assert client.get("/api/v1/admissions/provinces", headers=headers).status_code == 200
+    finally:
+        app_settings.ai_enabled = previous
 
 
 def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():

@@ -61,6 +61,9 @@ export interface LegalPolicyBundle {
   operatorName: string;
   contactEmail: string;
   productionReady: boolean;
+  aiEnabled: boolean;
+  aiProviderName: string;
+  aiServiceFilingNumber?: string;
   documents: LegalDocument[];
 }
 
@@ -69,10 +72,21 @@ export interface LegalConsentStatus {
   policyVersion?: string;
   ageGroup?: AgeGroup;
   guardianConfirmed: boolean;
+  aiDataConsent: boolean;
+  aiDataConsentAt?: string;
   acceptedDocuments: LegalDocumentKey[];
   acceptedAt?: string;
   currentPolicyVersion: string;
   requiresRenewal: boolean;
+}
+
+export interface TutorAvailability {
+  enabled: boolean;
+  available: boolean;
+  providerName: string;
+  consentRequired: boolean;
+  canRequestConsent: boolean;
+  reason?: string;
 }
 
 export interface ProvincePolicy {

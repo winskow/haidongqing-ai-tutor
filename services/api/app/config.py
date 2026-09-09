@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     ai_provider: str = "mock"
+    ai_enabled: bool = True
+    ai_provider_display_name: str = "OpenAI"
+    ai_service_filing_number: str = ""
     openai_api_key: str = ""
     openai_model: str = "gpt-5.6-luna"
     openai_moderation_model: str = "omni-moderation-latest"
@@ -73,8 +76,10 @@ class Settings(BaseSettings):
         errors: list[str] = []
         if not self.supabase_configured:
             errors.append("Supabase URL 或 Service Role Key 未配置")
-        if not self.openai_configured:
+        if self.ai_enabled and not self.openai_configured:
             errors.append("AI_PROVIDER=openai、OPENAI_API_KEY 或模型配置未完成")
+        if self.ai_enabled and not self.ai_provider_display_name.strip():
+            errors.append("AI_PROVIDER_DISPLAY_NAME 未配置")
         if self.allow_demo_auth:
             errors.append("ALLOW_DEMO_AUTH 必须关闭")
         if len(self.session_signing_key) < 32 or self.session_signing_key in {"development-only-change-me", "replace-with-at-least-32-random-characters"}:

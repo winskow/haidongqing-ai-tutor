@@ -78,6 +78,9 @@ class LegalPolicyBundle(BaseModel):
     operator_name: str
     contact_email: str
     production_ready: bool
+    ai_enabled: bool
+    ai_provider_name: str
+    ai_service_filing_number: str | None = None
     documents: list[LegalDocument]
 
 
@@ -85,6 +88,7 @@ class LegalConsentInput(BaseModel):
     policy_version: str = Field(min_length=1, max_length=50)
     age_group: AgeGroup
     guardian_confirmed: bool = False
+    ai_data_consent: bool = False
     accepted_documents: list[LegalDocumentKey] = Field(min_length=4, max_length=4)
 
     @model_validator(mode="after")
@@ -96,6 +100,8 @@ class LegalConsentInput(BaseModel):
             raise ValueError("accepted documents must be unique")
         if self.age_group == "minor_under_14" and not self.guardian_confirmed:
             raise ValueError("guardian confirmation is required for users under 14")
+        if self.age_group == "minor_under_14" and self.ai_data_consent:
+            raise ValueError("AI Tutor is not available to users under 14 in the initial release")
         return self
 
 
@@ -104,10 +110,21 @@ class LegalConsentStatus(BaseModel):
     policy_version: str | None = None
     age_group: AgeGroup | None = None
     guardian_confirmed: bool = False
+    ai_data_consent: bool = False
+    ai_data_consent_at: datetime | None = None
     accepted_documents: list[LegalDocumentKey] = Field(default_factory=list)
     accepted_at: datetime | None = None
     current_policy_version: str
     requires_renewal: bool
+
+
+class TutorAvailability(BaseModel):
+    enabled: bool
+    available: bool
+    provider_name: str
+    consent_required: bool
+    can_request_consent: bool
+    reason: str | None = None
 
 
 class ProfileInput(BaseModel):

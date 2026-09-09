@@ -21,7 +21,7 @@ from .schemas import (
     AuthUser, ChatRequest, ChatResponse, ContentReport, ContentReportInput, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, LegalPolicyBundle, MemoryOverview,
     MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
-    TaskUpdate, WechatLoginInput, WeeklyReview,
+    TaskUpdate, TutorAvailability, WechatLoginInput, WeeklyReview,
 )
 from .learning import LearningService
 from .admissions import AdmissionsService
@@ -113,6 +113,22 @@ async def get_current_user(
     return CurrentUser(id=user_id, email=identity.email, provider=identity.provider, subject=identity.subject)
 
 
+async def get_ai_authorized_user(
+    user: CurrentUser = Depends(get_current_user),
+    repository: Repository = Depends(get_repository),
+) -> CurrentUser:
+    if not settings.ai_enabled:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AI Tutor 当前已暂停，其他功能仍可正常使用")
+    consent = await repository.get_legal_consent(user.id, settings.legal_policy_version)
+    if not consent.accepted or consent.requires_renewal:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="请先阅读并同意当前版本的协议")
+    if consent.age_group == "minor_under_14":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="首发版本暂不向未满14周岁用户开放 AI Tutor")
+    if not consent.ai_data_consent:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="请先在协议与隐私页面单独同意 AI 数据处理")
+    return user
+
+
 async def build_account_overview(user_id: str, repository: Repository) -> AccountOverview:
     return AccountOverview(
         user_id=user_id,
@@ -125,6 +141,7 @@ async def build_account_overview(user_id: str, repository: Repository) -> Accoun
 async def health():
     return {
         "status": "ok", "version": "0.44.0",
+        "ai_enabled": settings.ai_enabled,
         "ai_provider": type(get_tutor_service().provider).__name__,
         "data_store": type(get_repository()).__name__,
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
@@ -138,9 +155,10 @@ async def readiness():
     payload = {
         "status": "ready" if not errors else "not_ready",
         "environment": settings.app_env,
+        "features": {"ai_tutor": "enabled" if settings.ai_enabled else "disabled"},
         "checks": {
             "supabase": settings.supabase_configured,
-            "openai": settings.openai_configured,
+            "openai": not settings.ai_enabled or settings.openai_configured,
             "wechat_miniprogram": settings.wechat_miniprogram_configured,
             "legal_documents": settings.legal_documents_configured,
             "demo_auth_disabled": not settings.allow_demo_auth,
@@ -477,6 +495,31 @@ async def report_tutor_content(payload: ContentReportInput, user: CurrentUser = 
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@app.get("/api/v1/tutor/status", response_model=TutorAvailability)
+async def tutor_availability(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    consent = await repository.get_legal_consent(user.id, settings.legal_policy_version)
+    current_consent = consent.accepted and not consent.requires_renewal
+    under_14 = consent.age_group == "minor_under_14"
+    available = settings.ai_enabled and current_consent and not under_14 and consent.ai_data_consent
+    reason = None
+    if not settings.ai_enabled:
+        reason = "AI Tutor 当前已暂停，其他功能仍可正常使用"
+    elif not current_consent:
+        reason = "请先阅读并同意当前版本的协议"
+    elif under_14:
+        reason = "首发版本暂不向未满14周岁用户开放 AI Tutor"
+    elif not consent.ai_data_consent:
+        reason = "请先在协议与隐私页面单独同意 AI 数据处理"
+    return TutorAvailability(
+        enabled=settings.ai_enabled,
+        available=available,
+        provider_name=settings.ai_provider_display_name,
+        consent_required=not current_consent or not consent.ai_data_consent,
+        can_request_consent=settings.ai_enabled and not under_14,
+        reason=reason,
+    )
+
+
 @app.get("/api/v1/tutor/memory", response_model=MemoryOverview)
 async def read_memory(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     conversation_id, _ = await repository.get_or_create_conversation(user.id)
@@ -516,7 +559,7 @@ async def delete_memory(memory_id: str, user: CurrentUser = Depends(get_current_
 
 
 @app.post("/api/v1/tutor/chat", response_model=ChatResponse)
-async def tutor_chat(payload: ChatRequest, background_tasks: BackgroundTasks, user: CurrentUser = Depends(get_current_user), service: TutorService = Depends(get_tutor_service)):
+async def tutor_chat(payload: ChatRequest, background_tasks: BackgroundTasks, user: CurrentUser = Depends(get_ai_authorized_user), service: TutorService = Depends(get_tutor_service)):
     try:
         conversation_id, message = await service.chat(user.id, payload.message, payload.conversation_id)
         background_tasks.add_task(service.refresh_memory, user.id, conversation_id)

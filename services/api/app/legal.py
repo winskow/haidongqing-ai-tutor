@@ -9,6 +9,8 @@ def build_legal_policy_bundle(settings: Settings) -> LegalPolicyBundle:
         "version": settings.legal_policy_version,
         "effective_date": settings.legal_policy_effective_date,
     }
+    provider_name = settings.ai_provider_display_name.strip() or "第三方 AI 服务商"
+    filing_text = f"（服务备案/上线编号：{settings.ai_service_filing_number.strip()}）" if settings.ai_service_filing_number.strip() else ""
     documents = [
         LegalDocument(
             key="terms",
@@ -48,6 +50,7 @@ def build_legal_policy_bundle(settings: Settings) -> LegalPolicyBundle:
                 LegalDocumentSection(heading="AI 能力边界", body="AI 可能产生不准确或不完整内容。涉及招生政策、分数线、招生计划和专业限制时，产品应展示来源，用户应复核官方原文。"),
                 LegalDocumentSection(heading="非录取承诺", body="目标指数只反映学习进度，冲稳保仅在真实数据齐备后作为候选区间参考；任何结果都不表示录取概率或录取保证。"),
                 LegalDocumentSection(heading="安全使用", body="请勿在对话中提交身份证号、银行卡号、精确住址、医疗信息等与学习服务无关的敏感信息。遇到紧急人身安全或健康问题应立即联系监护人和专业机构。"),
+                LegalDocumentSection(heading="第三方 AI 数据处理", body=f"AI Tutor 启用时，仅在用户单独同意后，将本次问题及生成回答所必需的去标识化学习上下文发送给 {provider_name}{filing_text}。拒绝该项不会影响成绩、目标、任务和升学资料等非 AI 功能。未满十四周岁用户的首发版本不开放 AI Tutor。"),
             ],
         ),
     ]
@@ -55,5 +58,8 @@ def build_legal_policy_bundle(settings: Settings) -> LegalPolicyBundle:
         operator_name=operator,
         contact_email=contact,
         production_ready=settings.legal_documents_configured,
+        ai_enabled=settings.ai_enabled,
+        ai_provider_name=provider_name,
+        ai_service_filing_number=settings.ai_service_filing_number.strip() or None,
         documents=documents,
     )

@@ -1,7 +1,7 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { ContentReportReason, TutorConversation, TutorMessage } from '@haidongqing/contracts';
+import type { ContentReportReason, TutorAvailability, TutorConversation, TutorMessage } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -11,16 +11,21 @@ export default function TutorPage() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [availability, setAvailability] = useState<TutorAvailability | null>(null);
 
   useDidShow(() => {
     const token = session.getToken();
     if (!token) return;
-    void api.getConversation(token).then(setConversation).catch((reason) => setError(reason instanceof Error ? reason.message : '加载失败'));
+    setError('');
+    void api.getTutorStatus(token).then(async (status) => {
+      setAvailability(status);
+      if (status.available) setConversation(await api.getConversation(token));
+    }).catch((reason) => setError(reason instanceof Error ? reason.message : '加载失败'));
   });
 
   const send = async () => {
     const text = input.trim(); const token = session.getToken();
-    if (!text || !token || sending) return;
+    if (!text || !token || sending || !availability?.available) return;
     setSending(true); setError(''); setInput('');
     const optimistic: TutorMessage = { id: `local-${Date.now()}`, role: 'user', content: text, createdAt: new Date().toISOString(), aiGenerated: false };
     setConversation((current) => current ? { ...current, messages: [...current.messages, optimistic] } : current);
@@ -47,6 +52,16 @@ export default function TutorPage() {
   };
 
   if (!session.getToken()) return <View className='empty'>请先在“学习”页完成微信登录。</View>;
+
+  if (error && !availability) return <View className='empty'><Text>{error}</Text></View>;
+
+  if (!availability) return <View className='empty'>正在检查 Tutor 状态…</View>;
+
+  if (availability && !availability.available) return <View className='unavailable'>
+    <Text className='unavailableTitle'>AI Tutor 暂不可用</Text>
+    <Text className='unavailableReason'>{availability.reason || '请稍后再试，其他学习功能仍可正常使用。'}</Text>
+    {availability.canRequestConsent ? <Button className='consentButton' onClick={() => Taro.navigateTo({ url: '/pages/legal-consent/index' })}>前往协议与隐私</Button> : null}
+  </View>;
 
   return <View className='tutorPage'>
     <ScrollView className='messages' scrollY scrollIntoView={conversation?.messages.at(-1)?.id}>

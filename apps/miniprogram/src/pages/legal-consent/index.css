@@ -11,5 +11,6 @@
 .documentTitle { display: block; font-size: 29px; font-weight: 800; }.version { display: block; color: #66756c; font-size: 21px; margin-top: 8px; }
 .section { margin-top: 20px; }.sectionTitle { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }.sectionBody { display: block; color: #66756c; font-size: 23px; line-height: 1.65; margin-top: 6px; }
 .check { color: #4e6258; background: white; border: 2px solid #cbdad2; border-radius: 22px; font-size: 24px; text-align: left; margin-top: 18px; }.check.active { color: #176b4d; background: #e3eee8; border-color: #176b4d; }
+.aiNotice { margin-top: 18px; padding: 24px; border-radius: 22px; background: #e3eee8; }.aiNoticeTitle { display: block; color: #176b4d; font-size: 25px; font-weight: 800; }.aiNoticeCopy { display: block; color: #66756c; font-size: 23px; line-height: 1.6; margin-top: 8px; }
 .primary { color: white; background: #176b4d; border-radius: 24px; font-size: 28px; font-weight: 700; margin-top: 28px; }.logout { color: #66756c; background: transparent; font-size: 24px; margin-top: 10px; }
 .error { display: block; color: #b42318; font-size: 24px; margin-top: 20px; }

@@ -1,4 +1,4 @@
-import type { AccountDataExport, AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountDataExport, AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TaskStatus, TutorAvailability, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
@@ -102,6 +102,9 @@ const toLegalPolicyBundle = (value: Json): LegalPolicyBundle => ({
   operatorName: String(value.operator_name),
   contactEmail: String(value.contact_email || ''),
   productionReady: Boolean(value.production_ready),
+  aiEnabled: Boolean(value.ai_enabled),
+  aiProviderName: String(value.ai_provider_name),
+  aiServiceFilingNumber: value.ai_service_filing_number as string | undefined,
   documents: ((value.documents as Json[]) || []).map((document) => ({
     key: document.key as LegalDocumentKey,
     title: String(document.title),
@@ -117,6 +120,8 @@ const toLegalConsent = (value: Json): LegalConsentStatus => ({
   policyVersion: value.policy_version as string | undefined,
   ageGroup: value.age_group as AgeGroup | undefined,
   guardianConfirmed: Boolean(value.guardian_confirmed),
+  aiDataConsent: Boolean(value.ai_data_consent),
+  aiDataConsentAt: value.ai_data_consent_at as string | undefined,
   acceptedDocuments: (value.accepted_documents as LegalDocumentKey[]) || [],
   acceptedAt: value.accepted_at as string | undefined,
   currentPolicyVersion: String(value.current_policy_version),
@@ -243,13 +248,14 @@ export const api = {
   health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
   getLegalPolicies: async () => toLegalPolicyBundle(await request<Json>('/api/v1/legal/policies', '')),
   getLegalConsent: async (token: string) => toLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
-  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean) => toLegalConsent(
+  saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean, aiDataConsent: boolean) => toLegalConsent(
     await request<Json>('/api/v1/legal/consent', token, {
       method: 'PUT',
       body: JSON.stringify({
         policy_version: policyVersion,
         age_group: ageGroup,
         guardian_confirmed: guardianConfirmed,
+        ai_data_consent: aiDataConsent,
         accepted_documents: ['terms', 'privacy', 'minor_protection', 'ai_notice'],
       }),
     }),
@@ -304,6 +310,14 @@ export const api = {
       method: 'POST', body: JSON.stringify({ message_id: messageId, reason }),
     });
     return toContentReport(value);
+  },
+  getTutorStatus: async (token: string): Promise<TutorAvailability> => {
+    const value = await request<Json>('/api/v1/tutor/status', token);
+    return {
+      enabled: Boolean(value.enabled), available: Boolean(value.available), providerName: String(value.provider_name),
+      consentRequired: Boolean(value.consent_required), canRequestConsent: Boolean(value.can_request_consent),
+      reason: value.reason as string | undefined,
+    };
   },
   getMemory: async (token: string) => toMemoryOverview(await request<Json>('/api/v1/tutor/memory', token)),
   setMemoryEnabled: async (token: string, enabled: boolean) => toMemoryOverview(await request<Json>('/api/v1/tutor/memory/settings', token, { method: 'PUT', body: JSON.stringify({ enabled }) })),

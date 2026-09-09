@@ -15,7 +15,7 @@ interface AuthValue {
   signUp(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
-  acceptLegalPolicies(ageGroup: AgeGroup, guardianConfirmed: boolean): Promise<void>;
+  acceptLegalPolicies(ageGroup: AgeGroup, guardianConfirmed: boolean, aiDataConsent: boolean): Promise<void>;
   saveProfile(profile: StudentProfile): Promise<void>;
 }
 
@@ -108,12 +108,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await storage.removeProfile(deletedUserId);
     await applySession(null, null);
   };
-  const acceptLegalPolicies = async (ageGroup: AgeGroup, guardianConfirmed: boolean) => {
+  const acceptLegalPolicies = async (ageGroup: AgeGroup, guardianConfirmed: boolean, aiDataConsent: boolean) => {
     if (!token) throw new Error('登录已失效，请重新登录。');
     const policies = await api.getLegalPolicies();
     const policyVersion = policies.documents[0]?.version;
     if (!policyVersion) throw new Error('暂时无法读取协议版本，请稍后重试。');
-    setLegalConsent(await api.saveLegalConsent(token, policyVersion, ageGroup, guardianConfirmed));
+    setLegalConsent(await api.saveLegalConsent(token, policyVersion, ageGroup, guardianConfirmed, aiDataConsent));
   };
   const saveProfile = async (nextProfile: StudentProfile) => {
     if (!user || !token) throw new Error('登录已失效，请重新登录。');

@@ -123,7 +123,7 @@ cd services/api
 python scripts/check_release.py
 ```
 
-检查通过后才可使用生产环境启动 API；部署平台应把 `/health` 用作存活检查、把 `/ready` 用作发布配置检查。`/ready` 只有在 Supabase、OpenAI、微信小程序、运营主体、签名密钥、Demo Auth 和 HTTPS 跨域来源全部安全时才返回 200。
+检查通过后才可使用生产环境启动 API；部署平台应把 `/health` 用作存活检查、把 `/ready` 用作发布配置检查。AI 开启时，`/ready` 只有在 Supabase、真实 AI、微信小程序、运营主体、签名密钥、Demo Auth 和 HTTPS 跨域来源全部安全时才返回 200；紧急情况下可设置 `AI_ENABLED=false`，仅暂停 Tutor，不影响其他学习功能。
 
 仓库提供生产容器入口：
 
@@ -156,6 +156,9 @@ APP_ENV=development
 SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 AI_PROVIDER=mock
+AI_ENABLED=true
+AI_PROVIDER_DISPLAY_NAME=OpenAI
+AI_SERVICE_FILING_NUMBER=
 ALLOW_DEMO_AUTH=true
 ```
 
@@ -171,7 +174,7 @@ supabase link --project-ref YOUR_PROJECT_REF
 supabase db push
 ```
 
-也可以在 Supabase SQL Editor 中按文件名顺序执行 `supabase/migrations` 下的全部 27 个 SQL 文件。V0.4 Migration 会把既有 Supabase 用户无损映射为内部统一账号；V0.5 创建跨省统一的院校专业年度目录；V0.18—V0.20 增加浙江、广东、江苏官方历史投档表；V0.21 增加浙江官方分段线；V0.22 为山东、北京、上海的非精确官方原文增加安全字段；V0.43 增加浙江、山东一分一段表；V0.44 增加版本化协议同意、任务知识点和 AI 内容举报记录。开放云端升学中心前必须执行最新 Migration。
+也可以在 Supabase SQL Editor 中按文件名顺序执行 `supabase/migrations` 下的全部 28 个 SQL 文件。V0.4 Migration 会把既有 Supabase 用户无损映射为内部统一账号；V0.5 创建跨省统一的院校专业年度目录；V0.18—V0.20 增加浙江、广东、江苏官方历史投档表；V0.21 增加浙江官方分段线；V0.22 为山东、北京、上海的非精确官方原文增加安全字段；V0.43 增加浙江、山东一分一段表；V0.44 增加版本化协议同意、任务知识点、AI 内容举报和第三方 AI 数据处理单独同意记录。开放云端升学中心前必须执行最新 Migration。
 
 ## Mock AI 与真实 AI
 
@@ -179,6 +182,7 @@ supabase db push
 
 ```dotenv
 AI_PROVIDER=mock
+AI_ENABLED=true
 OPENAI_API_KEY=
 ```
 
@@ -188,12 +192,15 @@ OPENAI_API_KEY=
 
 ```dotenv
 AI_PROVIDER=openai
+AI_ENABLED=true
+AI_PROVIDER_DISPLAY_NAME=OpenAI
+AI_SERVICE_FILING_NUMBER=
 OPENAI_API_KEY=your-api-key
 OPENAI_MODEL=gpt-5.6-luna
 OPENAI_MODERATION_MODEL=omni-moderation-latest
 ```
 
-重启 FastAPI 即可。默认使用 OpenAI 官方模型目录中面向高并发、成本敏感场景的 `gpt-5.6-luna`；可通过环境变量替换，而不在客户端暴露模型 Key。真实请求使用 Responses API 的 `store: false`，并发送由内部用户 ID 单向哈希得到的 `safety_identifier`，不发送邮箱或姓名。输入和生成结果均通过 `omni-moderation-latest` 检查，未通过时不会写入对话。开发环境选择未知 Provider 或未提供 Key 时会回退到 Mock；生产环境会拒绝启动，避免把演示回答误当成真实 AI 上线。中国大陆正式版仍需改接已备案的境内模型并完成属地登记，不能因为代码支持 OpenAI 就视为大陆合规。
+重启 FastAPI 即可。默认使用 OpenAI 官方模型目录中面向高并发、成本敏感场景的 `gpt-5.6-luna`；可通过环境变量替换，而不在客户端暴露模型 Key。真实请求使用 Responses API 的 `store: false`，并发送由内部用户 ID 单向哈希得到的 `safety_identifier`，不发送邮箱或姓名。输入和生成结果均通过 `omni-moderation-latest` 检查，未通过时不会写入对话。开发环境选择未知 Provider 或未提供 Key 时会回退到 Mock；生产环境在 `AI_ENABLED=true` 时会拒绝缺少真实模型配置的启动，避免把演示回答误当成真实 AI。需要紧急下线 AI 时可设置 `AI_ENABLED=false`，Tutor 返回不可用状态，其他功能继续服务。中国大陆正式版仍需改接已备案的境内模型并完成属地登记，不能因为代码支持 OpenAI 就视为大陆合规。
 
 ## API
 
@@ -202,7 +209,7 @@ OPENAI_MODERATION_MODEL=omni-moderation-latest
 | GET | `/health` | 健康状态、当前 Provider 与数据仓库 |
 | GET | `/ready` | 不泄露密钥地检查生产环境必需配置；不完整时返回 503 |
 | GET | `/api/v1/legal/policies` | 无需登录读取当前用户协议、隐私、未成年人保护和 AI 使用说明 |
-| GET / PUT | `/api/v1/legal/consent` | 读取或保存当前账号的协议版本、年龄范围和监护人确认 |
+| GET / PUT | `/api/v1/legal/consent` | 读取或保存协议版本、年龄范围、监护人确认及独立 AI 数据处理同意 |
 | POST | `/api/v1/auth/wechat` | 用微信临时 code 换取海冬青服务端会话 |
 | GET | `/api/v1/account` | 获取统一账号、登录身份、会员和今日 AI 额度 |
 | GET | `/api/v1/account/export` | 导出当前账号的档案、成绩、目标、任务、复盘、对话、记忆和举报副本 |
@@ -225,6 +232,7 @@ OPENAI_MODERATION_MODEL=omni-moderation-latest
 | POST | `/api/v1/learning/review` | 生成或更新本周目标复盘 |
 | GET | `/api/v1/learning/reviews` | 按周倒序读取当前用户的复盘历史 |
 | GET | `/api/v1/tutor/conversation` | 获取或创建自己的默认对话及历史 |
+| GET | `/api/v1/tutor/status` | 获取 Tutor 开关、协议授权和年龄限制后的真实可用状态 |
 | POST | `/api/v1/tutor/chat` | 生成并持久化 Tutor 对话 |
 | POST | `/api/v1/tutor/reports` | 举报当前账号会话内的一条 AI 回答；重复举报会安全更新 |
 | GET | `/api/v1/tutor/memory` | 查看记忆开关、滚动摘要和长期学习记忆 |
@@ -585,6 +593,8 @@ cd services/api
 
 ## V0.44 临上线安全加固
 
+- AI 数据处理采用独立、可选同意，不与基础服务协议捆绑；服务端在每次生成前校验当前协议版本、年龄范围和 AI 授权，直接调用接口也无法绕过。
+- 首发版本不向未满14周岁用户开放 AI Tutor，但保留建档、学习计划、成绩和升学信息等非 AI 功能；`AI_ENABLED` 可在模型或合规异常时单独暂停 AI。
 - APP 与微信小程序在每条助手回答旁显示“AI 生成内容 · 请核验”和举报入口；后端只接受当前用户会话中的助手消息，并记录待审核状态。
 - 用户可从两端导出个人数据副本；导出的助手消息保留 `ai_generated: true` 标识，并包含用户自己的举报记录。
 - OpenAI 调用在输入和输出两侧执行内容安全检查，Responses 请求禁用服务端存储并使用去标识化 `safety_identifier`。举报仍需运营侧建立处理人员、时限和反馈流程。
@@ -935,13 +945,13 @@ Demo Auth 只用于无 Supabase 凭据时跑通本地闭环，不是生产认证
 - 每个学生默认使用一个 Tutor 会话，数据结构已允许扩展多个会话。
 - APP 与微信小程序的账号关联和冲突合并已完成：APP 生成十分钟有效的一次性关联码，小程序核销后保留 APP 为主账号，并迁移微信端考试、任务、聊天、记忆、身份、会员和用量数据。
 - 合并冲突规则为“APP 已有档案与学习目标优先、空字段由小程序补齐、会员取更高等级、AI 用量累加、重复长期记忆去重”；旧微信会话会自动解析到合并后的主账号。
-- 正式环境仍需部署全部 27 个 Supabase Migration，并配置运营主体、隐私邮箱、微信 AppID、AppSecret、HTTPS API 域名后进行真机联调。
+- 正式环境仍需部署全部 28 个 Supabase Migration，并配置运营主体、隐私邮箱、微信 AppID、AppSecret、HTTPS API 域名后进行真机联调。
 - 小程序首版已有微信登录、学生建档、今日任务概览、目标指数、AI 剩余额度和 Tutor 对话；考试录入、目标编辑、记忆管理等完整页面仍在 Expo App 中。
 - 未实现流式输出、离线发送队列、手机号/Apple 登录。
 - 已有请求追踪与健康/就绪检查，但尚未接入外部告警、崩溃报告和 E2E 真机自动化。
 - AI 举报已入库但尚无运营后台、处置 SLA 与用户结果通知；这些运营闭环必须在公开上线前落实。
-- 当前未满14周岁流程仍是年龄分流加监护人勾选，尚未实现可核验的监护人授权；中国大陆公开版不能把该勾选当成最终合规方案。
-- 尚未提供公开 HTTPS 隐私政策与账号删除网页，也未完成首次使用第三方 AI 的单独数据共享授权。
+- 当前未满14周岁流程仍是年龄分流加监护人勾选，尚未实现可核验的监护人授权，因此首发版本已在服务端禁止该年龄范围使用 AI Tutor。
+- 尚未提供公开 HTTPS 隐私政策与账号删除网页；第三方 AI 数据处理已改为独立授权，但正式发布前仍需填入真实服务商及适用的备案/登记信息并完成法务核验。
 - 学生档案中的省份与选科仍为自由输入；升学中心已提供全国31个内地省区市受控切换，并在生成候选池时校验对应地区的 3+3、3+1+2 或文理科组合。
 - 已实现会员等级、每日回复次数硬限制和字符量台账；真实模型返回的精确 Token 数与人民币成本核算仍需在 Provider 层接入。
 
