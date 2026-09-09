@@ -9,7 +9,7 @@ def test_nationwide_manifest_audit_exposes_depth_gaps_without_claiming_recommend
     report = build_admission_coverage_report([adapter.policy for adapter in PROVINCE_POLICIES.values()])
     assert report.total_provinces == 31
     assert report.basic_covered_provinces == 31
-    assert report.history_provinces == 27
+    assert report.history_provinces == 29
     assert report.score_line_provinces == 5
     assert report.rank_table_provinces == 2
     assert report.admission_plan_provinces == 0
@@ -17,10 +17,10 @@ def test_nationwide_manifest_audit_exposes_depth_gaps_without_claiming_recommend
     assert len(report.provinces) == 31
 
     henan = next(item for item in report.provinces if item.province_code == "HA")
-    assert henan.coverage_level == "reference_only"
+    assert henan.coverage_level == "history_partial"
     assert henan.latest_year == 2025
     assert next(item for item in henan.dimensions if item.key == "score_lines").years == [2025]
-    assert next(item for item in henan.dimensions if item.key == "admission_history").status == "missing"
+    assert next(item for item in henan.dimensions if item.key == "admission_history").years == [2021]
     assert "院校/专业组投档历史" in henan.gaps
 
     zhejiang = next(item for item in report.provinces if item.province_code == "ZJ")

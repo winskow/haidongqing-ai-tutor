@@ -1,0 +1,41 @@
+{
+  "province_code": "HA",
+  "data_kind": "admission_history",
+  "source_name": "河南省招生办公室",
+  "documents": [
+    {
+      "id": "ha-2021-undergraduate-first-arts",
+      "admission_year": 2021,
+      "batch": "本科一批·文科",
+      "track": "文科",
+      "title": "2021年河南省普通高招本科一批院校平行投档分数线（文科）",
+      "page_url": "https://gaokao.haedu.cn/501/552/2021/0718/126138.html",
+      "download_url": "https://www.gaokao.haedu.cn/uploads/ueditor/php/upload/file/20210718/1626616728705056.pdf",
+      "source_note": "河南省招生办公室发布、河南教育系统河南高考信息网公开的扫描PDF；旧高考文科口径",
+      "filename": "2021-undergraduate-first-arts.pdf",
+      "expected_sha256": "08c016a3588df4d8f89584b76cba815c9edd9614ef6923677358056e56c25de9",
+      "expected_page_rows": [29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 3],
+      "expected_image_shape": [1122, 793],
+      "expected_grid_x": [67, 131, 468, 532, 596, 660, 724],
+      "expected_unfiled_count": 1,
+      "expected_row_count": 380
+    },
+    {
+      "id": "ha-2021-undergraduate-first-science",
+      "admission_year": 2021,
+      "batch": "本科一批·理科",
+      "track": "理科",
+      "title": "2021年河南省普通高招本科一批院校平行投档分数线（理科）",
+      "page_url": "https://gaokao.haedu.cn/501/552/2021/0718/126138.html#science",
+      "download_url": "https://www.gaokao.haedu.cn/uploads/ueditor/php/upload/file/20210718/1626616914515841.pdf",
+      "source_note": "河南省招生办公室发布、河南教育系统河南高考信息网公开的扫描PDF；旧高考理科口径",
+      "filename": "2021-undergraduate-first-science.pdf",
+      "expected_sha256": "d8cc21ac754fa36c82de6bae0fb2a7e5795e2583bffca951b2cd63c5974f8ff5",
+      "expected_page_rows": [29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 26],
+      "expected_image_shape": [1122, 793],
+      "expected_grid_x": [67, 131, 468, 532, 596, 660, 724],
+      "expected_unfiled_count": 1,
+      "expected_row_count": 606
+    }
+  ]
+}

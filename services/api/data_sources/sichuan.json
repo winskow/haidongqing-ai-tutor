@@ -1,0 +1,29 @@
+{
+  "province_code": "SC",
+  "data_kind": "admission_history",
+  "source_name": "四川省教育考试院",
+  "documents": [
+    {
+      "id": "sc-2024-undergraduate-first-batch",
+      "admission_year": 2024,
+      "batch": "普通高校招生本科一批",
+      "title": "2024年普通高校招生本科一批调档线",
+      "page_url": "https://www.sceea.cn/Html/202407/Newsdetail_3788.html",
+      "download_url": "https://www.sceea.cn/Html/202407/Newsdetail_3788.html",
+      "source_note": "四川省教育考试院官方页面公开的文科、理科本科一批调档线，共33张原始图片",
+      "filename": "2024-undergraduate-first-batch.html",
+      "expected_page_sha256": "6ac9783560f162c9cbe1ab46ce4c1ff0a3b45a73ab3cb848810472c095433d7f",
+      "expected_image_count": 33,
+      "history_image_count": 13,
+      "expected_image_width": 1136,
+      "expected_image_heights": [1841, 1844],
+      "expected_grid_x": [34, 114, 607, 683, 759, 834, 910, 1106],
+      "expected_page_rows": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 8, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 3],
+      "expected_row_count": 941,
+      "expected_combined_sha256": "adaf61db58d5bbb24bfd87e70a5e994bc43d9824582b0cf1739edd495de0dffe",
+      "expected_image_sha256": [
+        "792c97d44aac6f2c8fbf819145773fc3d8542d26d1501a156df0dece0267f102", "69e9b3872967f7e946254b2e6cee157fc281db120d1d9aff3757f4dc5a59710e", "a4abfd11a3e5b04a3febcb496b416027bd054bbd6668136bb8e4dd2cb479659c", "b1112403f545cf4ae91413cbf62e9bcbe491838d3182030720015c0c74779831", "0dc5dc55f35011c261663eaa48103266846348c4eb0224a2175f4cacc442dfe4", "16915a51826e3f93e7b452aba6f41599a58fac1e0a02b850827b2ba25c742ed7", "4e9af4bbe528ec2deca32de23e7733c191f647c904b99e2b7acfdd640b08e203", "d116dd532e71a68f8e1d122b52a550a76aeead73cefde8bc680197161b797774", "69a542254825b72185aa7660b0c082886d45f4803323e967e9c840fa7f01c963", "cd62e9a64b3ef6bc08cb6a0427fce4b6c38aaabaafabdf340346a264c5654957", "3a92bbc3680ad9fee03010b0bc98cfe3e7b00f437c541d1ebed7981ea6e1deff", "3f94645353a5ce1e31b42c05bb13d6adb5b429a5f2efab86de5eeb7bde42717b", "df8d6cee71861cb047759dd42fc9a3bf218e73a31e5b69370b04c210cca4b71b", "2cb76531698edd72180ead106d3993fc63071ef7fe473677a9d196d0588a5fde", "722cb285838d59c90cbf9b21c410dc8fe877ac1dc5cfb74d3dd58a27f48c3174", "0a20901b8a71019267d7a5659a091a5c1bab5aa309a99ddb874cd4e795c8353c", "75aba8f5678bc4d67d4cf867f624fa8b152c52f827d3c81f652f9e09f829581b", "3339df38fd3e1a1c685e4ec6d3d22f1f9a8a98be8c916daec0618596ab5d589a", "527c527d6b4619658f307126847199c3b39bf86cf7b9154d5b84d2b4e0b17116", "cef080a3effee8cb62ea0bbf12ef31fb3aaef9d77abd3f5faaf39e6562292cf4", "bb7fff1aaa220676829a69b8796b6e0d4617ea3d1c64b36904b5c1842b432c0d", "19e10e3eeabcf4dc598e9dd710619946737550b87965f74c3337020eec8a12d8", "d9bcb43230ac74f1061ddc476fedaca4ccf25a49b5aa8e56a8125e2156f72698", "f25ab9e691802552c96d7ae63a9ce5e993e2e21b9fa42a474d6828cca2ed7bc0", "9c7b6833bfa4886131130fbef2d3fce7f8be60e5161659f56f695aa7fc1c5f08", "51c71eba82ef3c624cec58fd86c10e3c5249befd4eefc92b9443ca1a7964fce7", "5b8bceb5bb620dc44e80658f5a118ff386f42580ab44dedc3812a0b1bd6de18d", "36002e2f11f444c3ffefbd9b48b4e3cf9aece9f0ec523140e36cd3aaef2fd6df", "28b44ff40bf5faaaa640d834f321353cd7d71a310cabca8635387f3ce79e98c5", "9eae4343c4d5ec227ff2c41334100aa0be6572507927c66abb887d2f00dc95d3", "1f26d81168ed128fe3e2f416849ff8104696e76bfca6b80f1edca606a58fd167", "0d2a31842a2bf73ae6034a44ed0dc0bd8b02f1d8612e4274e68e02d69f9bfc35", "13898cadfc4667c545b68524c8f5dd2b4c74b6afbd4c24998fc5f0e87b3f4b61"
+      ]
+    }
+  ]
+}
