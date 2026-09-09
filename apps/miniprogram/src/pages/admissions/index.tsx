@@ -13,10 +13,10 @@ const featureMarks: Record<string, string> = {
   data_coverage: '检',
 };
 const coverageStatus = { covered: '已覆盖', partial: '部分覆盖', missing: '缺失' } as const;
-const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS', 'AH', 'QH', 'YN', 'FJ']);
-const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS', 'QH', 'YN', 'FJ']);
+const officialHistoryProvinceCodes = new Set(['ZJ', 'GD', 'JS', 'SD', 'BJ', 'SH', 'LN', 'HN', 'GX', 'JX', 'HU', 'HB', 'HL', 'HI', 'SX', 'GZ', 'CQ', 'NM', 'SN', 'XJ', 'TJ', 'NX', 'GS', 'AH', 'QH', 'YN', 'FJ', 'HA', 'SC']);
+const officialNoRankProvinceCodes = new Set(['JS', 'BJ', 'SH', 'LN', 'HN', 'GX', 'HU', 'HB', 'HL', 'HI', 'SX', 'CQ', 'NM', 'XJ', 'TJ', 'NX', 'GS', 'QH', 'YN', 'FJ', 'HA', 'SC']);
 const officialProvinceNames: Record<string, string> = {
-  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江', HI: '海南', SX: '山西', GZ: '贵州', CQ: '重庆', NM: '内蒙古', SN: '陕西', XJ: '新疆', TJ: '天津', NX: '宁夏', GS: '甘肃', AH: '安徽', QH: '青海', YN: '云南', FJ: '福建',
+  ZJ: '浙江', GD: '广东', JS: '江苏', SD: '山东', BJ: '北京', SH: '上海', LN: '辽宁', HN: '湖南', GX: '广西', JX: '江西', HU: '湖北', HB: '河北', HL: '黑龙江', HI: '海南', SX: '山西', GZ: '贵州', CQ: '重庆', NM: '内蒙古', SN: '陕西', XJ: '新疆', TJ: '天津', NX: '宁夏', GS: '甘肃', AH: '安徽', QH: '青海', YN: '云南', FJ: '福建', HA: '河南', SC: '四川',
 };
 const officialSourceNames: Record<string, string> = {
   ZJ: '浙江省教育考试院',
@@ -46,6 +46,8 @@ const officialSourceNames: Record<string, string> = {
   QH: '青海省教育招生考试院',
   YN: '云南省招生考试院',
   FJ: '福建省教育考试院',
+  HA: '河南省招生办公室',
+  SC: '四川省教育考试院',
 };
 
 export default function AdmissionsPage() {
@@ -153,7 +155,7 @@ export default function AdmissionsPage() {
 
   return <View className='page'>
     <View className='hero'>
-      <Text className='eyebrow'>V0.43 · VERIFIED RANK TABLES</Text>
+      <Text className='eyebrow'>V0.44 · VERIFIED HISTORY</Text>
       <Text className='title'>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text className='heroCopy'>全国31个内地省区市共用一套工具、资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>

@@ -82,7 +82,7 @@ def test_v042_admission_coverage_endpoint_reports_basic_coverage_and_real_gaps()
         payload = response.json()
         assert payload["total_provinces"] == 31
         assert payload["basic_covered_provinces"] == 31
-        assert payload["history_provinces"] == 27
+        assert payload["history_provinces"] == 29
         assert payload["score_line_provinces"] == 5
         assert payload["rank_table_provinces"] == 2
         assert payload["admission_plan_provinces"] == 0
