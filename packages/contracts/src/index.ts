@@ -407,6 +407,7 @@ export interface StudyTask {
   id: string;
   title: string;
   subject?: string;
+  knowledgePoint?: string;
   content?: string;
   scheduledDate: string;
   estimatedMinutes: number;
@@ -415,6 +416,17 @@ export interface StudyTask {
   resultNote?: string;
   sourceReason?: string;
   completedAt?: string;
+}
+
+export interface StudyTaskUpdate {
+  status?: TaskStatus;
+  title?: string;
+  knowledgePoint?: string;
+  content?: string;
+  scheduledDate?: string;
+  estimatedMinutes?: number;
+  actualMinutes?: number;
+  resultNote?: string;
 }
 
 export interface LearningDashboard {

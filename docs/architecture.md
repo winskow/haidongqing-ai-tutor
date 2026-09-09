@@ -11,7 +11,7 @@ FastAPI /api/v1
   ├─ Repository：Supabase 或本地 SQLite
   ├─ TutorService：档案 + 最近8条消息 + 摘要 + 相关记忆 → Tutor Context
   ├─ MemoryService：零成本显式提取 + 每12条消息增量整理
-  ├─ LearningService：最近三次考试 → 学科差距 → 七天任务 → 目标达成指数
+  ├─ LearningService：最近三次考试 → 学科差距 → 可编辑知识点任务 → 目标达成指数
   ├─ AdmissionsService：省级规则 → 选科校验 → 位次分层 → 冲稳保候选池
   │    └─ ProvinceAdmissionPolicy Registry：ZJ / GD / JS / SD / SX / HA / HB / BJ / SH / TJ / AH / FJ / HU / HN / JX / LN / SC / SN / JL / HL / YN / GZ / GX / CQ / HI / GS / QH / NX / XZ / NM / XJ
   ├─ AdmissionsHub：工具能力注册表 + 分类资讯摘要 + 官方原文来源
@@ -27,6 +27,8 @@ V0.2 的计算边界：
 - 最近三次学科得分率按 `50% / 30% / 20%` 加权，只有一到两次考试时会重新归一化权重。
 - 学科目标和当前水平统一换算为百分比，避免不同满分直接比较。
 - 七天计划按照差距权重分配每日时间，每个进入计划的学科保留最少 15 分钟。
+- 任务知识点来自按学科维护的确定性轮换清单，是可编辑的起始建议，不冒充题目级诊断或教材章节掌握度。
+- `PATCH /study-tasks/{id}` 只更新客户端明确提交的字段，并在 SQLite 与 Supabase 两层按当前用户校验归属；状态变为完成时才写入完成时间。
 - 目标达成指数由成绩接近度 50%、任务完成率 30%、学习连续性 20% 组成。
 - 上述指标用于学习执行反馈，不表示录取概率；AI 不参与数值计算。
 - APP 将 `recent_rates` 反转为从较早到最近的最多三次得分率趋势；展示层不重新计算或补全缺失考试数据。

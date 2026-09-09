@@ -63,6 +63,7 @@ const mapDashboard = (value: Json): LearningDashboard => ({
   })),
   todayTasks: ((value.today_tasks as Json[]) || []).map((item) => ({
     id: String(item.id), title: String(item.title), subject: item.subject as string | undefined,
+    knowledgePoint: item.knowledge_point as string | undefined,
     content: item.content as string | undefined, scheduledDate: String(item.scheduled_date),
     estimatedMinutes: Number(item.estimated_minutes), status: item.status as LearningDashboard['todayTasks'][number]['status'],
   })),

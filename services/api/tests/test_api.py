@@ -44,6 +44,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             history_columns = {row[1] for row in db.execute("PRAGMA table_info(admission_historical_results)").fetchall()}
             assert "admitted_count" in history_columns
             assert "tie_breaker" in history_columns
+            task_columns = {row[1] for row in db.execute("PRAGMA table_info(study_tasks)").fetchall()}
+            assert "knowledge_point" in task_columns
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
             assert db.execute("SELECT count(*) FROM admission_rank_table_sources").fetchone()[0] == 2
@@ -124,7 +126,18 @@ def test_v02_goal_loop():
         assert dashboard.json()["gaps"][0]["current_rate"] == 66.8
         plan = client.post("/api/v1/learning/plan", headers=headers, json={}).json()
         assert len(plan) == 14
+        assert all(task["knowledge_point"] and task["content"] for task in plan)
+        assert all("轮换建议" in task["source_reason"] for task in plan)
         today_task = next(task for task in plan if task["scheduled_date"] == str(__import__("datetime").date.today()))
+        edited = client.patch(f"/api/v1/study-tasks/{today_task['id']}", headers=headers, json={"knowledge_point": "函数单调性", "title": "数学 · 函数单调性", "content": "复盘错因，完成 3 道同类题。", "estimated_minutes": 35})
+        assert edited.status_code == 200
+        assert edited.json()["knowledge_point"] == "函数单调性"
+        assert edited.json()["estimated_minutes"] == 35
+        assert edited.json()["status"] == "pending"
+        assert client.patch(f"/api/v1/study-tasks/{today_task['id']}", headers=headers, json={}).status_code == 422
+        assert client.patch(f"/api/v1/study-tasks/{today_task['id']}", headers=headers, json={"status": None}).status_code == 422
+        other = {"Authorization": "Bearer demo:demo-other-goal"}
+        assert client.patch(f"/api/v1/study-tasks/{today_task['id']}", headers=other, json={"status": "completed"}).status_code == 404
         updated = client.patch(f"/api/v1/study-tasks/{today_task['id']}", headers=headers, json={"status": "completed", "actual_minutes": today_task["estimated_minutes"], "result_note": "完成"})
         assert updated.status_code == 200
         refreshed = client.get("/api/v1/learning/dashboard", headers=headers).json()
@@ -140,7 +153,6 @@ def test_v02_goal_loop():
         assert reviews.json()[0]["created_at"]
         assert client.post("/api/v1/learning/review", headers=headers).status_code == 200
         assert len(client.get("/api/v1/learning/reviews", headers=headers).json()) == 1
-        other = {"Authorization": "Bearer demo:demo-other-goal"}
         assert client.get("/api/v1/exams", headers=other).json() == []
         assert client.get("/api/v1/learning/reviews", headers=other).json() == []
         assert client.get("/api/v1/learning/reviews").status_code == 401

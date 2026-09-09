@@ -367,6 +367,8 @@ async def update_study_task(task_id: str, payload: TaskUpdate, user: CurrentUser
         return await repository.update_task(user.id, task_id, payload)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/v1/learning/review", response_model=WeeklyReview)

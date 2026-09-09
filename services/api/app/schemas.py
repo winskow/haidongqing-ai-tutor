@@ -314,6 +314,7 @@ class StudyTask(BaseModel):
     user_id: str
     title: str
     subject: str | None = None
+    knowledge_point: str | None = None
     content: str | None = None
     scheduled_date: date
     estimated_minutes: int
@@ -326,9 +327,20 @@ class StudyTask(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    status: Literal["pending", "in_progress", "completed", "cancelled"]
+    status: Literal["pending", "in_progress", "completed", "cancelled"] | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    knowledge_point: str | None = Field(default=None, max_length=120)
+    content: str | None = Field(default=None, max_length=1000)
+    scheduled_date: date | None = None
+    estimated_minutes: int | None = Field(default=None, ge=1, le=1440)
     actual_minutes: int | None = Field(default=None, ge=0, le=1440)
     result_note: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def require_change(self):
+        if not any(getattr(self, field) is not None for field in self.model_fields_set):
+            raise ValueError("at least one task field must be provided")
+        return self
 
 
 class PlanRequest(BaseModel):

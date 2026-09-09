@@ -155,7 +155,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS subject_scores (id TEXT PRIMARY KEY, exam_id TEXT NOT NULL REFERENCES exams(id) ON DELETE CASCADE, subject TEXT NOT NULL, score REAL NOT NULL, full_score REAL NOT NULL, UNIQUE(exam_id, subject));
                 CREATE TABLE IF NOT EXISTS goals (id TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL, title TEXT NOT NULL, target_university TEXT, target_major TEXT, target_total_score REAL, target_rank INTEGER, target_date TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS subject_targets (id TEXT PRIMARY KEY, goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE, subject TEXT NOT NULL, target_score REAL NOT NULL, full_score REAL NOT NULL, UNIQUE(goal_id, subject));
-                CREATE TABLE IF NOT EXISTS study_tasks (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, subject TEXT, content TEXT, scheduled_date TEXT NOT NULL, estimated_minutes INTEGER NOT NULL, actual_minutes INTEGER, status TEXT NOT NULL, result_note TEXT, source_reason TEXT, completed_at TEXT, created_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS study_tasks (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, subject TEXT, knowledge_point TEXT, content TEXT, scheduled_date TEXT NOT NULL, estimated_minutes INTEGER NOT NULL, actual_minutes INTEGER, status TEXT NOT NULL, result_note TEXT, source_reason TEXT, completed_at TEXT, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS weekly_reviews (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, week_start TEXT NOT NULL, task_completion_rate REAL NOT NULL, study_minutes INTEGER NOT NULL, score_closeness REAL NOT NULL, continuity REAL NOT NULL, goal_achievement_index REAL NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id, week_start));
                 CREATE TABLE IF NOT EXISTS memory_settings (user_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS student_memories (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, memory_type TEXT NOT NULL, subject TEXT, content TEXT NOT NULL, importance INTEGER NOT NULL, confidence REAL NOT NULL, source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, source_message_id TEXT REFERENCES messages(id) ON DELETE SET NULL, fingerprint TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, expires_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(user_id, fingerprint));
@@ -200,6 +200,9 @@ class SQLiteRepository(Repository):
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN min_score_text TEXT")
             if "min_rank_text" not in history_columns:
                 db.execute("ALTER TABLE admission_historical_results ADD COLUMN min_rank_text TEXT")
+            task_columns = {row[1] for row in db.execute("PRAGMA table_info(study_tasks)").fetchall()}
+            if "knowledge_point" not in task_columns:
+                db.execute("ALTER TABLE study_tasks ADD COLUMN knowledge_point TEXT")
             score_line_manifests = sorted(
                 (Path(__file__).resolve().parents[1] / "data_sources").glob("*_score_lines.json")
             )
@@ -744,7 +747,7 @@ class SQLiteRepository(Repository):
             for item in tasks:
                 key = (item["scheduled_date"].isoformat(), item["subject"])
                 if key in existing: continue
-                db.execute("INSERT INTO study_tasks(id,user_id,title,subject,content,scheduled_date,estimated_minutes,status,source_reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)", (str(uuid4()), user_id, item["title"], item["subject"], item["content"], key[0], item["estimated_minutes"], "pending", item["source_reason"], now().isoformat()))
+                db.execute("INSERT INTO study_tasks(id,user_id,title,subject,knowledge_point,content,scheduled_date,estimated_minutes,status,source_reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (str(uuid4()), user_id, item["title"], item["subject"], item.get("knowledge_point"), item["content"], key[0], item["estimated_minutes"], "pending", item["source_reason"], now().isoformat()))
         return await self.list_tasks(user_id, start, end)
 
     async def list_tasks(self, user_id: str, start, end) -> list[StudyTask]:
@@ -753,11 +756,19 @@ class SQLiteRepository(Repository):
         return [StudyTask(**dict(row)) for row in rows]
 
     async def update_task(self, user_id: str, task_id: str, data: TaskUpdate) -> StudyTask:
-        completed_at = now().isoformat() if data.status == "completed" else None
+        changes = data.model_dump(exclude_unset=True, exclude_none=True, mode="json")
+        if not changes:
+            raise ValueError("at least one task field must be provided")
+        if "status" in changes:
+            changes["completed_at"] = now().isoformat() if changes["status"] == "completed" else None
         with self._session() as db:
             row = db.execute("SELECT 1 FROM study_tasks WHERE id=? AND user_id=?", (task_id, user_id)).fetchone()
             if not row: raise LookupError("学习任务不存在")
-            db.execute("UPDATE study_tasks SET status=?,actual_minutes=?,result_note=?,completed_at=? WHERE id=? AND user_id=?", (data.status, data.actual_minutes, data.result_note, completed_at, task_id, user_id))
+            assignments = ",".join(f"{field}=?" for field in changes)
+            db.execute(
+                f"UPDATE study_tasks SET {assignments} WHERE id=? AND user_id=?",
+                (*changes.values(), task_id, user_id),
+            )
             row = db.execute("SELECT * FROM study_tasks WHERE id=?", (task_id,)).fetchone()
         return StudyTask(**dict(row))
 
@@ -1221,8 +1232,11 @@ class SupabaseRepository(Repository):
         return [StudyTask(**row) for row in rows]
 
     async def update_task(self, user_id: str, task_id: str, data: TaskUpdate) -> StudyTask:
-        payload = data.model_dump(exclude_none=True)
-        payload["completed_at"] = now().isoformat() if data.status == "completed" else None
+        payload = data.model_dump(exclude_unset=True, exclude_none=True, mode="json")
+        if not payload:
+            raise ValueError("at least one task field must be provided")
+        if "status" in payload:
+            payload["completed_at"] = now().isoformat() if payload["status"] == "completed" else None
         rows = await self._request("PATCH", f"/study_tasks?id=eq.{task_id}&user_id=eq.{user_id}", json=payload, headers={"Prefer": "return=representation"})
         if not rows: raise LookupError("学习任务不存在")
         return StudyTask(**rows[0])

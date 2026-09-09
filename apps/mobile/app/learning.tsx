@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/Button';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { LearningDashboard, StudyTask, WeeklyReview } from '@/types';
+import type { LearningDashboard, StudyTask, StudyTaskUpdate, TaskStatus, WeeklyReview } from '@/types';
 import { colors, radius } from '@/theme';
 
 const localDateKey = (value: Date) => {
@@ -37,6 +37,9 @@ export default function LearningScreen() {
   const [actionNotice, setActionNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [selectedTask, setSelectedTask] = useState<StudyTask>();
+  const [knowledgePoint, setKnowledgePoint] = useState('');
+  const [taskContent, setTaskContent] = useState('');
+  const [estimatedMinutes, setEstimatedMinutes] = useState('');
   const [actualMinutes, setActualMinutes] = useState('');
   const [resultNote, setResultNote] = useState('');
 
@@ -73,29 +76,38 @@ export default function LearningScreen() {
     }
   };
 
-  const openTask = async (task: StudyTask) => {
-    if (!token) return;
-    if (task.status === 'completed') {
-      try {
-        await api.updateTask(token, task.id, 'pending');
-        await load();
-      } catch (reason) {
-        Alert.alert('更新失败', reason instanceof Error ? reason.message : '请稍后重试');
-      }
-      return;
-    }
+  const openTask = (task: StudyTask) => {
     setSelectedTask(task);
-    setActualMinutes(task.estimatedMinutes.toString());
-    setResultNote('');
+    setKnowledgePoint(task.knowledgePoint || task.title.replace(`${task.subject || ''} · `, ''));
+    setTaskContent(task.content || '');
+    setEstimatedMinutes(task.estimatedMinutes.toString());
+    setActualMinutes((task.actualMinutes ?? task.estimatedMinutes).toString());
+    setResultNote(task.resultNote || '');
   };
 
-  const completeTask = async () => {
+  const saveTask = async (status?: TaskStatus) => {
     if (!token || !selectedTask) return;
-    const minutes = Number(actualMinutes);
-    if (!Number.isFinite(minutes) || minutes < 0) return Alert.alert('请填写正确的实际用时');
+    const point = knowledgePoint.trim();
+    const content = taskContent.trim();
+    const estimate = Number(estimatedMinutes);
+    const actual = Number(actualMinutes);
+    if (!point) return Alert.alert('请填写本次要练习的知识点');
+    if (!content) return Alert.alert('请填写具体任务步骤');
+    if (!Number.isInteger(estimate) || estimate < 1 || estimate > 1440) return Alert.alert('计划用时需为 1–1440 分钟的整数');
+    const nextStatus = status || selectedTask.status;
+    if (nextStatus === 'completed' && (!Number.isInteger(actual) || actual < 0 || actual > 1440)) return Alert.alert('实际用时需为 0–1440 分钟的整数');
+    const update: StudyTaskUpdate = {
+      title: [selectedTask.subject, point].filter(Boolean).join(' · ').slice(0, 120),
+      knowledgePoint: point,
+      content,
+      estimatedMinutes: estimate,
+      resultNote: resultNote.trim(),
+      ...(status ? { status } : {}),
+      ...(nextStatus === 'completed' ? { actualMinutes: actual } : {}),
+    };
     setWorking(true);
     try {
-      await api.updateTask(token, selectedTask.id, 'completed', minutes, resultNote.trim() || undefined);
+      await api.updateTask(token, selectedTask.id, update);
       setSelectedTask(undefined);
       await load();
     } catch (reason) {
@@ -183,18 +195,25 @@ export default function LearningScreen() {
     </View>
 
     <Modal visible={Boolean(selectedTask)} transparent animationType="fade" onRequestClose={() => setSelectedTask(undefined)}>
-      <View style={styles.modalOverlay}><View style={styles.modalCard}>
-        <Text style={styles.modalTitle}>完成{selectedTask?.subject}任务</Text>
-        <Text style={styles.modalCopy}>{selectedTask?.title}</Text>
+      <View style={styles.modalOverlay}><ScrollView style={styles.modalCard} contentContainerStyle={styles.modalCardContent} keyboardShouldPersistTaps="handled">
+        <Text style={styles.modalTitle}>调整{selectedTask?.subject}任务</Text>
+        <Text style={styles.modalCopy}>系统给出的是建议任务，请按当天错题和课堂进度修改。</Text>
+        <Text style={styles.inputLabel}>知识点</Text>
+        <TextInput value={knowledgePoint} onChangeText={setKnowledgePoint} maxLength={120} placeholder="例如：函数单调性" placeholderTextColor="#8B9690" style={styles.modalInput} />
+        <Text style={styles.inputLabel}>任务步骤</Text>
+        <TextInput value={taskContent} onChangeText={setTaskContent} maxLength={1000} multiline placeholder="写明错题复盘、同类练习和待解决问题" placeholderTextColor="#8B9690" style={[styles.modalInput, styles.contentInput]} />
+        <Text style={styles.inputLabel}>计划用时（分钟）</Text>
+        <TextInput value={estimatedMinutes} onChangeText={setEstimatedMinutes} keyboardType="number-pad" style={styles.modalInput} />
         <Text style={styles.inputLabel}>实际用时（分钟）</Text>
         <TextInput value={actualMinutes} onChangeText={setActualMinutes} keyboardType="number-pad" style={styles.modalInput} />
         <Text style={styles.inputLabel}>完成结果（选填）</Text>
         <TextInput value={resultNote} onChangeText={setResultNote} multiline placeholder="例如：函数错题 8 道，仍有 2 道需要复盘" placeholderTextColor="#8B9690" style={[styles.modalInput, styles.noteInput]} />
+        <View style={styles.modalPrimary}><Button title={selectedTask?.status === 'completed' ? '保存并恢复为待完成' : '保存并记录完成'} loading={working} onPress={() => void saveTask(selectedTask?.status === 'completed' ? 'pending' : 'completed')} /></View>
         <View style={styles.modalButtons}>
           <View style={styles.modalButton}><Button title="取消" variant="ghost" onPress={() => setSelectedTask(undefined)} /></View>
-          <View style={styles.modalButton}><Button title="记录完成" loading={working} onPress={completeTask} /></View>
+          <View style={styles.modalButton}><Button title="仅保存修改" variant="secondary" loading={working} onPress={() => void saveTask()} /></View>
         </View>
-      </View></View>
+      </ScrollView></View>
     </Modal>
   </Screen>;
 }
@@ -215,7 +234,11 @@ function TaskRow({ task, onPress }: { task: StudyTask; onPress(): void }) {
   const done = task.status === 'completed';
   return <Pressable style={styles.taskRow} onPress={onPress}>
     <View style={[styles.check, done && styles.checked]}>{done && <Ionicons name="checkmark" size={16} color={colors.white} />}</View>
-    <View style={styles.gapMain}><Text style={[styles.taskTitle, done && styles.done]}>{task.title}</Text><Text style={styles.muted}>{task.estimatedMinutes} 分钟 · {task.subject}</Text></View>
+    <View style={styles.gapMain}>
+      <Text style={[styles.taskTitle, done && styles.done]}>{task.knowledgePoint || task.title}</Text>
+      {task.content ? <Text numberOfLines={2} style={styles.taskContent}>{task.content}</Text> : null}
+      <Text style={styles.muted}>{task.estimatedMinutes} 分钟 · {task.subject} · 点击可调整</Text>
+    </View>
   </Pressable>;
 }
 
@@ -285,6 +308,7 @@ const styles = StyleSheet.create({
   inlineEmpty: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 18, borderWidth: 1, borderColor: colors.border },
   emptyText: { color: colors.textMuted, lineHeight: 21 },
   taskRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  taskContent: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 4 },
   check: { width: 25, height: 25, borderRadius: 9, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   checked: { backgroundColor: colors.primary, borderColor: colors.primary },
   done: { textDecorationLine: 'line-through', color: colors.textMuted },
@@ -313,12 +337,15 @@ const styles = StyleSheet.create({
   actionError: { color: '#A44732', backgroundColor: '#F8E5DE', borderRadius: radius.sm, padding: 12, marginTop: 18, lineHeight: 20 },
   footerButtons: { gap: 12, marginTop: 28, paddingBottom: 12 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(18,31,25,0.42)', justifyContent: 'center', padding: 24 },
-  modalCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 22 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: radius.lg, maxHeight: '94%' },
+  modalCardContent: { padding: 22 },
   modalTitle: { color: colors.text, fontWeight: '800', fontSize: 21 },
   modalCopy: { color: colors.textMuted, marginTop: 7, marginBottom: 20 },
   inputLabel: { color: colors.text, fontWeight: '600', fontSize: 13, marginBottom: 7 },
   modalInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 13, color: colors.text, backgroundColor: colors.background, marginBottom: 16 },
+  contentInput: { minHeight: 94, paddingTop: 12, textAlignVertical: 'top' },
   noteInput: { minHeight: 88, paddingTop: 12, textAlignVertical: 'top' },
+  modalPrimary: { marginBottom: 8 },
   modalButtons: { flexDirection: 'row', gap: 10 },
   modalButton: { flex: 1 },
 });

@@ -7,6 +7,25 @@ from .schemas import LearningDashboard, StudyTask, SubjectGap, WeeklyReview
 
 WEIGHTS = (0.5, 0.3, 0.2)
 
+KNOWLEDGE_POINT_ROTATION = {
+    "语文": ("论述类文本主旨", "文言文实词与翻译", "古诗词鉴赏", "语言文字运用", "作文审题与立意", "文学类文本作用题", "名篇名句默写"),
+    "数学": ("函数性质与图像", "导数与单调性", "数列通项与求和", "立体几何", "概率与统计", "解析几何", "三角函数"),
+    "英语": ("阅读理解主旨题", "完形填空上下文", "语法填空", "应用文写作", "读后续写", "阅读理解推断题", "词汇与长难句"),
+    "物理": ("运动学图像", "牛顿运动定律", "能量与动量", "电场与电路", "磁场与带电粒子", "实验数据处理", "选修综合"),
+    "化学": ("化学反应原理", "元素化合物", "有机化学基础", "化学实验", "物质结构与性质", "工艺流程题", "平衡与速率"),
+    "生物": ("细胞代谢", "遗传规律", "稳态与调节", "生态系统", "生物技术实践", "实验设计", "伴性遗传"),
+    "历史": ("时空定位", "材料主旨归纳", "因果关系分析", "史料实证", "中外历史纲要", "阶段特征", "开放性论述"),
+    "政治": ("经济与社会", "政治与法治", "哲学原理", "文化传承", "逻辑与思维", "材料信息提取", "主观题组织"),
+    "地理": ("自然地理过程", "人文区位因素", "区域认知", "地图与等值线", "地球运动", "综合题表达", "资源环境问题"),
+}
+
+DEFAULT_KNOWLEDGE_POINTS = ("近期错题归因", "核心概念辨析", "典型例题迁移", "限时基础训练", "易错点复查", "综合应用训练", "本周错题复盘")
+
+
+def suggested_knowledge_point(subject: str, day_index: int) -> str:
+    candidates = KNOWLEDGE_POINT_ROTATION.get(subject, DEFAULT_KNOWLEDGE_POINTS)
+    return candidates[day_index % len(candidates)]
+
 
 def calculate_gaps(exams, goal) -> list[SubjectGap]:
     if not goal:
@@ -82,7 +101,16 @@ class LearningService:
         for day_index in range(7):
             scheduled = start + timedelta(days=day_index)
             for gap, minutes in zip(selected, allocations):
-                tasks.append({"title": f"{gap.subject}差距训练", "subject": gap.subject, "content": "回顾近期错题，完成一个薄弱知识点的针对性训练并记录结果。", "scheduled_date": scheduled, "estimated_minutes": minutes, "source_reason": f"目标得分率 {gap.target_rate}%，当前约 {gap.current_rate}%，差距 {gap.gap} 个百分点"})
+                knowledge_point = suggested_knowledge_point(gap.subject, day_index)
+                tasks.append({
+                    "title": f"{gap.subject} · {knowledge_point}",
+                    "subject": gap.subject,
+                    "knowledge_point": knowledge_point,
+                    "content": f"围绕“{knowledge_point}”回看一道近期错题并写出错误原因，再完成2—3道同类题，最后记录仍未解决的问题。",
+                    "scheduled_date": scheduled,
+                    "estimated_minutes": minutes,
+                    "source_reason": f"目标得分率 {gap.target_rate}%，当前约 {gap.current_rate}%，差距 {gap.gap} 个百分点；知识点为系统轮换建议，可按实际错题调整",
+                })
         return await self.repository.replace_plan(user_id, start, start + timedelta(days=6), tasks)
 
     async def create_review(self, user_id: str, today: date | None = None) -> WeeklyReview:
