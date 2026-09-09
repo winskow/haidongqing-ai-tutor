@@ -57,6 +57,9 @@ V0.44 的 APP 构建边界：
 - EAS development、preview、production 使用独立构建配置，生产构建号由 EAS 远端自动递增。
 - 开发模式可回退本机 API；非开发构建必须显式提供 HTTPS `EXPO_PUBLIC_API_URL`，避免安装包误连开发电脑或明文接口。
 - `EXPO_PUBLIC_*` 只允许包含客户端可公开配置；Service Role、模型 Key、微信 AppSecret 和签名密钥只能由后端秘密管理服务注入。
+- 生产 API 启动前强制校验 Supabase、OpenAI、微信、运营主体、签名密钥、Demo Auth 和 HTTPS CORS；任何一项缺失都拒绝启动，不回退到 SQLite 或 Mock。
+- `/health` 只表示进程存活；`/ready` 返回不含秘密的配置检查结果。所有 API 响应禁用缓存并附带 `X-Request-ID`，日志只记录方法、路径、状态和耗时。
+- OpenAI Responses API 请求设置 `store: false`，并使用内部用户 ID 的 SHA-256 值作为 `safety_identifier`；不得把邮箱、昵称或微信 OpenID 直接传入该字段。
 
 V0.44 的协议同意边界：
 
@@ -319,3 +322,6 @@ V0.6 的内容边界：
 - Tutor 调用前由服务端读取 `entitlements` 和当天用量，客户端修改界面数字不能绕过额度。
 - 摘要和记忆属于未成年人学习数据；生产环境必须加密传输、限制后台访问并提供删除能力。
 - 生产应设置 `APP_ENV=production`、`ALLOW_DEMO_AUTH=false`，并通过秘密管理服务注入 Service Role 与模型 Key。
+- OpenAI Provider 在生成前后调用 Moderations API；任一检查被标记时不持久化用户输入或模型回答。
+- 助手消息在 API 和个人数据导出中带 `ai_generated=true`，双端同时展示显式 AI 标签和举报入口。
+- 内容举报与账号所有权绑定；账号合并时随会话迁移，账号注销时级联删除。

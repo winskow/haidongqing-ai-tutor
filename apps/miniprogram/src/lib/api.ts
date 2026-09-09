@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
+  ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -77,7 +77,7 @@ const mapDashboard = (value: Json): LearningDashboard => ({
 
 const mapMessage = (value: Json): TutorMessage => ({
   id: String(value.id), role: value.role as TutorMessage['role'], content: String(value.content),
-  createdAt: String(value.created_at),
+  createdAt: String(value.created_at), aiGenerated: Boolean(value.ai_generated ?? value.role === 'assistant'),
 });
 
 const mapProfile = (value: Json): StudentProfile => ({
@@ -221,6 +221,7 @@ export const api = {
     await request<Json>('/api/v1/account/link-code/claim', token, 'POST', { code }),
   ),
   getAccount: async (token: string) => mapAccount(await request<Json>('/api/v1/account', token)),
+  exportAccount: async (token: string) => request<Json>('/api/v1/account/export', token),
   deleteAccount: async (token: string) => request<void>('/api/v1/account', token, 'DELETE', { confirmation: 'DELETE' }),
   getLegalPolicies: async () => mapLegalPolicyBundle(await request<Json>('/api/v1/legal/policies')),
   getLegalConsent: async (token: string) => mapLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
@@ -267,4 +268,7 @@ export const api = {
     const value = await request<Json>('/api/v1/tutor/chat', token, 'POST', { message, conversation_id: conversationId });
     return { conversationId: String(value.conversation_id), message: mapMessage(value.message as Json) };
   },
+  reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason) => request<Json>(
+    '/api/v1/tutor/reports', token, 'POST', { message_id: messageId, reason },
+  ),
 };

@@ -1,22 +1,24 @@
 import hashlib
 import logging
 import secrets
+import time
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .auth import AuthenticatedIdentity, CurrentUser, get_authenticated_identity, issue_session_token
 from .config import Settings, get_settings
 from .legal import build_legal_policy_bundle
-from .providers import MockProvider, OpenAIProvider
+from .providers import ContentSafetyError, MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
-    AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
+    AccountDataExport, AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
-    AuthUser, ChatRequest, ChatResponse, Conversation, ExamInput, ExamRecord,
+    AuthUser, ChatRequest, ChatResponse, ContentReport, ContentReportInput, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, LegalPolicyBundle, MemoryOverview,
     MemorySettingsUpdate, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
     TaskUpdate, WechatLoginInput, WeeklyReview,
@@ -28,8 +30,40 @@ from .tutor import TutorService
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 settings = get_settings()
+production_configuration_errors = settings.production_configuration_errors()
+if settings.app_env == "production" and production_configuration_errors:
+    raise RuntimeError("Production configuration is incomplete: " + "; ".join(production_configuration_errors))
 app = FastAPI(title="海冬青升学 AI API", version="0.44.0", docs_url="/docs" if settings.app_env == "development" else None)
-app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origin_list, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"], expose_headers=["X-Request-ID"])
+
+
+@app.middleware("http")
+async def add_security_and_trace_headers(request: Request, call_next):
+    supplied_request_id = request.headers.get("X-Request-ID", "")
+    request_id = supplied_request_id if 0 < len(supplied_request_id) <= 64 and all(character.isalnum() or character in "-_." for character in supplied_request_id) else secrets.token_hex(12)
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception("Unhandled request failure request_id=%s method=%s path=%s", request_id, request.method, request.url.path)
+        raise
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    if settings.app_env == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    logger.info(
+        "request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+    )
+    return response
 
 
 @lru_cache
@@ -43,7 +77,7 @@ def get_repository() -> Repository:
 def get_tutor_service() -> TutorService:
     provider_name = settings.ai_provider.lower()
     if provider_name == "openai" and settings.openai_api_key:
-        provider = OpenAIProvider(settings.openai_api_key, settings.openai_model)
+        provider = OpenAIProvider(settings.openai_api_key, settings.openai_model, settings.openai_moderation_model)
     else:
         if provider_name != "mock":
             logger.warning("AI provider '%s' is unavailable; falling back to MockProvider", provider_name)
@@ -96,6 +130,26 @@ async def health():
         "wechat_miniprogram": "configured" if settings.wechat_miniprogram_configured else "not_configured",
         "legal_documents": "configured" if settings.legal_documents_configured else "not_configured",
     }
+
+
+@app.get("/ready")
+async def readiness():
+    errors = settings.production_configuration_errors()
+    payload = {
+        "status": "ready" if not errors else "not_ready",
+        "environment": settings.app_env,
+        "checks": {
+            "supabase": settings.supabase_configured,
+            "openai": settings.openai_configured,
+            "wechat_miniprogram": settings.wechat_miniprogram_configured,
+            "legal_documents": settings.legal_documents_configured,
+            "demo_auth_disabled": not settings.allow_demo_auth,
+            "session_signing_key": len(settings.session_signing_key) >= 32 and settings.session_signing_key not in {"development-only-change-me", "replace-with-at-least-32-random-characters"},
+            "production_origins": not any("ALLOWED_ORIGINS" in error for error in errors),
+        },
+        "errors": errors,
+    }
+    return JSONResponse(payload, status_code=200 if not errors else 503)
 
 
 @app.get("/api/v1/legal/policies", response_model=LegalPolicyBundle)
@@ -157,6 +211,33 @@ async def wechat_login(payload: WechatLoginInput, repository: Repository = Depen
 @app.get("/api/v1/account", response_model=AccountOverview)
 async def read_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     return await build_account_overview(user.id, repository)
+
+
+@app.get("/api/v1/account/export", response_model=AccountDataExport)
+async def export_account_data(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    conversation_id, conversation_title = await repository.get_or_create_conversation(user.id)
+    summary = await repository.get_conversation_summary(user.id, conversation_id)
+    return AccountDataExport(
+        generated_at=datetime.now(timezone.utc),
+        account=await build_account_overview(user.id, repository),
+        legal_consent=await repository.get_legal_consent(user.id, settings.legal_policy_version),
+        profile=await repository.get_profile(user.id),
+        exams=await repository.list_exams(user.id, limit=10_000),
+        goal=await repository.get_goal(user.id),
+        tasks=await repository.list_tasks(user.id, date(2000, 1, 1), date(2100, 12, 31)),
+        weekly_reviews=await repository.list_reviews(user.id, limit=1_000),
+        conversation=Conversation(
+            id=conversation_id,
+            title=conversation_title,
+            messages=await repository.list_messages(user.id, conversation_id),
+        ),
+        memory=MemoryOverview(
+            enabled=await repository.get_memory_enabled(user.id),
+            conversation_summary=summary.summary if summary else None,
+            memories=await repository.list_memories(user.id, limit=1_000),
+        ),
+        content_reports=await repository.list_content_reports(user.id, limit=1_000),
+    )
 
 
 @app.delete("/api/v1/account", status_code=204)
@@ -388,6 +469,14 @@ async def read_conversation(user: CurrentUser = Depends(get_current_user), repos
     return Conversation(id=conversation_id, title=title, messages=messages)
 
 
+@app.post("/api/v1/tutor/reports", response_model=ContentReport, status_code=201)
+async def report_tutor_content(payload: ContentReportInput, user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    try:
+        return await repository.create_content_report(user.id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.get("/api/v1/tutor/memory", response_model=MemoryOverview)
 async def read_memory(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     conversation_id, _ = await repository.get_or_create_conversation(user.id)
@@ -436,6 +525,8 @@ async def tutor_chat(payload: ChatRequest, background_tasks: BackgroundTasks, us
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ContentSafetyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except httpx.HTTPError as exc:
         logger.exception("AI or data provider request failed")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Tutor 暂时无法回答，请稍后重试") from exc

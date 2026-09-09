@@ -14,7 +14,7 @@ import httpx
 
 from .schemas import (
     AccountIdentity, AdmissionArticle, AdmissionDataSource, AdmissionHistoricalResult, AdmissionProgram,
-    AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ConversationSummary, ExamInput, ExamRecord, GoalInput,
+    AdmissionRankTableEntry, AdmissionRankTableSource, AdmissionScoreLine, AdmissionScoreLineSource, ContentReport, ContentReportInput, ConversationSummary, ExamInput, ExamRecord, GoalInput,
     LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, MembershipEntitlement, MemoryCandidate,
     Message, Profile, ProfileInput, StudentMemory, StudyTask, SubjectScore,
     SubjectTarget, TaskUpdate, WeeklyReview,
@@ -82,6 +82,10 @@ class Repository(ABC):
     async def list_recent_messages(self, user_id: str, conversation_id: str, limit: int = 8) -> list[Message]: ...
     @abstractmethod
     async def add_message(self, user_id: str, conversation_id: str, role: str, content: str) -> Message: ...
+    @abstractmethod
+    async def create_content_report(self, user_id: str, data: ContentReportInput) -> ContentReport: ...
+    @abstractmethod
+    async def list_content_reports(self, user_id: str, limit: int = 1_000) -> list[ContentReport]: ...
     @abstractmethod
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord: ...
     @abstractmethod
@@ -151,6 +155,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('user','assistant')), content TEXT NOT NULL, created_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS content_reports (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE, reason TEXT NOT NULL CHECK(reason IN ('inaccurate','harmful','privacy','other')), detail TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, UNIQUE(user_id,message_id));
                 CREATE TABLE IF NOT EXISTS exams (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, exam_name TEXT NOT NULL, exam_date TEXT NOT NULL, total_score REAL NOT NULL, rank INTEGER, total_students INTEGER, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS subject_scores (id TEXT PRIMARY KEY, exam_id TEXT NOT NULL REFERENCES exams(id) ON DELETE CASCADE, subject TEXT NOT NULL, score REAL NOT NULL, full_score REAL NOT NULL, UNIQUE(exam_id, subject));
                 CREATE TABLE IF NOT EXISTS goals (id TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL, title TEXT NOT NULL, target_university TEXT, target_major TEXT, target_total_score REAL, target_rank INTEGER, target_date TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -626,7 +631,7 @@ class SQLiteRepository(Repository):
             )
         db.execute("DELETE FROM ai_usage_daily WHERE user_id=?", (source_user_id,))
 
-        for table in ("conversations", "exams", "study_tasks", "conversation_summaries"):
+        for table in ("conversations", "exams", "study_tasks", "conversation_summaries", "content_reports"):
             db.execute(f"UPDATE {table} SET user_id=? WHERE user_id=?", (target_user_id, source_user_id))
         db.execute("UPDATE account_identities SET user_id=?,last_seen_at=? WHERE user_id=?", (target_user_id, timestamp, source_user_id))
         db.execute("UPDATE account_link_codes SET target_user_id=? WHERE target_user_id=?", (target_user_id, source_user_id))
@@ -698,6 +703,33 @@ class SQLiteRepository(Repository):
             db.execute("INSERT INTO messages VALUES(?,?,?,?,?)", (message.id, conversation_id, role, content, message.created_at.isoformat()))
             db.execute("UPDATE conversations SET updated_at=? WHERE id=?", (message.created_at.isoformat(), conversation_id))
         return message
+
+    async def create_content_report(self, user_id: str, data: ContentReportInput) -> ContentReport:
+        with self._session() as db:
+            owned = db.execute(
+                "SELECT m.id FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.role='assistant' AND c.user_id=?",
+                (data.message_id, user_id),
+            ).fetchone()
+            if not owned:
+                raise LookupError("可举报的 AI 回答不存在")
+            report = ContentReport(
+                id=str(uuid4()), user_id=user_id, message_id=data.message_id,
+                reason=data.reason, detail=data.detail, created_at=now(),
+            )
+            db.execute(
+                "INSERT INTO content_reports(id,user_id,message_id,reason,detail,status,created_at) VALUES(?,?,?,?,?,'pending',?) ON CONFLICT(user_id,message_id) DO UPDATE SET reason=excluded.reason,detail=excluded.detail,status='pending',created_at=excluded.created_at",
+                (report.id, user_id, report.message_id, report.reason, report.detail, report.created_at.isoformat()),
+            )
+            row = db.execute("SELECT * FROM content_reports WHERE user_id=? AND message_id=?", (user_id, data.message_id)).fetchone()
+        return ContentReport(**dict(row))
+
+    async def list_content_reports(self, user_id: str, limit: int = 1_000) -> list[ContentReport]:
+        with self._session() as db:
+            rows = db.execute(
+                "SELECT * FROM content_reports WHERE user_id=? ORDER BY created_at DESC LIMIT ?",
+                (user_id, limit),
+            ).fetchall()
+        return [ContentReport(**dict(row)) for row in rows]
 
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord:
         exam_id = str(uuid4()); created = now()
@@ -1192,6 +1224,28 @@ class SupabaseRepository(Repository):
         rows = await self._request("POST", "/tutor_messages", json={"conversation_id": conversation_id, "role": role, "content": content}, headers={"Prefer": "return=representation"})
         await self._request("PATCH", f"/tutor_conversations?id=eq.{conversation_id}", json={"updated_at": now().isoformat()})
         return Message(**rows[0])
+
+    async def create_content_report(self, user_id: str, data: ContentReportInput) -> ContentReport:
+        messages = await self._request("GET", f"/tutor_messages?id=eq.{quote(data.message_id, safe='')}&role=eq.assistant&select=id,conversation_id")
+        if not messages:
+            raise LookupError("可举报的 AI 回答不存在")
+        conversation_id = messages[0]["conversation_id"]
+        owned = await self._request("GET", f"/tutor_conversations?id=eq.{conversation_id}&user_id=eq.{user_id}&select=id")
+        if not owned:
+            raise LookupError("可举报的 AI 回答不存在")
+        rows = await self._request(
+            "POST", "/content_reports?on_conflict=user_id,message_id",
+            json={"user_id": user_id, **data.model_dump(exclude_none=True)},
+            headers={"Prefer": "resolution=merge-duplicates,return=representation"},
+        )
+        return ContentReport(**rows[0])
+
+    async def list_content_reports(self, user_id: str, limit: int = 1_000) -> list[ContentReport]:
+        rows = await self._request(
+            "GET",
+            f"/content_reports?user_id=eq.{user_id}&select=*&order=created_at.desc&limit={limit}",
+        )
+        return [ContentReport(**row) for row in rows]
 
     async def create_exam(self, user_id: str, data: ExamInput) -> ExamRecord:
         payload = data.model_dump(exclude={"subjects"}, mode="json")

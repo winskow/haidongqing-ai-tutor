@@ -11,7 +11,7 @@ def extract(label: str, prompt: str, fallback: str = "暂未设置") -> str:
 
 
 class MockProvider(AIProvider):
-    async def generate_response(self, system_prompt: str, user_message: str, max_output_tokens: int = 800) -> str:
+    async def generate_response(self, system_prompt: str, user_message: str, max_output_tokens: int = 800, safety_identifier: str | None = None) -> str:
         nickname = extract("称呼", system_prompt, "同学")
         grade = extract("年级", system_prompt)
         weak = extract("薄弱科目", system_prompt)
@@ -45,6 +45,7 @@ class MockProvider(AIProvider):
         schema_name: str,
         schema: dict[str, Any],
         max_output_tokens: int = 600,
+        safety_identifier: str | None = None,
     ) -> dict[str, Any]:
         payload = json.loads(user_message)
         messages = payload.get("messages", [])

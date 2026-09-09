@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/Button';
@@ -20,6 +20,7 @@ export default function AccountScreen() {
   const [linkCode, setLinkCode] = useState<AccountLinkCode>();
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -59,6 +60,20 @@ export default function AccountScreen() {
     ],
   );
 
+  const exportData = async () => {
+    if (!token) return;
+    setExporting(true); setError('');
+    try {
+      const data = await api.exportAccount(token);
+      await Share.share({
+        title: '海冬青个人数据副本',
+        message: JSON.stringify(data, null, 2),
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '个人数据导出失败，请稍后重试');
+    } finally { setExporting(false); }
+  };
+
   return <Screen>
     <Text style={styles.title}>一个账号，两端同步</Text>
     <Text style={styles.copy}>绑定后，APP 与微信小程序会共享考试、任务、聊天记录、学习记忆和会员权益。</Text>
@@ -92,6 +107,7 @@ export default function AccountScreen() {
 
     {error ? <Text style={styles.error}>{error}</Text> : null}
     <Button title="更正学习档案" variant="secondary" onPress={() => router.push('/onboarding')} />
+    <Button title="导出个人数据副本" loading={exporting} variant="secondary" onPress={() => void exportData()} />
     <Button title="查看协议与隐私设置" variant="secondary" onPress={() => router.push('/legal-consent')} />
     <Button title="退出当前账号" variant="ghost" onPress={logout} />
     <View style={styles.dangerZone}>

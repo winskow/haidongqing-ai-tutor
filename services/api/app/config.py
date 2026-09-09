@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     ai_provider: str = "mock"
     openai_api_key: str = ""
-    openai_model: str = "gpt-4.1-mini"
+    openai_model: str = "gpt-5.6-luna"
+    openai_moderation_model: str = "omni-moderation-latest"
     allow_demo_auth: bool = True
     database_path: str = "data/haidongqing.db"
     allowed_origins: str = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006"
@@ -33,7 +34,22 @@ class Settings(BaseSettings):
             self.supabase_url.startswith("https://")
             and self.supabase_service_role_key
             and "your-project" not in self.supabase_url
+            and "your-service-role" not in self.supabase_service_role_key
         )
+
+    @property
+    def openai_configured(self) -> bool:
+        return bool(
+            self.ai_provider.lower() == "openai"
+            and len(self.openai_api_key.strip()) >= 20
+            and "your-" not in self.openai_api_key.lower()
+            and bool(self.openai_model.strip())
+            and bool(self.openai_moderation_model.strip())
+        )
+
+    @property
+    def allowed_origin_list(self) -> list[str]:
+        return [origin.strip().rstrip("/") for origin in self.allowed_origins.split(",") if origin.strip()]
 
     @property
     def database_file(self) -> Path:
@@ -51,6 +67,29 @@ class Settings(BaseSettings):
             and self.legal_operator_name != "待配置运营主体"
             and "@" in self.legal_contact_email
         )
+
+    def production_configuration_errors(self) -> list[str]:
+        """Return safe, secret-free reasons this configuration must not be released."""
+        errors: list[str] = []
+        if not self.supabase_configured:
+            errors.append("Supabase URL 或 Service Role Key 未配置")
+        if not self.openai_configured:
+            errors.append("AI_PROVIDER=openai、OPENAI_API_KEY 或模型配置未完成")
+        if self.allow_demo_auth:
+            errors.append("ALLOW_DEMO_AUTH 必须关闭")
+        if len(self.session_signing_key) < 32 or self.session_signing_key in {"development-only-change-me", "replace-with-at-least-32-random-characters"}:
+            errors.append("SESSION_SIGNING_KEY 必须使用至少32位随机密钥")
+        if not self.wechat_miniprogram_configured:
+            errors.append("微信小程序 AppID 或 AppSecret 未配置")
+        if not self.legal_documents_configured:
+            errors.append("真实运营主体或隐私联系邮箱未配置")
+        invalid_origins = [
+            origin for origin in self.allowed_origin_list
+            if origin == "*" or not origin.startswith("https://") or "localhost" in origin or "127.0.0.1" in origin
+        ]
+        if not self.allowed_origin_list or invalid_origins:
+            errors.append("ALLOWED_ORIGINS 在生产环境只能包含明确的 HTTPS 域名")
+        return errors
 
 
 @lru_cache

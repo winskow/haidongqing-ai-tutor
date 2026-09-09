@@ -13,8 +13,10 @@ os.environ["DATABASE_PATH"] = str(Path(tempfile.gettempdir()) / "haidongqing-api
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+from app.config import Settings
 from app.auth import issue_session_token
 from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service
+from app.providers.base import build_safety_identifier
 from app.repositories import SQLiteRepository
 
 
@@ -46,6 +48,7 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert "tie_breaker" in history_columns
             task_columns = {row[1] for row in db.execute("PRAGMA table_info(study_tasks)").fetchall()}
             assert "knowledge_point" in task_columns
+            assert db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='content_reports'").fetchone()
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
             assert db.execute("SELECT count(*) FROM admission_rank_table_sources").fetchone()[0] == 2
@@ -71,9 +74,89 @@ def test_complete_demo_flow_and_isolation():
         assert client.get("/api/v1/tutor/conversation", headers=second).json()["messages"] == []
 
 
+def test_account_data_export_is_complete_and_user_isolated():
+    headers = {"Authorization": "Bearer demo:demo-data-export"}
+    other = {"Authorization": "Bearer demo:demo-data-export-other"}
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=headers, json={"nickname": "导出测试", "grade": "高三"}).status_code == 200
+        chat = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "请帮我制定今天的学习安排"})
+        assert chat.status_code == 200
+        assistant_message_id = chat.json()["message"]["id"]
+        report = client.post("/api/v1/tutor/reports", headers=headers, json={
+            "message_id": assistant_message_id, "reason": "inaccurate", "detail": "计划与我的时间安排不符",
+        })
+        assert report.status_code == 201
+        assert report.json()["status"] == "pending"
+        duplicate = client.post("/api/v1/tutor/reports", headers=headers, json={
+            "message_id": assistant_message_id, "reason": "other",
+        })
+        assert duplicate.status_code == 201
+        assert duplicate.json()["id"] == report.json()["id"]
+        history = client.get("/api/v1/tutor/conversation", headers=headers).json()["messages"]
+        user_message_id = next(item["id"] for item in history if item["role"] == "user")
+        assert client.post("/api/v1/tutor/reports", headers=headers, json={
+            "message_id": user_message_id, "reason": "other",
+        }).status_code == 404
+        assert client.post("/api/v1/tutor/reports", headers=other, json={
+            "message_id": assistant_message_id, "reason": "harmful",
+        }).status_code == 404
+        exported = client.get("/api/v1/account/export", headers=headers)
+        assert exported.status_code == 200
+        payload = exported.json()
+        assert payload["profile"]["nickname"] == "导出测试"
+        assert payload["account"]["user_id"] == "demo-data-export"
+        assert len(payload["conversation"]["messages"]) == 2
+        assert next(item for item in payload["conversation"]["messages"] if item["role"] == "assistant")["ai_generated"] is True
+        assert next(item for item in payload["conversation"]["messages"] if item["role"] == "user")["ai_generated"] is False
+        assert payload["generated_at"]
+        assert payload["legal_consent"]["accepted"] is False
+        assert len(payload["content_reports"]) == 1
+        assert payload["content_reports"][0]["reason"] == "other"
+
+        isolated = client.get("/api/v1/account/export", headers=other)
+        assert isolated.status_code == 200
+        assert isolated.json()["profile"] is None
+        assert isolated.json()["conversation"]["messages"] == []
+        assert client.get("/api/v1/account/export").status_code == 401
+
+
 def test_rejects_missing_token():
     with TestClient(app) as client:
         assert client.get("/api/v1/profile").status_code == 401
+
+
+def test_release_readiness_fails_closed_and_responses_are_traceable():
+    production = Settings(
+        app_env="production",
+        supabase_url="https://project.supabase.co",
+        supabase_service_role_key="service-role-secret-value",
+        ai_provider="openai",
+        openai_api_key="sk-production-secret-value",
+        openai_model="gpt-5.6-luna",
+        allow_demo_auth=False,
+        allowed_origins="https://app.haidongqing.example",
+        session_signing_key="x" * 48,
+        wechat_miniprogram_app_id="wx1234567890",
+        wechat_miniprogram_app_secret="wechat-secret",
+        legal_operator_name="测试运营主体",
+        legal_contact_email="privacy@example.com",
+    )
+    assert production.production_configuration_errors() == []
+    assert len(build_safety_identifier("internal-user-id")) == 64
+    assert build_safety_identifier("internal-user-id") == build_safety_identifier("internal-user-id")
+
+    with TestClient(app) as client:
+        health = client.get("/health", headers={"X-Request-ID": "release-check-1"})
+        assert health.status_code == 200
+        assert health.headers["x-request-id"] == "release-check-1"
+        assert health.headers["x-content-type-options"] == "nosniff"
+        assert health.headers["x-frame-options"] == "DENY"
+        policies = client.get("/api/v1/legal/policies")
+        assert policies.headers["cache-control"] == "no-store"
+        ready = client.get("/ready")
+        assert ready.status_code == 503
+        assert ready.json()["status"] == "not_ready"
+        assert "OPENAI_API_KEY" in " ".join(ready.json()["errors"])
 
 
 def test_v042_admission_coverage_endpoint_reports_basic_coverage_and_real_gaps():
@@ -252,9 +335,13 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
             "exam_name": "小程序月考", "exam_date": "2026-08-01", "total_score": 110,
             "subjects": [{"subject": "英语", "score": 110, "full_score": 150}],
         }).status_code == 201
-        assert client.post("/api/v1/tutor/chat", headers=mini_headers, json={
+        chat = client.post("/api/v1/tutor/chat", headers=mini_headers, json={
             "message": "请记住，我背英语时更喜欢先听后读。",
-        }).status_code == 200
+        })
+        assert chat.status_code == 200
+        assert client.post("/api/v1/tutor/reports", headers=mini_headers, json={
+            "message_id": chat.json()["message"]["id"], "reason": "other",
+        }).status_code == 201
 
         link = client.post("/api/v1/account/link-code", headers=app_headers)
         assert link.status_code == 201
@@ -270,6 +357,7 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
         assert merged_profile["weakest_subject"] == "英语"
         assert client.get("/api/v1/exams", headers=app_headers).json()[0]["exam_name"] == "小程序月考"
         assert len(client.get("/api/v1/tutor/conversation", headers=app_headers).json()["messages"]) == 2
+        assert len(client.get("/api/v1/account/export", headers=app_headers).json()["content_reports"]) == 1
         providers = {item["provider"] for item in client.get("/api/v1/account", headers=new_headers).json()["identities"]}
         assert providers == {"demo", "wechat_miniprogram"}
 
@@ -279,6 +367,7 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
         db = sqlite3.connect(os.environ["DATABASE_PATH"])
         try:
             assert db.execute("SELECT 1 FROM app_users WHERE id=?", (source_user_id,)).fetchone() is None
+            assert db.execute("SELECT count(*) FROM content_reports WHERE user_id=?", ("demo-link-target",)).fetchone()[0] == 1
         finally:
             db.close()
 
@@ -370,7 +459,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
             ("goals", "user_id"), ("study_tasks", "user_id"),
             ("weekly_reviews", "user_id"), ("conversations", "user_id"),
             ("student_memories", "user_id"), ("conversation_summaries", "user_id"),
-            ("legal_consents", "user_id"),
+            ("legal_consents", "user_id"), ("content_reports", "user_id"),
         ):
             assert db.execute(
                 f"SELECT count(*) FROM {table} WHERE {column}=?", ("demo-delete-target",),

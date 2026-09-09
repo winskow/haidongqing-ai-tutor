@@ -2,23 +2,33 @@
   "expo": {
     "name": "海冬青 AI Tutor",
     "slug": "haidongqing-ai-tutor",
+    "description": "面向中国高中生的目标驱动学习计划、AI 辅导与官方升学信息工具。",
     "version": "0.44.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "scheme": "haidongqing",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.haidongqing.aitutor",
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
       "package": "com.haidongqing.aitutor",
-      "adaptiveIcon": { "backgroundColor": "#F4F7F2" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#164D3D"
+      },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
-    "web": { "bundler": "metro", "output": "static" },
+    "web": { "bundler": "metro", "output": "static", "favicon": "./assets/icon.png" },
+    "splash": {
+      "image": "./assets/adaptive-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F4F7F2"
+    },
     "plugins": ["expo-router"],
     "experiments": { "typedRoutes": true }
   }

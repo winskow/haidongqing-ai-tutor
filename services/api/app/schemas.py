@@ -155,11 +155,36 @@ class Message(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+    ai_generated: bool = False
+
+    @model_validator(mode="after")
+    def label_ai_content(self):
+        self.ai_generated = self.role == "assistant"
+        return self
 
 
 class ChatResponse(BaseModel):
     conversation_id: str
     message: Message
+
+
+ContentReportReason = Literal["inaccurate", "harmful", "privacy", "other"]
+
+
+class ContentReportInput(BaseModel):
+    message_id: str = Field(min_length=1, max_length=100)
+    reason: ContentReportReason
+    detail: str | None = Field(default=None, max_length=1000)
+
+
+class ContentReport(BaseModel):
+    id: str
+    user_id: str
+    message_id: str
+    reason: ContentReportReason
+    detail: str | None = None
+    status: Literal["pending", "reviewed", "resolved"] = "pending"
+    created_at: datetime
 
 
 class Conversation(BaseModel):
@@ -371,6 +396,20 @@ class LearningDashboard(BaseModel):
     continuity: float
     goal_achievement_index: float
     total_study_minutes: int
+
+
+class AccountDataExport(BaseModel):
+    generated_at: datetime
+    account: AccountOverview
+    legal_consent: LegalConsentStatus
+    profile: Profile | None
+    exams: list[ExamRecord]
+    goal: LearningGoal | None
+    tasks: list[StudyTask]
+    weekly_reviews: list[WeeklyReview]
+    conversation: Conversation
+    memory: MemoryOverview
+    content_reports: list[ContentReport]
 
 
 class ProvincePolicy(BaseModel):

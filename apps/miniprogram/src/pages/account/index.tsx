@@ -15,6 +15,7 @@ const providerLabel: Record<IdentityProvider, string> = {
 export default function AccountPage() {
   const [account, setAccount] = useState<AccountOverview | null>(null);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   useLoad(() => {
@@ -60,6 +61,19 @@ export default function AccountPage() {
     } finally { setLoading(false); }
   };
 
+  const exportData = async () => {
+    const token = session.getToken();
+    if (!token) { setError('登录已失效，请重新登录'); return; }
+    setExporting(true); setError('');
+    try {
+      const data = await api.exportAccount(token);
+      await Taro.setClipboardData({ data: JSON.stringify(data, null, 2) });
+      await Taro.showToast({ title: '个人数据已复制', icon: 'success' });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '个人数据导出失败，请稍后重试');
+    } finally { setExporting(false); }
+  };
+
   return <View className='page'>
     <Text className='eyebrow'>账号与隐私</Text>
     <Text className='title'>管理你的账号</Text>
@@ -79,6 +93,7 @@ export default function AccountPage() {
 
     <Button className='secondary' onClick={logout}>退出当前账号</Button>
     <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/onboarding/index?mode=edit' })}>更正学习档案</Button>
+    <Button className='privacyButton' loading={exporting} onClick={exportData}>复制个人数据副本</Button>
     <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/legal-consent/index' })}>查看协议与隐私设置</Button>
     <View className='dangerCard'>
       <Text className='dangerTitle'>注销账号</Text>

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pydantic import ValidationError
 
 from .providers import AIProvider
+from .providers.base import build_safety_identifier
 from .repositories import Repository
 from .schemas import MemoryCandidate, Message, StudentMemory
 
@@ -150,6 +151,7 @@ class MemoryService:
                 "student_memory_update",
                 MEMORY_SCHEMA,
                 max_output_tokens=600,
+                safety_identifier=build_safety_identifier(user_id),
             )
             summary = str(result.get("summary", "")).strip()[:1200]
             if summary:

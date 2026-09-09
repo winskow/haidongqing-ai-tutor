@@ -1,4 +1,4 @@
-import type { AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import type { AccountDataExport, AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TaskStatus, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
@@ -68,8 +68,8 @@ function fromApiProfile(value: Record<string, unknown>): StudentProfile {
   };
 }
 
-function toMessage(value: { id: string; role: 'user' | 'assistant'; content: string; created_at: string }): TutorMessage {
-  return { id: value.id, role: value.role, content: value.content, createdAt: value.created_at };
+function toMessage(value: { id: string; role: 'user' | 'assistant'; content: string; created_at: string; ai_generated?: boolean }): TutorMessage {
+  return { id: value.id, role: value.role, content: value.content, createdAt: value.created_at, aiGenerated: Boolean(value.ai_generated ?? value.role === 'assistant') };
 }
 
 type Json = Record<string, unknown>;
@@ -83,6 +83,7 @@ const toDashboard = (value: Json): LearningDashboard => ({ goal: value.goal ? to
 const toWeeklyReview = (value: Json): WeeklyReview => ({ id: String(value.id), weekStart: String(value.week_start), taskCompletionRate: Number(value.task_completion_rate), studyMinutes: Number(value.study_minutes), scoreCloseness: Number(value.score_closeness), continuity: Number(value.continuity), goalAchievementIndex: Number(value.goal_achievement_index), summary: String(value.summary), createdAt: String(value.created_at) });
 const toMemory = (value: Json): StudentMemory => ({ id: String(value.id), memoryType: value.memory_type as StudentMemory['memoryType'], subject: value.subject as string | undefined, content: String(value.content), importance: Number(value.importance), confidence: Number(value.confidence), createdAt: String(value.created_at), updatedAt: String(value.updated_at) });
 const toMemoryOverview = (value: Json): MemoryOverview => ({ enabled: Boolean(value.enabled), conversationSummary: value.conversation_summary as string | undefined, memories: (value.memories as Json[] || []).map(toMemory) });
+const toContentReport = (value: Json): ContentReport => ({ id: String(value.id), messageId: String(value.message_id), reason: value.reason as ContentReportReason, detail: value.detail as string | undefined, status: value.status as ContentReport['status'], createdAt: String(value.created_at) });
 const toAccount = (value: Json): AccountOverview => {
   const entitlement = value.entitlement as Json;
   return {
@@ -121,6 +122,25 @@ const toLegalConsent = (value: Json): LegalConsentStatus => ({
   currentPolicyVersion: String(value.current_policy_version),
   requiresRenewal: Boolean(value.requires_renewal),
 });
+const toAccountExport = (value: Json): AccountDataExport => {
+  const conversation = value.conversation as Json;
+  return {
+    generatedAt: String(value.generated_at),
+    account: toAccount(value.account as Json),
+    legalConsent: toLegalConsent(value.legal_consent as Json),
+    profile: value.profile ? fromApiProfile(value.profile as Json) : undefined,
+    exams: (value.exams as Json[] || []).map(toExam),
+    goal: value.goal ? toGoal(value.goal as Json) : undefined,
+    tasks: (value.tasks as Json[] || []).map(toTask),
+    weeklyReviews: (value.weekly_reviews as Json[] || []).map(toWeeklyReview),
+    conversation: {
+      id: String(conversation.id), title: String(conversation.title),
+      messages: (conversation.messages as Json[] || []).map((message) => toMessage(message as { id: string; role: 'user' | 'assistant'; content: string; created_at: string; ai_generated?: boolean })),
+    },
+    memory: toMemoryOverview(value.memory as Json),
+    contentReports: (value.content_reports as Json[] || []).map(toContentReport),
+  };
+};
 const toProvincePolicy = (value: Json): ProvincePolicy => ({
   code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
   choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices),
@@ -235,6 +255,7 @@ export const api = {
     }),
   ),
   getAccount: async (token: string) => toAccount(await request<Json>('/api/v1/account', token)),
+  exportAccount: async (token: string) => toAccountExport(await request<Json>('/api/v1/account/export', token)),
   deleteAccount: async (token: string) => request<void>('/api/v1/account', token, {
     method: 'DELETE', body: JSON.stringify({ confirmation: 'DELETE' }),
   }),
@@ -277,6 +298,12 @@ export const api = {
       method: 'POST', body: JSON.stringify({ message, conversation_id: conversationId }),
     });
     return { conversationId: value.conversation_id, message: toMessage(value.message) };
+  },
+  reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason): Promise<ContentReport> => {
+    const value = await request<Json>('/api/v1/tutor/reports', token, {
+      method: 'POST', body: JSON.stringify({ message_id: messageId, reason }),
+    });
+    return toContentReport(value);
   },
   getMemory: async (token: string) => toMemoryOverview(await request<Json>('/api/v1/tutor/memory', token)),
   setMemoryEnabled: async (token: string, enabled: boolean) => toMemoryOverview(await request<Json>('/api/v1/tutor/memory/settings', token, { method: 'PUT', body: JSON.stringify({ enabled }) })),

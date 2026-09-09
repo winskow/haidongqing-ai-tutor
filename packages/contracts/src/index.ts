@@ -330,6 +330,7 @@ export interface TutorMessage {
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
+  aiGenerated: boolean;
 }
 
 export interface TutorConversation {
@@ -418,6 +419,17 @@ export interface StudyTask {
   completedAt?: string;
 }
 
+export type ContentReportReason = 'inaccurate' | 'harmful' | 'privacy' | 'other';
+
+export interface ContentReport {
+  id: string;
+  messageId: string;
+  reason: ContentReportReason;
+  detail?: string;
+  status: 'pending' | 'reviewed' | 'resolved';
+  createdAt: string;
+}
+
 export interface StudyTaskUpdate {
   status?: TaskStatus;
   title?: string;
@@ -452,4 +464,18 @@ export interface WeeklyReview {
   goalAchievementIndex: number;
   summary: string;
   createdAt: string;
+}
+
+export interface AccountDataExport {
+  generatedAt: string;
+  account: AccountOverview;
+  legalConsent: LegalConsentStatus;
+  profile?: StudentProfile;
+  exams: ExamRecord[];
+  goal?: LearningGoal;
+  tasks: StudyTask[];
+  weeklyReviews: WeeklyReview[];
+  conversation: TutorConversation;
+  memory: MemoryOverview;
+  contentReports: ContentReport[];
 }

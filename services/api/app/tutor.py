@@ -1,4 +1,5 @@
 from .providers import AIProvider
+from .providers.base import build_safety_identifier
 from .repositories import Repository
 from .schemas import ConversationSummary, LearningDashboard, Profile, StudentMemory
 from .learning import LearningService
@@ -92,7 +93,12 @@ class TutorService:
             summary = await self.repository.get_conversation_summary(user_id, conversation_id)
             memories = select_relevant_memories(await self.repository.list_memories(user_id), text)
         context = build_tutor_context(profile, recent, dashboard, summary, memories)
-        answer = await self.provider.generate_response(context, text, max_output_tokens=800)
+        answer = await self.provider.generate_response(
+            context,
+            text,
+            max_output_tokens=800,
+            safety_identifier=build_safety_identifier(user_id),
+        )
         await self.repository.record_ai_usage(user_id, len(context) + len(text), len(answer))
         await self.repository.add_message(user_id, conversation_id, "user", text)
         return conversation_id, await self.repository.add_message(user_id, conversation_id, "assistant", answer)
