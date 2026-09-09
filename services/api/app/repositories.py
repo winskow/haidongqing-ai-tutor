@@ -99,6 +99,8 @@ class Repository(ABC):
     @abstractmethod
     async def save_review(self, user_id: str, week_start, dashboard: LearningDashboard, summary: str) -> WeeklyReview: ...
     @abstractmethod
+    async def list_reviews(self, user_id: str, limit: int = 12) -> list[WeeklyReview]: ...
+    @abstractmethod
     async def get_memory_enabled(self, user_id: str) -> bool: ...
     @abstractmethod
     async def set_memory_enabled(self, user_id: str, enabled: bool) -> bool: ...
@@ -766,6 +768,14 @@ class SQLiteRepository(Repository):
             row = db.execute("SELECT * FROM weekly_reviews WHERE user_id=? AND week_start=?", (user_id, week_start.isoformat())).fetchone()
         return WeeklyReview(**dict(row))
 
+    async def list_reviews(self, user_id: str, limit: int = 12) -> list[WeeklyReview]:
+        with self._session() as db:
+            rows = db.execute(
+                "SELECT * FROM weekly_reviews WHERE user_id=? ORDER BY week_start DESC LIMIT ?",
+                (user_id, limit),
+            ).fetchall()
+        return [WeeklyReview(**dict(row)) for row in rows]
+
     async def get_memory_enabled(self, user_id: str) -> bool:
         with self._session() as db:
             row = db.execute("SELECT enabled FROM memory_settings WHERE user_id=?", (user_id,)).fetchone()
@@ -1221,6 +1231,13 @@ class SupabaseRepository(Repository):
         payload = {"user_id": user_id, "week_start": week_start.isoformat(), "task_completion_rate": dashboard.task_completion_rate, "study_minutes": dashboard.total_study_minutes, "score_closeness": dashboard.score_closeness, "continuity": dashboard.continuity, "goal_achievement_index": dashboard.goal_achievement_index, "summary": summary}
         rows = await self._request("POST", "/weekly_reviews?on_conflict=user_id,week_start", json=payload, headers={"Prefer": "resolution=merge-duplicates,return=representation"})
         return WeeklyReview(**rows[0])
+
+    async def list_reviews(self, user_id: str, limit: int = 12) -> list[WeeklyReview]:
+        rows = await self._request(
+            "GET",
+            f"/weekly_reviews?user_id=eq.{user_id}&select=*&order=week_start.desc&limit={limit}",
+        )
+        return [WeeklyReview(**row) for row in rows]
 
     async def get_memory_enabled(self, user_id: str) -> bool:
         rows = await self._request("GET", f"/memory_settings?user_id=eq.{user_id}&select=enabled&limit=1")

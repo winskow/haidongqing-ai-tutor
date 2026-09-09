@@ -374,6 +374,11 @@ async def create_weekly_review(user: CurrentUser = Depends(get_current_user), se
     return await service.create_review(user.id)
 
 
+@app.get("/api/v1/learning/reviews", response_model=list[WeeklyReview])
+async def list_weekly_reviews(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    return await repository.list_reviews(user.id)
+
+
 @app.get("/api/v1/tutor/conversation", response_model=Conversation)
 async def read_conversation(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     conversation_id, title = await repository.get_or_create_conversation(user.id)

@@ -439,4 +439,5 @@ export interface WeeklyReview {
   continuity: number;
   goalAchievementIndex: number;
   summary: string;
+  createdAt: string;
 }

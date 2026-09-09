@@ -133,8 +133,17 @@ def test_v02_goal_loop():
         review = client.post("/api/v1/learning/review", headers=headers)
         assert review.status_code == 200
         assert "任务完成率" in review.json()["summary"]
+        reviews = client.get("/api/v1/learning/reviews", headers=headers)
+        assert reviews.status_code == 200
+        assert len(reviews.json()) == 1
+        assert reviews.json()[0]["week_start"] == review.json()["week_start"]
+        assert reviews.json()[0]["created_at"]
+        assert client.post("/api/v1/learning/review", headers=headers).status_code == 200
+        assert len(client.get("/api/v1/learning/reviews", headers=headers).json()) == 1
         other = {"Authorization": "Bearer demo:demo-other-goal"}
         assert client.get("/api/v1/exams", headers=other).json() == []
+        assert client.get("/api/v1/learning/reviews", headers=other).json() == []
+        assert client.get("/api/v1/learning/reviews").status_code == 401
 
 
 def test_v03_learning_memory_and_controls():
