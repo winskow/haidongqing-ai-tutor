@@ -20,9 +20,11 @@
 .card { background: white; border-radius: 24px; padding: 28px; margin-bottom: 18px; box-shadow: 0 8px 30px rgba(18, 55, 43, .06); }
 .taskSubject { display: block; color: #176b4d; font-size: 22px; margin-bottom: 8px; }
 .taskTitle { display: block; font-size: 28px; font-weight: 650; }
+.taskMeta { display: block; color: #66756c; font-size: 21px; line-height: 1.45; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .taskInfo { flex: 1; min-width: 0; padding-right: 16px; }
 .taskActions { display: flex; align-items: center; gap: 12px; }
-.taskButton { width: 116px; margin: 0; padding: 0; color: white; background: #176b4d; border-radius: 17px; font-size: 22px; line-height: 2.2; }
+.taskButton { width: 98px; margin: 0; padding: 0; color: white; background: #176b4d; border-radius: 17px; font-size: 22px; line-height: 2.2; }
+.taskButton.edit { color: #176b4d; background: white; border: 2px solid #dce9e2; }
 .taskButton.done { color: #176b4d; background: #e3eee8; }
 .minutes, .muted { color: #66756c; font-size: 24px; }
 .error { display: block; color: #b42318; font-size: 24px; margin-top: 24px; }

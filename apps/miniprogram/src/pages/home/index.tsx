@@ -108,8 +108,8 @@ export default function HomePage() {
     <Button className='planButton' loading={loading} onClick={generatePlan}>生成或更新七天计划</Button>
     <Text className='sectionTitle'>今天的任务</Text>
     {(dashboard?.todayTasks || []).map((task) => <View className='card task' key={task.id}>
-      <View className='taskInfo'><Text className='taskSubject'>{task.subject || '综合'}</Text><Text className='taskTitle'>{task.title}</Text></View>
-      <View className='taskActions'><Text className='minutes'>{task.estimatedMinutes} 分钟</Text><Button className={`taskButton ${task.status === 'completed' ? 'done' : ''}`} loading={updatingTaskId === task.id} onClick={() => toggleTask(task)}>{task.status === 'completed' ? '恢复' : '完成'}</Button></View>
+      <View className='taskInfo'><Text className='taskSubject'>{task.subject || '综合'}</Text><Text className='taskTitle'>{task.knowledgePoint || task.title}</Text><Text className='taskMeta'>{task.estimatedMinutes} 分钟{task.content ? ` · ${task.content}` : ''}</Text></View>
+      <View className='taskActions'><Button className='taskButton edit' onClick={() => Taro.navigateTo({ url: `/pages/task/index?id=${encodeURIComponent(task.id)}` })}>编辑</Button><Button className={`taskButton ${task.status === 'completed' ? 'done' : ''}`} loading={updatingTaskId === task.id} onClick={() => toggleTask(task)}>{task.status === 'completed' ? '恢复' : '完成'}</Button></View>
     </View>)}
     {!loading && dashboard?.todayTasks.length === 0 ? <View className='card muted'>App 和小程序共用同一份数据。录入考试并设置目标后即可生成学习计划。</View> : null}
     <Button className='secondary' loading={loading} onClick={() => void load()}>刷新进度</Button>

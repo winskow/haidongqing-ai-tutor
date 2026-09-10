@@ -1,0 +1,20 @@
+.page { padding: 48px 34px 80px; min-height: 100vh; box-sizing: border-box; background: #f5f8f4; }
+.empty { display: flex; flex-direction: column; justify-content: center; min-height: 80vh; padding: 40px; color: #66756c; text-align: center; font-size: 27px; }
+.eyebrow { display: block; color: #176b4d; font-size: 23px; font-weight: 700; }
+.title { display: block; font-size: 44px; font-weight: 800; margin-top: 12px; }
+.copy { display: block; color: #66756c; font-size: 25px; line-height: 1.65; margin: 18px 0 30px; }
+.field { margin-bottom: 22px; }
+.label { display: block; color: #18352c; font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+.input, .textarea { width: 100%; box-sizing: border-box; color: #18352c; background: white; border: 2px solid #dce9e2; border-radius: 20px; font-size: 27px; }
+.input { height: 84px; padding: 0 22px; }
+.textarea { padding: 20px 22px; line-height: 1.55; }
+.textarea.content { height: 230px; margin-bottom: 22px; }
+.textarea.result { height: 170px; margin-bottom: 22px; }
+.split { display: flex; gap: 18px; }
+.half { flex: 1; min-width: 0; }
+.reason { color: #52685d; background: #e3eee8; border-radius: 20px; padding: 22px; font-size: 23px; line-height: 1.55; margin: 4px 0 22px; }
+.reasonTitle { display: block; color: #176b4d; font-weight: 800; margin-bottom: 7px; }
+.error { display: block; color: #b42318; background: #fff0ee; border-radius: 18px; padding: 18px; font-size: 23px; margin-bottom: 20px; }
+.primary, .secondary { border-radius: 22px; font-size: 27px; font-weight: 700; margin-top: 16px; }
+.primary { color: white; background: #176b4d; }
+.secondary { color: #176b4d; background: #e3eee8; }
