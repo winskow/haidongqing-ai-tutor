@@ -27,8 +27,8 @@ class Settings(BaseSettings):
     free_ai_daily_message_limit: int = 20
     legal_operator_name: str = "待配置运营主体"
     legal_contact_email: str = ""
-    legal_policy_version: str = "2026-09-08"
-    legal_policy_effective_date: date = date(2026, 9, 8)
+    legal_policy_version: str = "2026-09-10"
+    legal_policy_effective_date: date = date(2026, 9, 10)
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

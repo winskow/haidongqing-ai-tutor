@@ -8,11 +8,12 @@ from functools import lru_cache
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from .auth import AuthenticatedIdentity, CurrentUser, get_authenticated_identity, issue_session_token
 from .config import Settings, get_settings
 from .legal import build_legal_policy_bundle
+from .legal_pages import page_headers, render_account_deletion_page, render_privacy_page
 from .providers import ContentSafetyError, MockProvider, OpenAIProvider
 from .repositories import Repository, SQLiteRepository, SupabaseRepository
 from .schemas import (
@@ -176,6 +177,20 @@ async def readiness():
         "errors": errors,
     }
     return JSONResponse(payload, status_code=200 if not errors else 503)
+
+
+@app.get("/legal/privacy", response_class=HTMLResponse, include_in_schema=False)
+async def public_privacy_policy():
+    bundle = build_legal_policy_bundle(settings)
+    return HTMLResponse(render_privacy_page(bundle), headers=page_headers(bundle.production_ready))
+
+
+@app.get("/legal/account-deletion", response_class=HTMLResponse, include_in_schema=False)
+async def public_account_deletion():
+    return HTMLResponse(
+        render_account_deletion_page(settings),
+        headers=page_headers(settings.legal_documents_configured),
+    )
 
 
 @app.get("/api/v1/legal/policies", response_model=LegalPolicyBundle)

@@ -27,8 +27,10 @@ def build_legal_policy_bundle(settings: Settings) -> LegalPolicyBundle:
             title="隐私政策",
             **shared,
             sections=[
-                LegalDocumentSection(heading="处理的信息", body="为提供核心功能，我们可能处理登录标识、学生档案、考试成绩、学习目标、任务记录、AI 对话、学习记忆、设备与服务日志。正式版本将按功能逐项列明必要性、保存期限和第三方共享情况。"),
+                LegalDocumentSection(heading="处理的信息", body="为提供核心功能，我们处理登录标识、学生档案、考试成绩、学习目标、任务记录、AI 对话、学习记忆，以及用于安全审计的必要设备与服务日志。不会要求用户提交身份证号、银行卡号、精确住址或医疗信息。"),
                 LegalDocumentSection(heading="使用目的", body="个人信息仅用于身份认证、跨端同步、生成学习计划、提供个性化辅导、保障安全和改进服务。不会把学生成绩或对话用于与核心服务无关的广告画像。"),
+                LegalDocumentSection(heading="共享与第三方处理", body=f"账号与学习数据由运营者委托的云数据库和身份认证服务处理。AI Tutor 仅在用户单独同意后，将完成本次回答所必需的去标识化问题与学习上下文发送给 {provider_name}{filing_text}；模型请求关闭服务端训练存储。不会出售学生个人信息。"),
+                LegalDocumentSection(heading="保存与删除", body="账号及学习数据在账号存续期间保存；用户永久注销后立即删除业务数据库中的账号和关联学习数据。为安全、防欺诈或履行法定义务必须保留的最少日志，仅在相应目的和法定期限内保存，到期删除或匿名化。"),
                 LegalDocumentSection(heading="用户权利", body="用户可以访问、更正、导出或删除个人信息，关闭学习记忆并永久注销账号。隐私问题可联系运营者：" + operator + (f"，邮箱 {contact}" if contact else "；隐私邮箱待配置")),
             ],
         ),

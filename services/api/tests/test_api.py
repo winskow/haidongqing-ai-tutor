@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.config import Settings
 from app.auth import issue_session_token
 from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service, settings as app_settings
+from app.legal_pages import render_account_deletion_page
 from app.providers.base import build_safety_identifier
 from app.repositories import SQLiteRepository
 
@@ -33,7 +34,7 @@ def teardown_module():
 
 def accept_ai_consent(client: TestClient, headers: dict[str, str], age_group: str = "adult"):
     response = client.put("/api/v1/legal/consent", headers=headers, json={
-        "policy_version": "2026-09-08",
+        "policy_version": app_settings.legal_policy_version,
         "age_group": age_group,
         "guardian_confirmed": False,
         "ai_data_consent": True,
@@ -163,6 +164,9 @@ def test_release_readiness_fails_closed_and_responses_are_traceable():
     assert production.production_configuration_errors() == []
     assert len(build_safety_identifier("internal-user-id")) == 64
     assert build_safety_identifier("internal-user-id") == build_safety_identifier("internal-user-id")
+    deletion_page = render_account_deletion_page(production)
+    assert "mailto:privacy@example.com" in deletion_page
+    assert "15 个工作日" in deletion_page
 
     with TestClient(app) as client:
         health = client.get("/health", headers={"X-Request-ID": "release-check-1"})
@@ -176,6 +180,25 @@ def test_release_readiness_fails_closed_and_responses_are_traceable():
         assert ready.status_code == 503
         assert ready.json()["status"] == "not_ready"
         assert "OPENAI_API_KEY" in " ".join(ready.json()["errors"])
+
+
+def test_public_legal_pages_are_accessible_and_safe_before_release():
+    with TestClient(app) as client:
+        privacy = client.get("/legal/privacy")
+        assert privacy.status_code == 200
+        assert privacy.headers["content-type"].startswith("text/html")
+        assert privacy.headers["x-content-type-options"] == "nosniff"
+        assert privacy.headers["content-security-policy"].startswith("default-src 'none'")
+        assert privacy.headers["x-robots-tag"] == "noindex, nofollow"
+        assert "隐私政策与用户规则" in privacy.text
+        assert "保存与删除" in privacy.text
+        assert "正式运营主体或隐私邮箱尚未配置" in privacy.text
+
+        deletion = client.get("/legal/account-deletion")
+        assert deletion.status_code == 200
+        assert "账号与数据删除" in deletion.text
+        assert "永久注销账号" in deletion.text
+        assert "隐私联系邮箱尚未配置" in deletion.text
 
 
 def test_v042_admission_coverage_endpoint_reports_basic_coverage_and_real_gaps():
@@ -441,7 +464,7 @@ def test_v044_account_deletion_requires_confirmation_and_removes_linked_user_dat
             "message": "请记住，我喜欢先看例题。",
         }).status_code == 200
         assert client.put("/api/v1/legal/consent", headers=app_headers, json={
-            "policy_version": "2026-09-08",
+            "policy_version": app_settings.legal_policy_version,
             "age_group": "minor_14_plus",
             "guardian_confirmed": False,
             "ai_data_consent": True,
@@ -510,7 +533,7 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         assert bundle["ai_enabled"] is True
         assert bundle["ai_provider_name"] == "OpenAI"
         assert {document["key"] for document in bundle["documents"]} == set(accepted_documents)
-        assert all(document["version"] == "2026-09-08" for document in bundle["documents"])
+        assert all(document["version"] == app_settings.legal_policy_version for document in bundle["documents"])
 
         initial = client.get("/api/v1/legal/consent", headers=headers)
         assert initial.status_code == 200
@@ -531,7 +554,7 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         assert outdated.status_code == 409
 
         missing_guardian = client.put("/api/v1/legal/consent", headers=headers, json={
-            "policy_version": "2026-09-08",
+            "policy_version": app_settings.legal_policy_version,
             "age_group": "minor_under_14",
             "guardian_confirmed": False,
             "accepted_documents": accepted_documents,
@@ -539,7 +562,7 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         assert missing_guardian.status_code == 422
 
         under_14_ai = client.put("/api/v1/legal/consent", headers=headers, json={
-            "policy_version": "2026-09-08",
+            "policy_version": app_settings.legal_policy_version,
             "age_group": "minor_under_14",
             "guardian_confirmed": True,
             "ai_data_consent": True,
@@ -548,7 +571,7 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         assert under_14_ai.status_code == 422
 
         accepted = client.put("/api/v1/legal/consent", headers=headers, json={
-            "policy_version": "2026-09-08",
+            "policy_version": app_settings.legal_policy_version,
             "age_group": "minor_under_14",
             "guardian_confirmed": True,
             "ai_data_consent": False,
@@ -565,7 +588,7 @@ def test_v044_legal_policies_and_versioned_minor_consent():
         assert "未满14周岁" in minor_status["reason"]
 
         adult_without_ai = client.put("/api/v1/legal/consent", headers=adult_headers, json={
-            "policy_version": "2026-09-08",
+            "policy_version": app_settings.legal_policy_version,
             "age_group": "adult",
             "guardian_confirmed": False,
             "ai_data_consent": False,
