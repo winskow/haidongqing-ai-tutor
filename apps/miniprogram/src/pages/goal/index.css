@@ -1,0 +1,18 @@
+.page { padding: 44px 32px 90px; min-height: 100vh; box-sizing: border-box; }
+.eyebrow { display: block; color: #176b4d; font-size: 24px; font-weight: 700; }
+.title { display: block; font-size: 44px; font-weight: 800; margin-top: 12px; }
+.copy { display: block; color: #66756c; font-size: 25px; line-height: 1.6; margin: 18px 0 34px; }
+.field { margin-bottom: 24px; }
+.label { display: block; color: #18352a; font-size: 25px; font-weight: 700; margin: 0 0 12px; }
+.input, .picker { min-height: 84px; background: white; border: 2px solid #e2e8e4; border-radius: 20px; padding: 0 22px; font-size: 28px; box-sizing: border-box; }
+.input { height: 84px; }
+.picker { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.split { display: flex; gap: 18px; }
+.half { width: calc(50% - 9px); }
+.sectionTitle { display: block; font-size: 31px; font-weight: 800; margin: 30px 0 18px; }
+.scoreRow { display: flex; justify-content: space-between; align-items: center; background: white; border-radius: 22px; padding: 22px 24px; margin-bottom: 16px; }
+.subject { display: block; font-size: 28px; font-weight: 700; }
+.hint { display: block; color: #66756c; font-size: 21px; margin-top: 7px; }
+.scoreInput { width: 190px; height: 72px; background: #f1f5f2; border-radius: 18px; padding: 0 18px; text-align: right; font-size: 28px; }
+.primary { color: white; background: #176b4d; border-radius: 24px; font-size: 29px; font-weight: 700; margin-top: 28px; }
+.error { display: block; color: #b42318; font-size: 24px; line-height: 1.5; margin: 20px 0; }

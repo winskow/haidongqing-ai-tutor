@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  ContentReport, ContentReportReason, LearningDashboard, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
+  ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -10,7 +10,7 @@ export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
-async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', data?: unknown): Promise<T> {
+async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET', data?: unknown): Promise<T> {
   try {
     const response = await Taro.request<T | { detail?: unknown }>({
       url: `${API_BASE_URL.replace(/\/$/, '')}${path}`,
@@ -50,9 +50,35 @@ const mapAccount = (value: Json): AccountOverview => {
   };
 };
 
+const optionalNumber = (value: unknown) => value == null ? undefined : Number(value);
+const mapSubjectScore = (value: Json): SubjectScore => ({
+  id: value.id as string | undefined, subject: String(value.subject), score: Number(value.score), fullScore: Number(value.full_score),
+});
+const mapExam = (value: Json): ExamRecord => ({
+  id: String(value.id), examName: String(value.exam_name), examDate: String(value.exam_date), totalScore: Number(value.total_score),
+  rank: optionalNumber(value.rank), totalStudents: optionalNumber(value.total_students),
+  subjects: ((value.subjects as Json[]) || []).map(mapSubjectScore),
+});
+const mapSubjectTarget = (value: Json): SubjectTarget => ({
+  id: value.id as string | undefined, subject: String(value.subject), targetScore: Number(value.target_score), fullScore: Number(value.full_score),
+});
+const mapGoal = (value: Json): LearningGoal => ({
+  id: String(value.id), title: String(value.title), targetUniversity: value.target_university as string | undefined,
+  targetMajor: value.target_major as string | undefined, targetTotalScore: optionalNumber(value.target_total_score),
+  targetRank: optionalNumber(value.target_rank), targetDate: value.target_date as string | undefined,
+  subjectTargets: ((value.subject_targets as Json[]) || []).map(mapSubjectTarget),
+});
+const mapTask = (value: Json): StudyTask => ({
+  id: String(value.id), title: String(value.title), subject: value.subject as string | undefined,
+  knowledgePoint: value.knowledge_point as string | undefined, content: value.content as string | undefined,
+  scheduledDate: String(value.scheduled_date), estimatedMinutes: Number(value.estimated_minutes),
+  actualMinutes: optionalNumber(value.actual_minutes), status: value.status as StudyTask['status'],
+  resultNote: value.result_note as string | undefined, sourceReason: value.source_reason as string | undefined,
+  completedAt: value.completed_at as string | undefined,
+});
 const mapDashboard = (value: Json): LearningDashboard => ({
-  goal: null,
-  recentExams: [],
+  goal: value.goal ? mapGoal(value.goal as Json) : null,
+  recentExams: ((value.recent_exams as Json[]) || []).map(mapExam),
   gaps: ((value.gaps as Json[]) || []).map((item) => ({
     subject: String(item.subject),
     currentRate: item.current_rate == null ? undefined : Number(item.current_rate),
@@ -61,13 +87,8 @@ const mapDashboard = (value: Json): LearningDashboard => ({
     priority: item.priority as LearningDashboard['gaps'][number]['priority'],
     recentRates: (item.recent_rates as number[]) || [],
   })),
-  todayTasks: ((value.today_tasks as Json[]) || []).map((item) => ({
-    id: String(item.id), title: String(item.title), subject: item.subject as string | undefined,
-    knowledgePoint: item.knowledge_point as string | undefined,
-    content: item.content as string | undefined, scheduledDate: String(item.scheduled_date),
-    estimatedMinutes: Number(item.estimated_minutes), status: item.status as LearningDashboard['todayTasks'][number]['status'],
-  })),
-  weeklyTasks: [],
+  todayTasks: ((value.today_tasks as Json[]) || []).map(mapTask),
+  weeklyTasks: ((value.weekly_tasks as Json[]) || []).map(mapTask),
   taskCompletionRate: Number(value.task_completion_rate),
   scoreCloseness: Number(value.score_closeness),
   continuity: Number(value.continuity),
@@ -125,7 +146,6 @@ const mapLegalConsent = (value: Json): LegalConsentStatus => ({
   acceptedDocuments: (value.accepted_documents as LegalDocumentKey[]) || [], acceptedAt: value.accepted_at as string | undefined,
   currentPolicyVersion: String(value.current_policy_version), requiresRenewal: Boolean(value.requires_renewal),
 });
-const optionalNumber = (value: unknown) => value == null ? undefined : Number(value);
 const mapProvincePolicy = (value: Json): ProvincePolicy => ({
   code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
   choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices), rankingBasis: String(value.ranking_basis),
@@ -271,6 +291,32 @@ export const api = {
     target_university: profile.targetUniversity, target_major: profile.targetMajor,
     weakest_subject: profile.weakestSubject,
   })),
+  createExam: async (token: string, input: { examName: string; examDate: string; totalScore: number; rank?: number; totalStudents?: number; subjects: Omit<SubjectScore, 'id'>[] }): Promise<ExamRecord> => mapExam(
+    await request<Json>('/api/v1/exams', token, 'POST', {
+      exam_name: input.examName, exam_date: input.examDate, total_score: input.totalScore,
+      rank: input.rank, total_students: input.totalStudents,
+      subjects: input.subjects.map((subject) => ({ subject: subject.subject, score: subject.score, full_score: subject.fullScore })),
+    }),
+  ),
+  listExams: async (token: string): Promise<ExamRecord[]> => (await request<Json[]>('/api/v1/exams', token)).map(mapExam),
+  getGoal: async (token: string): Promise<LearningGoal> => mapGoal(await request<Json>('/api/v1/learning-goal', token)),
+  saveGoal: async (token: string, input: { title: string; targetUniversity?: string; targetMajor?: string; targetTotalScore?: number; targetRank?: number; targetDate?: string; subjectTargets: Omit<SubjectTarget, 'id'>[] }): Promise<LearningGoal> => mapGoal(
+    await request<Json>('/api/v1/learning-goal', token, 'PUT', {
+      title: input.title, target_university: input.targetUniversity, target_major: input.targetMajor,
+      target_total_score: input.targetTotalScore, target_rank: input.targetRank, target_date: input.targetDate,
+      subject_targets: input.subjectTargets.map((target) => ({ subject: target.subject, target_score: target.targetScore, full_score: target.fullScore })),
+    }),
+  ),
+  generatePlan: async (token: string): Promise<StudyTask[]> => (
+    await request<Json[]>('/api/v1/learning/plan', token, 'POST', {})
+  ).map(mapTask),
+  updateTask: async (token: string, taskId: string, input: StudyTaskUpdate): Promise<StudyTask> => mapTask(
+    await request<Json>(`/api/v1/study-tasks/${encodeURIComponent(taskId)}`, token, 'PATCH', {
+      status: input.status, title: input.title, knowledge_point: input.knowledgePoint, content: input.content,
+      scheduled_date: input.scheduledDate, estimated_minutes: input.estimatedMinutes,
+      actual_minutes: input.actualMinutes, result_note: input.resultNote,
+    }),
+  ),
   getDashboard: async (token: string) => mapDashboard(await request<Json>('/api/v1/learning/dashboard', token)),
   getConversation: async (token: string): Promise<TutorConversation> => {
     const value = await request<Json>('/api/v1/tutor/conversation', token);
