@@ -164,7 +164,7 @@ export default function AdmissionsScreen() {
 
   return <Screen>
     <View style={styles.hero}>
-      <Text style={styles.kicker}>V0.44 · VERIFIED HISTORY</Text>
+      <Text style={styles.kicker}>V0.45 · VERIFIED HISTORY</Text>
       <Text style={styles.title}>{hub?.policy.name || '全国31个内地省区市'}升学信息中心</Text>
       <Text style={styles.heroCopy}>全国31个内地省区市共用同一套志愿工具、官方资讯和 AI 学习闭环，省级规则由服务端动态切换。</Text>
     </View>
