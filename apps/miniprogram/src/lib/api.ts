@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, ProvincePolicy, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
+  ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -75,6 +75,16 @@ const mapTask = (value: Json): StudyTask => ({
   actualMinutes: optionalNumber(value.actual_minutes), status: value.status as StudyTask['status'],
   resultNote: value.result_note as string | undefined, sourceReason: value.source_reason as string | undefined,
   completedAt: value.completed_at as string | undefined,
+});
+const mapMemory = (value: Json): StudentMemory => ({
+  id: String(value.id), memoryType: value.memory_type as StudentMemory['memoryType'],
+  subject: value.subject as string | undefined, content: String(value.content),
+  importance: Number(value.importance), confidence: Number(value.confidence),
+  createdAt: String(value.created_at), updatedAt: String(value.updated_at),
+});
+const mapMemoryOverview = (value: Json): MemoryOverview => ({
+  enabled: Boolean(value.enabled), conversationSummary: value.conversation_summary as string | undefined,
+  memories: ((value.memories as Json[]) || []).map(mapMemory),
 });
 const mapDashboard = (value: Json): LearningDashboard => ({
   goal: value.goal ? mapGoal(value.goal as Json) : null,
@@ -317,6 +327,16 @@ export const api = {
       actual_minutes: input.actualMinutes, result_note: input.resultNote,
     }),
   ),
+  getMemory: async (token: string): Promise<MemoryOverview> => mapMemoryOverview(
+    await request<Json>('/api/v1/tutor/memory', token),
+  ),
+  setMemoryEnabled: async (token: string, enabled: boolean): Promise<MemoryOverview> => mapMemoryOverview(
+    await request<Json>('/api/v1/tutor/memory/settings', token, 'PUT', { enabled }),
+  ),
+  deleteMemory: async (token: string, memoryId: string): Promise<void> => request<void>(
+    `/api/v1/tutor/memory/${encodeURIComponent(memoryId)}`, token, 'DELETE',
+  ),
+  clearMemory: async (token: string): Promise<void> => request<void>('/api/v1/tutor/memory', token, 'DELETE'),
   getDashboard: async (token: string) => mapDashboard(await request<Json>('/api/v1/learning/dashboard', token)),
   getConversation: async (token: string): Promise<TutorConversation> => {
     const value = await request<Json>('/api/v1/tutor/conversation', token);

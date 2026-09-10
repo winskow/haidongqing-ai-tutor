@@ -108,6 +108,7 @@ export default function AccountPage() {
     <Button className='secondary' onClick={logout}>退出当前账号</Button>
     <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/onboarding/index?mode=edit' })}>更正学习档案</Button>
     <Button className='privacyButton' loading={exporting} onClick={exportData}>复制个人数据副本</Button>
+    <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/memory/index' })}>管理 AI 学习记忆</Button>
     <Button className='privacyButton' onClick={() => Taro.navigateTo({ url: '/pages/legal-consent/index' })}>查看协议与隐私设置</Button>
     <View className='dangerCard'>
       <Text className='dangerTitle'>注销账号</Text>

@@ -1,0 +1,31 @@
+.page { padding: 44px 34px 80px; min-height: 100vh; box-sizing: border-box; background: #f5f8f4; }
+.emptyPage { padding: 120px 36px; color: #66756c; text-align: center; font-size: 27px; }
+.hero { color: white; background: #173d31; border-radius: 28px; padding: 34px; margin-bottom: 24px; }
+.eyebrow { display: block; color: #d5b064; font-size: 22px; font-weight: 700; }
+.title { display: block; font-size: 40px; font-weight: 800; margin-top: 12px; }
+.heroCopy { display: block; color: #c9d8d1; font-size: 24px; line-height: 1.6; margin-top: 18px; }
+.card, .emptyCard { background: white; border-radius: 24px; padding: 28px; margin-bottom: 20px; box-shadow: 0 8px 30px rgba(18, 55, 43, .05); }
+.setting, .memoryHead, .sectionHead, .tags { display: flex; align-items: center; }
+.setting { justify-content: space-between; }
+.settingCopy { flex: 1; padding-right: 20px; }
+.cardTitle { display: block; font-size: 29px; font-weight: 800; }
+.muted { display: block; color: #66756c; font-size: 23px; line-height: 1.6; margin-top: 8px; }
+.errorCard { display: flex; justify-content: space-between; gap: 20px; color: #b42318; background: #fff0ee; border-radius: 20px; padding: 22px; font-size: 23px; margin-bottom: 20px; }
+.retry, .clear { color: #b42318; font-weight: 700; white-space: nowrap; }
+.summary { background: #e3eee8; }
+.sectionKicker { display: block; color: #176b4d; font-size: 21px; font-weight: 800; }
+.summaryText { display: block; color: #18352c; font-size: 25px; line-height: 1.65; margin-top: 12px; }
+.sectionHead { justify-content: space-between; margin: 32px 0 18px; }
+.sectionTitle { font-size: 31px; font-weight: 800; }
+.clear { font-size: 23px; }
+.emptyCard { text-align: center; padding: 42px 30px; }
+.emptyTitle { display: block; font-size: 29px; font-weight: 800; }
+.memoryHead { justify-content: space-between; gap: 16px; }
+.tags { gap: 10px; flex-wrap: wrap; }
+.typeTag, .subjectTag { border-radius: 999px; padding: 7px 14px; font-size: 20px; }
+.typeTag { color: #176b4d; background: #e3eee8; font-weight: 700; }
+.subjectTag { color: #7a5a1d; background: #f7ebcf; }
+.deleteButton { width: 94px; margin: 0; padding: 0; color: #b42318; background: #fff0ee; border-radius: 16px; font-size: 21px; line-height: 2.15; }
+.memoryText { display: block; color: #18352c; font-size: 26px; line-height: 1.65; margin-top: 20px; }
+.confidence { display: block; color: #66756c; font-size: 20px; margin-top: 16px; }
+.privacy { display: block; color: #66756c; font-size: 21px; line-height: 1.6; text-align: center; margin: 32px 12px; }
