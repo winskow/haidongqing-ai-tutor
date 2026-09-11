@@ -106,6 +106,7 @@ export default function HomePage() {
       <Button className='quickButton' onClick={() => Taro.navigateTo({ url: '/pages/goal/index' })}>设置升学目标</Button>
     </View>
     <Button className='planButton' loading={loading} onClick={generatePlan}>生成或更新七天计划</Button>
+    <Button className='reviewButton' onClick={() => Taro.navigateTo({ url: '/pages/review/index' })}>查看与生成每周复盘</Button>
     <Text className='sectionTitle'>今天的任务</Text>
     {(dashboard?.todayTasks || []).map((task) => <View className='card task' key={task.id}>
       <View className='taskInfo'><Text className='taskSubject'>{task.subject || '综合'}</Text><Text className='taskTitle'>{task.knowledgePoint || task.title}</Text><Text className='taskMeta'>{task.estimatedMinutes} 分钟{task.content ? ` · ${task.content}` : ''}</Text></View>

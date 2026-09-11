@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
-  ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile,
+  ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile, WeeklyReview,
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
@@ -85,6 +85,13 @@ const mapMemory = (value: Json): StudentMemory => ({
 const mapMemoryOverview = (value: Json): MemoryOverview => ({
   enabled: Boolean(value.enabled), conversationSummary: value.conversation_summary as string | undefined,
   memories: ((value.memories as Json[]) || []).map(mapMemory),
+});
+const mapWeeklyReview = (value: Json): WeeklyReview => ({
+  id: String(value.id), weekStart: String(value.week_start),
+  taskCompletionRate: Number(value.task_completion_rate), studyMinutes: Number(value.study_minutes),
+  scoreCloseness: Number(value.score_closeness), continuity: Number(value.continuity),
+  goalAchievementIndex: Number(value.goal_achievement_index), summary: String(value.summary),
+  createdAt: String(value.created_at),
 });
 const mapDashboard = (value: Json): LearningDashboard => ({
   goal: value.goal ? mapGoal(value.goal as Json) : null,
@@ -337,6 +344,12 @@ export const api = {
     `/api/v1/tutor/memory/${encodeURIComponent(memoryId)}`, token, 'DELETE',
   ),
   clearMemory: async (token: string): Promise<void> => request<void>('/api/v1/tutor/memory', token, 'DELETE'),
+  createReview: async (token: string): Promise<WeeklyReview> => mapWeeklyReview(
+    await request<Json>('/api/v1/learning/review', token, 'POST', {}),
+  ),
+  listReviews: async (token: string): Promise<WeeklyReview[]> => (
+    await request<Json[]>('/api/v1/learning/reviews', token)
+  ).map(mapWeeklyReview),
   getDashboard: async (token: string) => mapDashboard(await request<Json>('/api/v1/learning/dashboard', token)),
   getConversation: async (token: string): Promise<TutorConversation> => {
     const value = await request<Json>('/api/v1/tutor/conversation', token);

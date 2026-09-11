@@ -14,6 +14,7 @@
 .quickActions { display: flex; gap: 18px; margin-bottom: 18px; }
 .quickButton { flex: 1; margin: 0; color: #176b4d; background: white; border: 2px solid #dce9e2; border-radius: 22px; font-size: 25px; font-weight: 700; }
 .planButton { color: white; background: #176b4d; border-radius: 22px; font-size: 27px; font-weight: 700; margin: 0 0 28px; }
+.reviewButton { color: #176b4d; background: #e3eee8; border-radius: 22px; font-size: 25px; font-weight: 700; margin: -10px 0 28px; }
 .metric { flex: 1; padding: 28px; background: #173d31; color: white; border-radius: 28px; }
 .metricValue { display: block; font-size: 46px; font-weight: 800; margin-bottom: 8px; }
 .sectionTitle { display: block; font-size: 32px; font-weight: 800; margin: 24px 0 18px; }

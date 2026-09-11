@@ -1,0 +1,26 @@
+.page { padding: 42px 32px 84px; min-height: 100vh; box-sizing: border-box; background: #f5f8f4; }
+.emptyPage { padding: 120px 36px; color: #66756c; text-align: center; font-size: 27px; }
+.hero { color: white; background: #173d31; border-radius: 28px; padding: 34px; }
+.eyebrow { display: block; color: #d5b064; font-size: 22px; font-weight: 700; }
+.title { display: block; font-size: 42px; font-weight: 800; margin-top: 10px; }
+.heroCopy { display: block; color: #c9d8d1; font-size: 24px; line-height: 1.6; margin-top: 16px; }
+.primary { color: white; background: #176b4d; border-radius: 22px; font-size: 27px; font-weight: 700; margin: 22px 0; }
+.sectionHead, .reviewHead, .metrics { display: flex; align-items: center; justify-content: space-between; }
+.sectionHead { margin: 30px 0 16px; }
+.sectionTitle { font-size: 31px; font-weight: 800; }
+.muted, .created { display: block; color: #66756c; font-size: 21px; }
+.card, .emptyCard { background: white; border-radius: 24px; padding: 28px; margin-bottom: 20px; box-shadow: 0 8px 30px rgba(18, 55, 43, .05); }
+.emptyCard { color: #66756c; text-align: center; font-size: 24px; padding: 42px 28px; }
+.emptyTitle { display: block; color: #18352c; font-size: 28px; font-weight: 800; }
+.center { margin-top: 8px; text-align: center; }
+.week { display: block; color: #18352c; font-size: 28px; font-weight: 800; }
+.created { margin-top: 6px; }
+.index { color: #176b4d; font-size: 42px; font-weight: 800; }
+.indexUnit { color: #66756c; font-size: 20px; font-weight: 500; }
+.metrics { gap: 10px; margin: 24px 0; }
+.metric { flex: 1; min-width: 0; padding: 16px 6px; background: #f1f5f2; border-radius: 16px; text-align: center; }
+.metricValue { display: block; color: #176b4d; font-size: 23px; font-weight: 800; }
+.metricLabel { display: block; color: #66756c; font-size: 18px; margin-top: 6px; }
+.summary { display: block; color: #42584e; background: #e3eee8; border-radius: 18px; padding: 20px; font-size: 24px; line-height: 1.65; }
+.errorCard { display: flex; justify-content: space-between; gap: 20px; color: #b42318; background: #fff0ee; border-radius: 20px; padding: 20px; font-size: 23px; margin-bottom: 20px; }
+.retry { font-weight: 700; white-space: nowrap; }
