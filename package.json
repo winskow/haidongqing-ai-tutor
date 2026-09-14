@@ -7,6 +7,7 @@
     "mobile:web": "pnpm --dir apps/mobile web",
     "mini": "pnpm --dir apps/miniprogram dev:weapp",
     "mini:build": "pnpm --dir apps/miniprogram build:weapp",
+    "release:smoke": "python services/api/scripts/check_deployment.py",
     "typecheck": "pnpm --dir packages/contracts typecheck && pnpm --dir apps/mobile typecheck && pnpm --dir apps/miniprogram typecheck",
     "lint": "pnpm --dir apps/mobile lint"
   },

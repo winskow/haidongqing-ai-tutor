@@ -34,7 +34,14 @@ settings = get_settings()
 production_configuration_errors = settings.production_configuration_errors()
 if settings.app_env == "production" and production_configuration_errors:
     raise RuntimeError("Production configuration is incomplete: " + "; ".join(production_configuration_errors))
-app = FastAPI(title="海冬青升学 AI API", version="0.44.0", docs_url="/docs" if settings.app_env == "development" else None)
+development_api_docs = settings.app_env == "development"
+app = FastAPI(
+    title="海冬青升学 AI API",
+    version="0.44.0",
+    docs_url="/docs" if development_api_docs else None,
+    redoc_url="/redoc" if development_api_docs else None,
+    openapi_url="/openapi.json" if development_api_docs else None,
+)
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origin_list, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Operations-Key"], expose_headers=["X-Request-ID"])
 
 

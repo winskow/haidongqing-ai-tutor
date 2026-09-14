@@ -132,6 +132,14 @@ python scripts/check_release.py
 
 开发环境缺少真实运营主体或隐私邮箱时，页面会明确提示不可提审，并通过 `X-Robots-Tag` 阻止占位文本被搜索引擎收录。正式部署后必须实际打开两个 HTTPS 地址，确认运营主体、联系邮箱、协议版本和证书均正确。
 
+部署完成后从仓库根目录运行只读线上冒烟检查：
+
+```bash
+pnpm release:smoke -- https://api.example.com
+```
+
+检查器会验证 `/health`、生产 `/ready`、两份公开法律页面、未登录接口保护，以及生产环境是否关闭 Swagger、ReDoc 和 OpenAPI schema。默认拒绝 HTTP、URL 内凭据和查询参数；本地调试才可显式添加 `--allow-http`。
+
 仓库提供生产容器入口：
 
 ```bash
