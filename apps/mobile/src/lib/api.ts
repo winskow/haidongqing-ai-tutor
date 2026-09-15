@@ -2,6 +2,7 @@ import type { AccountDataExport, AccountLinkCode, AccountOverview, AdmissionArti
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
@@ -10,27 +11,34 @@ export class ApiError extends Error {
 async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
   if (!baseUrl) throw new ApiError('生产 API 地址尚未配置，请联系管理员。');
   if (!__DEV__ && !baseUrl.startsWith('https://')) throw new ApiError('生产环境必须使用 HTTPS API。');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       ...init,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init?.headers,
       },
     });
-  } catch {
-    throw new ApiError('无法连接 AI 服务，请确认 FastAPI 已启动。');
+  } catch (reason) {
+    if (reason instanceof Error && reason.name === 'AbortError') throw new ApiError('请求超时，请检查网络后重试。');
+    throw new ApiError('无法连接海冬青服务，请检查网络后重试。');
+  } finally {
+    clearTimeout(timeout);
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { detail?: unknown };
-    const message = typeof body.detail === 'string'
+    const detail = typeof body.detail === 'string'
       ? body.detail
       : Array.isArray(body.detail)
         ? body.detail.map((item) => typeof item === 'object' && item && 'msg' in item ? String(item.msg) : String(item)).join('；')
         : '服务暂时不可用，请稍后重试。';
-    throw new ApiError(message, response.status);
+    const requestId = response.headers.get('x-request-id');
+    throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.status);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

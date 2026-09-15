@@ -5,6 +5,7 @@ import type {
 } from '@haidongqing/contracts';
 
 type Json = Record<string, unknown>;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
@@ -16,6 +17,7 @@ async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PU
       url: `${API_BASE_URL.replace(/\/$/, '')}${path}`,
       method,
       data,
+      timeout: REQUEST_TIMEOUT_MS,
       header: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -23,11 +25,16 @@ async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PU
     });
     if (response.statusCode < 200 || response.statusCode >= 300) {
       const body = response.data as { detail?: unknown };
-      throw new ApiError(typeof body?.detail === 'string' ? body.detail : '服务暂时不可用', response.statusCode);
+      const detail = typeof body?.detail === 'string' ? body.detail : '服务暂时不可用';
+      const requestId = response.header['X-Request-ID'] || response.header['x-request-id'];
+      throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.statusCode);
     }
     return response.data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
+    if (error && typeof error === 'object' && 'errMsg' in error && String(error.errMsg).toLowerCase().includes('timeout')) {
+      throw new ApiError('请求超时，请检查网络后重试');
+    }
     throw new ApiError('无法连接海冬青服务，请检查网络和合法域名配置');
   }
 }
