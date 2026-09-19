@@ -10,6 +10,10 @@
 .send { width: 150px; margin: 0; border-radius: 22px; color: white; background: #176b4d; font-size: 26px; }
 .empty { padding: 80px 36px; color: #66756c; text-align: center; }
 .error { display: block; color: #b42318; text-align: center; margin: 20px; }
+.thinking { display: inline-block; margin: 12px 0 20px; padding: 16px 22px; border-radius: 20px; background: white; color: #66756c; font-size: 24px; }
+.retryRow { display: flex; justify-content: flex-end; margin: 12px 0 20px; }
+.retryMessage { max-width: 88%; margin: 0; padding: 12px 20px; border: 0; border-radius: 18px; background: #fff0ee; color: #b42318; font-size: 23px; font-weight: 700; line-height: 1.45; }
+.reload { width: 240px; margin: 28px auto 0; border-radius: 20px; background: #176b4d; color: white; font-size: 25px; }
 .unavailable { margin: 80px 36px; padding: 46px 34px; border-radius: 28px; background: white; text-align: center; }
 .unavailableTitle { display: block; color: #18352a; font-size: 36px; font-weight: 800; }
 .unavailableReason { display: block; color: #66756c; font-size: 27px; line-height: 1.6; margin: 24px 0 32px; }
