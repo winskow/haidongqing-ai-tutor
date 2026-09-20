@@ -2,6 +2,7 @@ import { Button, Input, Picker, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useMemo, useState } from 'react';
 import type { StudentProfile } from '@haidongqing/contracts';
+import { validateGoalInput } from '@haidongqing/contracts/learning-input-validator';
 import { api, ApiError } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -52,17 +53,16 @@ export default function GoalPage() {
     });
     const total = optionalNumber(totalScore);
     const rank = optionalNumber(targetRank);
-    if (!subjectTargets.length) { setError('请至少设置一门学科目标分'); return; }
-    if (subjectTargets.some((item) => !Number.isFinite(item.targetScore) || item.targetScore < 0 || item.targetScore > item.fullScore)) { setError('目标分必须在0分和满分之间'); return; }
-    if (total != null && (!Number.isFinite(total) || total < 0)) { setError('目标总分格式不正确'); return; }
-    if (rank != null && (!Number.isInteger(rank) || rank < 1)) { setError('目标位次必须是正整数'); return; }
+    const nextGoal = {
+      title: university.trim() ? `冲刺${university.trim()}`.slice(0, 100) : '我的升学目标',
+      targetUniversity: university.trim() || undefined, targetMajor: major.trim() || undefined,
+      targetTotalScore: total, targetRank: rank, targetDate: targetDate || undefined, subjectTargets,
+    };
+    const validationError = validateGoalInput(nextGoal);
+    if (validationError) { setError(validationError); return; }
     setLoading(true); setError('');
     try {
-      await api.saveGoal(token, {
-        title: university.trim() ? `冲刺${university.trim()}` : '我的升学目标',
-        targetUniversity: university.trim() || undefined, targetMajor: major.trim() || undefined,
-        targetTotalScore: total, targetRank: rank, targetDate: targetDate || undefined, subjectTargets,
-      });
+      await api.saveGoal(token, nextGoal);
       if (university.trim() !== profile.targetUniversity || major.trim() !== profile.targetMajor) {
         const nextProfile = { ...profile, targetUniversity: university.trim() || undefined, targetMajor: major.trim() || undefined };
         await api.saveProfile(token, nextProfile); setProfile(nextProfile);
@@ -77,8 +77,8 @@ export default function GoalPage() {
     <Text className='eyebrow'>升学目标</Text>
     <Text className='title'>把远目标变成近行动</Text>
     <Text className='copy'>目标指数只衡量学习进度，不代表录取概率。各科目标将用于生成七天学习计划。</Text>
-    <Field label='目标大学（可选）' value={university} onInput={setUniversity} />
-    <Field label='目标专业（可选）' value={major} onInput={setMajor} />
+    <Field label='目标大学（可选）' value={university} maxLength={100} onInput={setUniversity} />
+    <Field label='目标专业（可选）' value={major} maxLength={100} onInput={setMajor} />
     <View className='split'>
       <View className='half'><Field label='目标总分（可选）' value={totalScore} type='digit' onInput={setTotalScore} /></View>
       <View className='half'><Field label='目标位次（可选）' value={targetRank} type='number' onInput={setTargetRank} /></View>
@@ -97,6 +97,6 @@ export default function GoalPage() {
   </View>;
 }
 
-function Field({ label, value, type = 'text', onInput }: { label: string; value: string; type?: 'text' | 'number' | 'digit'; onInput(value: string): void }) {
-  return <View className='field'><Text className='label'>{label}</Text><Input className='input' type={type} value={value} onInput={(event) => onInput(event.detail.value)} /></View>;
+function Field({ label, value, type = 'text', maxLength, onInput }: { label: string; value: string; type?: 'text' | 'number' | 'digit'; maxLength?: number; onInput(value: string): void }) {
+  return <View className='field'><Text className='label'>{label}</Text><Input className='input' type={type} value={value} maxlength={maxLength} onInput={(event) => onInput(event.detail.value)} /></View>;
 }

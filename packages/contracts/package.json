@@ -10,6 +10,10 @@
     "./student-profile-validator": {
       "types": "./src/student-profile-validator.d.ts",
       "default": "./src/student-profile-validator.js"
+    },
+    "./learning-input-validator": {
+      "types": "./src/learning-input-validator.d.ts",
+      "default": "./src/learning-input-validator.js"
     }
   },
   "scripts": {
