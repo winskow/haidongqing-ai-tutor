@@ -8,6 +8,7 @@
     "mini": "pnpm --dir apps/miniprogram dev:weapp",
     "mini:build": "pnpm --dir apps/miniprogram build:weapp",
     "release:smoke": "python services/api/scripts/check_deployment.py",
+    "test:contracts": "pnpm --dir packages/contracts test",
     "typecheck": "pnpm --dir packages/contracts typecheck && pnpm --dir apps/mobile typecheck && pnpm --dir apps/miniprogram typecheck",
     "lint": "pnpm --dir apps/mobile lint"
   },

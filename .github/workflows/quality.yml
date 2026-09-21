@@ -26,6 +26,7 @@ jobs:
         working-directory: services/api
       - run: pytest -q
         working-directory: services/api
+      - run: pnpm test:contracts
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm mini:build

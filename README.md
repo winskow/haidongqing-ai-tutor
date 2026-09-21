@@ -147,7 +147,7 @@ docker build -t haidongqing-api services/api
 docker run --env-file services/api/.env -p 8000:8000 haidongqing-api
 ```
 
-GitHub Actions 会在功能分支、`main` 和 Pull Request 上自动运行后端全量测试、三端类型检查、APP Lint 与微信小程序生产构建。任一失败都不应合并上线。
+GitHub Actions 会在功能分支、`main` 和 Pull Request 上自动运行后端全量测试、共享客户端校验单元测试、三端类型检查、APP Lint 与微信小程序生产构建。任一失败都不应合并上线。
 
 ## 配置 Supabase
 
