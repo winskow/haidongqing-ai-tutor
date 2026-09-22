@@ -8,12 +8,14 @@ import { session } from '@/lib/session';
 import './index.css';
 
 const grades: Grade[] = ['高一', '高二', '高三'];
+const shortProvinceName = (value: string) => value.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '');
 
 export default function OnboardingPage() {
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<Grade>('高一');
   const [minutes, setMinutes] = useState('90');
   const [province, setProvince] = useState('');
+  const [provinceOptions, setProvinceOptions] = useState<string[]>([]);
   const [subjectCombination, setSubjectCombination] = useState('');
   const [currentTotalScore, setCurrentTotalScore] = useState('');
   const [rank, setRank] = useState('');
@@ -29,6 +31,9 @@ export default function OnboardingPage() {
     setEditing(options.mode === 'edit');
     const token = session.getToken();
     if (!token) return;
+    void api.getAdmissionProvinces(token)
+      .then((policies) => setProvinceOptions(policies.map((policy) => shortProvinceName(policy.name))))
+      .catch(() => undefined);
     void api.getProfile(token).then((profile) => {
       setNickname(profile.nickname);
       setGrade(profile.grade || '高一');
@@ -46,6 +51,7 @@ export default function OnboardingPage() {
   });
 
   const optionalNumber = (value: string) => value.trim() ? Number(value) : undefined;
+  const provinceChoices = ['暂不选择', ...Array.from(new Set([...(province ? [shortProvinceName(province)] : []), ...provinceOptions]))];
 
   const save = async () => {
     const token = session.getToken();
@@ -75,7 +81,7 @@ export default function OnboardingPage() {
     <Text className='copy'>这些信息会同时服务于小程序、APP、每日任务和 AI Tutor，之后可以随时回来修改。</Text>
     <View className='field'><Text className='label'>Tutor 怎么称呼你</Text><Input className='input' maxlength={50} value={nickname} placeholder='例如：小青' onInput={(event) => setNickname(event.detail.value)} /></View>
     <View className='field'><Text className='label'>当前年级</Text><Picker mode='selector' range={grades} value={grades.indexOf(grade)} onChange={(event) => setGrade(grades[Number(event.detail.value)] || '高一')}><View className='picker'>{grade}<Text>⌄</Text></View></Picker></View>
-    <View className='field'><Text className='label'>省份（选填）</Text><Input className='input' maxlength={50} value={province} placeholder='例如：浙江' onInput={(event) => setProvince(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>高考省份（选填）</Text>{provinceOptions.length ? <Picker mode='selector' range={provinceChoices} value={province ? Math.max(provinceChoices.indexOf(shortProvinceName(province)), 0) : 0} onChange={(event) => { const value = provinceChoices[Number(event.detail.value)] || '暂不选择'; setProvince(value === '暂不选择' ? '' : value); }}><View className='picker'>{province ? shortProvinceName(province) : '暂不选择'}<Text>⌄</Text></View></Picker> : <View className='picker muted'>省份列表正在加载，可先跳过</View>}</View>
     <View className='field'><Text className='label'>选科组合（选填）</Text><Input className='input' maxlength={100} value={subjectCombination} placeholder='例如：物理、化学、生物' onInput={(event) => setSubjectCombination(event.detail.value)} /></View>
     <View className='split'>
       <View className='half'><Text className='label'>当前总分</Text><Input className='input' type='digit' value={currentTotalScore} onInput={(event) => setCurrentTotalScore(event.detail.value)} /></View>
