@@ -2,7 +2,8 @@ import { Button, Input, Picker, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useState } from 'react';
 import { validateStudentProfile } from '@haidongqing/contracts/student-profile-validator';
-import type { Grade, StudentProfile } from '@haidongqing/contracts';
+import { parseSubjectCombination, updateSubjectSelection } from '@haidongqing/contracts/subject-selection';
+import type { Grade, ProvincePolicy, StudentProfile } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
@@ -15,7 +16,7 @@ export default function OnboardingPage() {
   const [grade, setGrade] = useState<Grade>('高一');
   const [minutes, setMinutes] = useState('90');
   const [province, setProvince] = useState('');
-  const [provinceOptions, setProvinceOptions] = useState<string[]>([]);
+  const [provincePolicies, setProvincePolicies] = useState<ProvincePolicy[]>([]);
   const [subjectCombination, setSubjectCombination] = useState('');
   const [currentTotalScore, setCurrentTotalScore] = useState('');
   const [rank, setRank] = useState('');
@@ -32,7 +33,7 @@ export default function OnboardingPage() {
     const token = session.getToken();
     if (!token) return;
     void api.getAdmissionProvinces(token)
-      .then((policies) => setProvinceOptions(policies.map((policy) => shortProvinceName(policy.name))))
+      .then(setProvincePolicies)
       .catch(() => undefined);
     void api.getProfile(token).then((profile) => {
       setNickname(profile.nickname);
@@ -51,7 +52,10 @@ export default function OnboardingPage() {
   });
 
   const optionalNumber = (value: string) => value.trim() ? Number(value) : undefined;
+  const provinceOptions = provincePolicies.map((policy) => shortProvinceName(policy.name));
   const provinceChoices = ['暂不选择', ...Array.from(new Set([...(province ? [shortProvinceName(province)] : []), ...provinceOptions]))];
+  const selectedPolicy = provincePolicies.find((policy) => shortProvinceName(policy.name) === shortProvinceName(province));
+  const selectedSubjects = parseSubjectCombination(subjectCombination).filter((subject) => selectedPolicy?.selectableSubjects.includes(subject));
 
   const save = async () => {
     const token = session.getToken();
@@ -81,8 +85,8 @@ export default function OnboardingPage() {
     <Text className='copy'>这些信息会同时服务于小程序、APP、每日任务和 AI Tutor，之后可以随时回来修改。</Text>
     <View className='field'><Text className='label'>Tutor 怎么称呼你</Text><Input className='input' maxlength={50} value={nickname} placeholder='例如：小青' onInput={(event) => setNickname(event.detail.value)} /></View>
     <View className='field'><Text className='label'>当前年级</Text><Picker mode='selector' range={grades} value={grades.indexOf(grade)} onChange={(event) => setGrade(grades[Number(event.detail.value)] || '高一')}><View className='picker'>{grade}<Text>⌄</Text></View></Picker></View>
-    <View className='field'><Text className='label'>高考省份（选填）</Text>{provinceOptions.length ? <Picker mode='selector' range={provinceChoices} value={province ? Math.max(provinceChoices.indexOf(shortProvinceName(province)), 0) : 0} onChange={(event) => { const value = provinceChoices[Number(event.detail.value)] || '暂不选择'; setProvince(value === '暂不选择' ? '' : value); }}><View className='picker'>{province ? shortProvinceName(province) : '暂不选择'}<Text>⌄</Text></View></Picker> : <View className='picker muted'>省份列表正在加载，可先跳过</View>}</View>
-    <View className='field'><Text className='label'>选科组合（选填）</Text><Input className='input' maxlength={100} value={subjectCombination} placeholder='例如：物理、化学、生物' onInput={(event) => setSubjectCombination(event.detail.value)} /></View>
+    <View className='field'><Text className='label'>高考省份（选填）</Text>{provinceOptions.length ? <Picker mode='selector' range={provinceChoices} value={province ? Math.max(provinceChoices.indexOf(shortProvinceName(province)), 0) : 0} onChange={(event) => { const value = provinceChoices[Number(event.detail.value)] || '暂不选择'; const nextProvince = value === '暂不选择' ? '' : value; if (nextProvince !== shortProvinceName(province)) setSubjectCombination(''); setProvince(nextProvince); }}><View className='picker'>{province ? shortProvinceName(province) : '暂不选择'}<Text>⌄</Text></View></Picker> : <View className='picker muted'>省份列表正在加载，可先跳过</View>}</View>
+    <View className='field'><Text className='label'>选科组合（选填）</Text>{selectedPolicy ? <><View className='subjectOptions'>{selectedPolicy.selectableSubjects.map((subject) => <View key={subject} className={`subjectChip ${selectedSubjects.includes(subject) ? 'subjectChipActive' : ''}`} onClick={() => setSubjectCombination(updateSubjectSelection(subjectCombination, subject, selectedPolicy.selectableSubjects))}>{subject}</View>)}</View><Text className='subjectHint'>{selectedPolicy.selectableSubjects.includes('文科') ? '请选择文科或理科，再次点击可取消。' : `最多选择3门，已选${selectedSubjects.length}门；再次点击可取消。升学推荐还会校验当地完整选科规则。`}</Text></> : <Text className='subjectHint'>请先选择高考省份，也可以暂时跳过。</Text>}</View>
     <View className='split'>
       <View className='half'><Text className='label'>当前总分</Text><Input className='input' type='digit' value={currentTotalScore} onInput={(event) => setCurrentTotalScore(event.detail.value)} /></View>
       <View className='half'><Text className='label'>年级排名</Text><Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} /></View>

@@ -14,6 +14,10 @@
     "./learning-input-validator": {
       "types": "./src/learning-input-validator.d.ts",
       "default": "./src/learning-input-validator.js"
+    },
+    "./subject-selection": {
+      "types": "./src/subject-selection.d.ts",
+      "default": "./src/subject-selection.js"
     }
   },
   "scripts": {

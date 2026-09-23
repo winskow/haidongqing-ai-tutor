@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateStudentProfile } from '../src/student-profile-validator.js';
 import { validateExamInput, validateGoalInput } from '../src/learning-input-validator.js';
+import { parseSubjectCombination, updateSubjectSelection } from '../src/subject-selection.js';
 
 const validProfile = { nickname: '小青', grade: '高二' };
 const validExam = {
@@ -72,4 +73,25 @@ test('goal rejects zero subject targets and fractional ranks', () => {
 test('goal rejects invalid dates and oversized destination text', () => {
   assert.equal(validateGoalInput({ ...validGoal, targetDate: '2027-04-31' }), '请填写正确的目标日期');
   assert.equal(validateGoalInput({ ...validGoal, targetUniversity: '校'.repeat(101) }), '目标大学不能超过100个字符');
+});
+
+test('subject selection parses common separators and removes duplicates', () => {
+  assert.deepEqual(parseSubjectCombination('物理，化学/生物 物理'), ['物理', '化学', '生物']);
+});
+
+test('subject selection only accepts subjects allowed by the province', () => {
+  const allowed = ['物理', '化学', '生物', '政治', '历史', '地理'];
+  assert.equal(updateSubjectSelection('物理、化学', '技术', allowed), '物理、化学');
+  assert.equal(updateSubjectSelection('物理、化学', '生物', allowed), '物理、化学、生物');
+});
+
+test('subject selection stops at three and supports toggling', () => {
+  const allowed = ['物理', '化学', '生物', '政治'];
+  assert.equal(updateSubjectSelection('物理、化学、生物', '政治', allowed), '物理、化学、生物');
+  assert.equal(updateSubjectSelection('物理、化学、生物', '化学', allowed), '物理、生物');
+});
+
+test('traditional arts and science track is a single choice', () => {
+  const allowed = ['文科', '理科'];
+  assert.equal(updateSubjectSelection('文科', '理科', allowed), '理科');
 });

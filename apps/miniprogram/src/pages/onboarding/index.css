@@ -8,5 +8,9 @@
 .input, .picker { background: white; border: 1px solid #dfe8e2; border-radius: 22px; padding: 22px 24px; font-size: 28px; }
 .picker { display: flex; justify-content: space-between; }
 .picker.muted { color: #66756c; }
+.subjectOptions { display: flex; flex-wrap: wrap; gap: 14px; }
+.subjectChip { padding: 16px 26px; border: 1px solid #dfe8e2; border-radius: 999px; background: white; color: #66756c; font-size: 26px; }
+.subjectChipActive { border-color: #176b4d; background: #176b4d; color: white; font-weight: 700; }
+.subjectHint { display: block; margin-top: 14px; color: #66756c; font-size: 23px; line-height: 1.55; }
 .primary { color: white; background: #176b4d; border-radius: 24px; font-size: 30px; font-weight: 700; margin-top: 30px; }
 .error { display: block; color: #b42318; font-size: 24px; margin-top: 10px; }

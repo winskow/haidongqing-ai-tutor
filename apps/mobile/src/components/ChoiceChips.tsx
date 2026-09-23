@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/theme';
 
-export function ChoiceChips({ values, selected, onChange }: { values: string[]; selected?: string; onChange(value: string): void }) {
+export function ChoiceChips({ values, selected, onChange }: { values: string[]; selected?: string | readonly string[]; onChange(value: string): void }) {
+  const selectedValues = Array.isArray(selected) ? selected : selected ? [selected] : [];
   return <View style={styles.row}>{values.map((value) => {
-    const isSelected = selected === value;
+    const isSelected = selectedValues.includes(value);
     return <Pressable
       key={value}
       accessibilityRole="button"
