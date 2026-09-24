@@ -64,10 +64,15 @@ async def get_current_user(
     identity: AuthenticatedIdentity = Depends(get_authenticated_identity),
     repository: Repository = Depends(get_repository),
 ) -> CurrentUser:
-    user_id = await repository.resolve_identity(
-        identity.provider, identity.subject, identity.email,
-        settings.free_ai_daily_message_limit,
-    )
+    if identity.provider == "wechat_miniprogram":
+        user_id = await repository.find_identity_user_id(identity.provider, identity.subject)
+        if not user_id:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="账号不存在或已注销，请重新登录")
+    else:
+        user_id = await repository.resolve_identity(
+            identity.provider, identity.subject, identity.email,
+            settings.free_ai_daily_message_limit,
+        )
     return CurrentUser(id=user_id, email=identity.email, provider=identity.provider, subject=identity.subject)
 
 
@@ -129,6 +134,15 @@ async def wechat_login(payload: WechatLoginInput, repository: Repository = Depen
 @app.get("/api/v1/account", response_model=AccountOverview)
 async def read_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
     return await build_account_overview(user.id, repository)
+
+
+@app.delete("/api/v1/account", status_code=204)
+async def delete_account(user: CurrentUser = Depends(get_current_user), repository: Repository = Depends(get_repository)):
+    """Permanently remove the authenticated user's account and all product data."""
+    try:
+        await repository.delete_account(user.id)
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/admissions/provinces", response_model=list[ProvincePolicy])
@@ -228,6 +242,11 @@ async def recommend_admission_programs(
     _user: CurrentUser = Depends(get_current_user),
     service: AdmissionsService = Depends(get_admissions_service),
 ):
+    if settings.app_env != "development" and not settings.enable_demo_admission_recommendations:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="真实推荐所需的当年招生计划和完整位次数据尚未就绪，当前仅开放官方历史数据查询",
+        )
     try:
         return await service.recommend(payload)
     except LookupError as exc:

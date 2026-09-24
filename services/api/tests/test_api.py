@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 os.environ["APP_ENV"] = "development"
@@ -1737,3 +1738,47 @@ def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_fil
         assert {item["min_score_text"] for item in payload["results"]} == {None, "无出档考生"}
         assert payload["results"][0]["tie_breaker"].startswith("语数266")
         assert "投档最低分为空" in payload["notice"]
+
+def test_account_deletion_removes_user_data_but_preserves_shared_admissions():
+    repository = get_repository()
+    user_id = asyncio.run(repository.resolve_identity("wechat_miniprogram", "delete-account-openid"))
+    token = issue_session_token("delete-account-openid", "wechat_miniprogram", get_settings())
+    headers = {"Authorization": f"Bearer {token}"}
+    with TestClient(app) as client:
+        assert client.put(
+            "/api/v1/profile",
+            headers=headers,
+            json={"nickname": "待注销学生", "grade": "高二", "daily_study_minutes": 60},
+        ).status_code == 200
+        assert client.post(
+            "/api/v1/exams",
+            headers=headers,
+            json={
+                "exam_name": "注销前月考",
+                "exam_date": "2026-09-20",
+                "total_score": 120,
+                "subjects": [{"subject": "数学", "score": 120, "full_score": 150}],
+            },
+        ).status_code == 201
+        assert client.post(
+            "/api/v1/tutor/chat",
+            headers=headers,
+            json={"message": "请记住我喜欢先看例题。"},
+        ).status_code == 200
+
+        database_path = Path(os.environ["DATABASE_PATH"])
+        with closing(sqlite3.connect(database_path)) as db:
+            shared_before = db.execute("SELECT count(*) FROM admission_historical_results").fetchone()[0]
+        response = client.delete("/api/v1/account", headers=headers)
+        assert response.status_code == 204
+        assert client.get("/api/v1/account", headers=headers).status_code == 401
+
+        with closing(sqlite3.connect(database_path)) as db:
+            assert db.execute("SELECT count(*) FROM app_users WHERE id=?", (user_id,)).fetchone()[0] == 0
+            assert db.execute("SELECT count(*) FROM account_identities WHERE user_id=?", (user_id,)).fetchone()[0] == 0
+            for table in (
+                "profiles", "exams", "conversations", "study_tasks", "weekly_reviews",
+                "memory_settings", "student_memories", "conversation_summaries",
+            ):
+                assert db.execute(f"SELECT count(*) FROM {table} WHERE user_id=?", (user_id,)).fetchone()[0] == 0
+            assert db.execute("SELECT count(*) FROM admission_historical_results").fetchone()[0] == shared_before

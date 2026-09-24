@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     wechat_miniprogram_app_id: str = ""
     wechat_miniprogram_app_secret: str = ""
     free_ai_daily_message_limit: int = 20
+    enable_demo_admission_recommendations: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

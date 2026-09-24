@@ -19,3 +19,9 @@
 .taskTitle { display: block; font-size: 28px; font-weight: 650; }
 .minutes, .muted { color: #66756c; font-size: 24px; }
 .error { display: block; color: #b42318; font-size: 24px; margin-top: 24px; }
+
+.minorNotice { color: #6f541d; background: #f7eedb; border-radius: 18px; padding: 18px; font-size: 23px; line-height: 1.7; margin-bottom: 22px; }
+.consent { display: flex; align-items: flex-start; flex-wrap: wrap; color: #66756c; font-size: 22px; line-height: 1.7; margin: 0 0 24px; }
+.consent checkbox { transform: scale(.82); transform-origin: left top; }
+.consentText { margin-right: 4px; }
+.legalLink { color: #176b4d; font-weight: 700; margin-right: 3px; }

@@ -43,6 +43,10 @@ class Repository(ABC):
     @abstractmethod
     async def list_identities(self, user_id: str) -> list[AccountIdentity]: ...
     @abstractmethod
+    async def find_identity_user_id(self, provider: str, provider_subject: str) -> str | None: ...
+    @abstractmethod
+    async def delete_account(self, user_id: str) -> None: ...
+    @abstractmethod
     async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement: ...
     @abstractmethod
     async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement: ...
@@ -409,6 +413,30 @@ class SQLiteRepository(Repository):
                 (user_id,),
             ).fetchall()
         return [AccountIdentity(**dict(row)) for row in rows]
+
+    async def find_identity_user_id(self, provider: str, provider_subject: str) -> str | None:
+        with self._session() as db:
+            row = db.execute(
+                "SELECT user_id FROM account_identities WHERE provider=? AND provider_subject=?",
+                (provider, provider_subject),
+            ).fetchone()
+        return str(row["user_id"]) if row else None
+
+    async def delete_account(self, user_id: str) -> None:
+        """Delete one user's complete product account without touching shared admissions data."""
+        with self._session() as db:
+            if not db.execute("SELECT 1 FROM app_users WHERE id=?", (user_id,)).fetchone():
+                raise LookupError("账号不存在")
+            db.execute("DELETE FROM student_memories WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM conversation_summaries WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM conversations WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM exams WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM goals WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM study_tasks WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM weekly_reviews WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM memory_settings WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM profiles WHERE user_id=?", (user_id,))
+            db.execute("DELETE FROM app_users WHERE id=?", (user_id,))
 
     async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement:
         timestamp = now().isoformat()
@@ -865,6 +893,24 @@ class SupabaseRepository(Repository):
             "GET", f"/account_identities?user_id=eq.{user_id}&select=provider,email&order=created_at.asc",
         )
         return [AccountIdentity(**row) for row in rows]
+
+    async def find_identity_user_id(self, provider: str, provider_subject: str) -> str | None:
+        rows = await self._request(
+            "GET", f"/account_identities?provider=eq.{quote(provider, safe='')}"
+            f"&provider_subject=eq.{quote(provider_subject, safe='')}&select=user_id&limit=1",
+        )
+        return str(rows[0]["user_id"]) if rows else None
+
+    async def delete_account(self, user_id: str) -> None:
+        try:
+            await self._request(
+                "POST", "/rpc/delete_app_account", json={"p_user_id": user_id},
+                headers={"Prefer": "return=minimal"},
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise LookupError("账号不存在") from exc
+            raise
 
     async def get_entitlement(self, user_id: str, free_daily_limit: int = 20) -> MembershipEntitlement:
         rows = await self._request(

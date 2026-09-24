@@ -1,0 +1,15 @@
+.page { min-height: 100vh; padding: 44px 30px 80px; box-sizing: border-box; background: #f5f8f4; }
+.eyebrow { display: block; color: #176b4d; font-size: 12px; font-weight: 700; }
+.title { display: block; color: #17251f; font-size: 32px; font-weight: 800; margin: 8px 0 28px; }
+.notice { padding: 18px; border-radius: 18px; background: #e6f1ec; margin-bottom: 20px; }
+.noticeTitle { display: block; color: #176b4d; font-size: 15px; font-weight: 800; }
+.noticeText { display: block; color: #4f6259; font-size: 12px; line-height: 1.8; margin-top: 8px; }
+.link { display: block; color: #176b4d; font-size: 12px; font-weight: 700; margin-top: 10px; }
+.card { background: #fff; border-radius: 20px; padding: 0 18px; }
+.item { display: flex; justify-content: space-between; padding: 19px 0; border-bottom: 1px solid #edf1ee; color: #17251f; font-size: 15px; }
+.item.last { border-bottom: 0; }
+.arrow { color: #8a9891; }
+.secondary, .danger { border-radius: 14px; font-size: 15px; font-weight: 700; margin-top: 18px; }
+.secondary { background: #e3eee8; color: #176b4d; }
+.danger { background: #fff0ee; color: #b42318; }
+.deleteHint { display: block; color: #7a8880; font-size: 11px; line-height: 1.7; margin-top: 14px; }

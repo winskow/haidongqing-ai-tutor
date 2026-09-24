@@ -1,5 +1,5 @@
 export default defineAppConfig({
-  pages: ['pages/home/index', 'pages/admissions/index', 'pages/onboarding/index', 'pages/account-link/index', 'pages/tutor/index'],
+  pages: ['pages/home/index', 'pages/admissions/index', 'pages/onboarding/index', 'pages/account-link/index', 'pages/settings/index', 'pages/legal/index', 'pages/tutor/index'],
   window: {
     navigationBarTitleText: '海冬青升学 AI',
     navigationBarBackgroundColor: '#F5F8F4',

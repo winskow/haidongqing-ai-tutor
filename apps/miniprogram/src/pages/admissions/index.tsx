@@ -1,12 +1,11 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
-import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
+import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
 
-const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
 const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
@@ -52,13 +51,11 @@ const officialSourceNames: Record<string, string> = {
 
 export default function AdmissionsPage() {
   const [rank, setRank] = useState('15000');
-  const [subjects, setSubjects] = useState('物理、化学、生物');
   const [keyword, setKeyword] = useState('');
   const [provinceCode, setProvinceCode] = useState('ZJ');
   const [policies, setPolicies] = useState<ProvincePolicy[]>([]);
   const [hub, setHub] = useState<AdmissionsHubResponse | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('全部');
-  const [result, setResult] = useState<AdmissionRecommendationResponse | null>(null);
   const [history, setHistory] = useState<AdmissionHistoryResponse | null>(null);
   const [scoreLines, setScoreLines] = useState<AdmissionScoreLinesResponse | null>(null);
   const [scoreLinesLoading, setScoreLinesLoading] = useState(false);
@@ -77,9 +74,7 @@ export default function AdmissionsPage() {
   const selectProvince = async (code: string) => {
     const token = session.getToken();
     if (!token) return;
-    setProvinceCode(code); setSelectedCategory('全部'); setResult(null); setHistory(null); setScoreLines(null); setError('');
-    const policy = policies.find((item) => item.code === code);
-    setSubjects(policy?.selectableSubjects.includes('文科') ? '理科' : '物理、化学、生物');
+    setProvinceCode(code); setSelectedCategory('全部'); setHistory(null); setScoreLines(null); setError('');
     try { setHub(await api.getAdmissionsHub(token, code, '全部')); }
     catch (reason) { setError(reason instanceof Error ? reason.message : '省份切换失败'); }
   };
@@ -127,28 +122,25 @@ export default function AdmissionsPage() {
     void Taro.setClipboardData({ data: url }).then(() => Taro.showToast({ title: '官方原文链接已复制', icon: 'none' }));
   };
 
-  const generate = async () => {
+  const searchOfficialHistory = async () => {
     const token = session.getToken();
     const numericRank = Number(rank);
-    const selectedSubjects = splitSubjects(subjects);
     if (!token) return Taro.showToast({ title: '请先登录', icon: 'none' });
-    if (!Number.isInteger(numericRank) || numericRank < 1) return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
-    if (!selectedSubjects.length) return Taro.showToast({ title: '请填写选考科目', icon: 'none' });
-    setLoading(true); setError('');
-    try {
-      const [recommendations, officialHistory] = await Promise.all([
-        api.recommendAdmissions(token, { provinceCode, rank: numericRank, selectedSubjects, keyword: keyword.trim() || undefined }),
-        officialHistoryProvinceCodes.has(provinceCode) ? api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank) : Promise.resolve(null),
-      ]);
-      setResult(recommendations); setHistory(officialHistory);
+    if (!officialHistoryProvinceCodes.has(provinceCode)) {
+      return Taro.showToast({ title: '该地区官方历史数据仍在补充', icon: 'none' });
     }
-    catch (reason) { setError(reason instanceof Error ? reason.message : '生成失败'); }
-    finally { setLoading(false); }
+    if (!Number.isInteger(numericRank) || numericRank < 1) {
+      return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
+    }
+    setLoading(true); setError(''); setHistory(null);
+    try {
+      setHistory(await api.getAdmissionHistory(token, provinceCode, keyword.trim(), numericRank));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '官方历史数据查询失败');
+    } finally {
+      setLoading(false);
+    }
   };
-
-  const counts = result?.recommendations.reduce((value, item) => {
-    value[item.category] += 1; return value;
-  }, { 冲: 0, 稳: 0, 保: 0 }) || { 冲: 0, 稳: 0, 保: 0 };
   const provinceName = hub?.policy.name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/, '') || officialProvinceNames[provinceCode] || '浙江';
   const officialSourceName = officialSourceNames[provinceCode] || '省级教育考试院';
   const provinceCoverage = coverage?.provinces.find((item) => item.provinceCode === provinceCode);
@@ -208,33 +200,15 @@ export default function AdmissionsPage() {
       <View className='row'><Text className='cardTitle'>{hub?.policy.name || '当前省份'}普通类</Text><Text className='pilot'>试点</Text></View>
       <Text className='muted'>{hub?.policy.choiceUnit || '院校＋专业'}为一个志愿单位，最多 {hub?.policy.maxChoices || 80} 个。</Text>
     </View>
-    <Text className='label'>{hub?.policy.name || '省内'}位次</Text>
-    <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
-    <Text className='label'>{hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'}</Text>
-    <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder={hub?.policy.selectableSubjects.includes('文科') ? '例如 理科' : '物理、化学、生物'} />
-    <Text className='label'>院校或专业关键词（选填）</Text>
-    <Input className='input' value={keyword} onInput={(event) => setKeyword(event.detail.value)} placeholder='例如 计算机、师范' />
-    <Button className='primary' loading={loading} onClick={generate}>生成冲稳保候选池</Button>
-    {error ? <Text className='error'>{error}</Text> : null}
-    {result ? <>
-      <View className='notice'><Text>{result.dataNotice}</Text></View>
-      <View className='summary card'>
-        {(['冲', '稳', '保'] as const).map((category) => <View className='summaryItem' key={category}>
-          <Text className={`summaryValue category-${category}`}>{counts[category]}</Text><Text className='muted'>{category}</Text>
-        </View>)}
-      </View>
-      <Text className='sectionTitle'>推荐结果</Text>
-      {result.recommendations.map((item) => <View className='program card' key={item.program.id}>
-        <View className='programTop'>
-          <Text className={`badge badge-${item.category}`}>{item.category}</Text>
-          <View className='programMain'><Text className='university'>{item.program.universityName}</Text><Text className='major'>{item.program.majorName}</Text></View>
-          <Text className='rank'>位次 {item.program.minRank || '—'}</Text>
-        </View>
-        <Text className='rationale'>{item.rationale}</Text>
-        <Text className='source'>{item.program.choiceGroupCode ? `专业组 ${item.program.choiceGroupCode} · ` : ''}{item.program.sourceLabel}</Text>
-      </View>)}
-      {!result.recommendations.length ? <View className='card muted'>没有匹配结果，请调整输入条件。</View> : null}
-    </> : null}
+    <View className='officialSearch'>
+      <View className='auditNotice'>冲稳保推荐暂未开放：当前缺少当年招生计划等正式推荐前置数据。这里只查询已核验的官方历史投档记录，不展示录取概率。</View>
+      <Text className='label'>{hub?.policy.name || '省内'}位次</Text>
+      <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
+      <Text className='label'>院校或专业关键词（选填）</Text>
+      <Input className='input' value={keyword} onInput={(event) => setKeyword(event.detail.value)} placeholder='例如 计算机、师范' />
+      <Button className='primary' loading={loading} onClick={searchOfficialHistory}>查询官方历史投档记录</Button>
+      {error ? <Text className='error'>{error}</Text> : null}
+    </View>
     {history ? <>
       <View className='sectionHead historyHead'><Text className='sectionTitle compact'>{provinceName}{history.years.length > 1 ? '近三年官方投档线' : '官方投档数据'}</Text><Text className='sectionNote'>{history.total} 条匹配 · {history.years.join(' / ')}</Text></View>
       <View className='officialNotice'>✓ {history.notice}</View>

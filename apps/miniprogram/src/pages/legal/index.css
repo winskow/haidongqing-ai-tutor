@@ -1,0 +1,7 @@
+.page { height: 100vh; padding: 42px 30px 80px; box-sizing: border-box; background: #f5f8f4; }
+.title { display: block; color: #17251f; font-size: 30px; font-weight: 800; }
+.updated { display: block; color: #7a8880; font-size: 11px; margin-top: 8px; }
+.important { color: #8a5a16; background: #f7eedb; border-radius: 16px; padding: 15px; font-size: 11px; line-height: 1.7; margin: 22px 0; }
+.section { margin-bottom: 24px; }
+.heading { display: block; color: #176b4d; font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+.body { display: block; color: #45564e; font-size: 13px; line-height: 1.9; }
