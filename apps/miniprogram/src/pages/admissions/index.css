@@ -48,6 +48,10 @@
 .muted { color: #66736c; font-size: 12px; line-height: 1.7; margin-top: 7px; }
 .label { display: block; font-size: 13px; font-weight: 700; margin: 15px 0 7px; }
 .input { height: 48px; padding: 0 13px; background: #fff; border: 1px solid #e1e7e2; border-radius: 12px; box-sizing: border-box; }
+.subjectOptions { display: flex; flex-wrap: wrap; gap: 8px; }
+.subjectChip { padding: 9px 15px; border: 1px solid #e1e7e2; border-radius: 999px; background: #fff; color: #66736c; font-size: 13px; }
+.subjectChipActive { border-color: #176b4d; background: #176b4d; color: #fff; font-weight: 700; }
+.subjectHint { display: block; margin: 8px 0 15px; color: #66736c; font-size: 11px; line-height: 1.6; }
 .primary { margin-top: 20px; border: 0; border-radius: 14px; background: #163f32; color: #fff; font-size: 15px; font-weight: 700; }
 .primary::after { border: 0; }
 .error { display: block; color: #b44343; margin-top: 12px; }

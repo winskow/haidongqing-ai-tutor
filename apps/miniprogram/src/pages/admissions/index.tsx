@@ -1,12 +1,12 @@
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
+import { parseSubjectCombination, updateSubjectSelection } from '@haidongqing/contracts/subject-selection';
 import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@haidongqing/contracts';
 import { api } from '@/lib/api';
 import { session } from '@/lib/session';
 import './index.css';
 
-const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
 const featureMarks: Record<string, string> = {
   universities: '校', majors: '专', employment: '业', early_batch: '早', rank: '位',
   batch_lines: '线', subjects: '科', major_fit: '测', strong_base: '强', military: '军',
@@ -130,7 +130,7 @@ export default function AdmissionsPage() {
   const generate = async () => {
     const token = session.getToken();
     const numericRank = Number(rank);
-    const selectedSubjects = splitSubjects(subjects);
+    const selectedSubjects = parseSubjectCombination(subjects);
     if (!token) return Taro.showToast({ title: '请先登录', icon: 'none' });
     if (!Number.isInteger(numericRank) || numericRank < 1) return Taro.showToast({ title: '请填写正确位次', icon: 'none' });
     if (!selectedSubjects.length) return Taro.showToast({ title: '请填写选考科目', icon: 'none' });
@@ -211,7 +211,7 @@ export default function AdmissionsPage() {
     <Text className='label'>{hub?.policy.name || '省内'}位次</Text>
     <Input className='input' type='number' value={rank} onInput={(event) => setRank(event.detail.value)} placeholder='例如 15000' />
     <Text className='label'>{hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'}</Text>
-    <Input className='input' value={subjects} onInput={(event) => setSubjects(event.detail.value)} placeholder={hub?.policy.selectableSubjects.includes('文科') ? '例如 理科' : '物理、化学、生物'} />
+    {hub?.policy ? <><View className='subjectOptions'>{hub.policy.selectableSubjects.map((subject) => <View key={subject} className={`subjectChip ${parseSubjectCombination(subjects).includes(subject) ? 'subjectChipActive' : ''}`} onClick={() => setSubjects(updateSubjectSelection(subjects, subject, hub.policy.selectableSubjects))}>{subject}</View>)}</View><Text className='subjectHint'>{hub.policy.selectableSubjects.includes('文科') ? '选择一个科类，再次点击可取消。' : `最多选择3门，已选${parseSubjectCombination(subjects).length}门；再次点击可取消。`}</Text></> : <Text className='subjectHint'>正在加载当前省份的选科规则…</Text>}
     <Text className='label'>院校或专业关键词（选填）</Text>
     <Input className='input' value={keyword} onInput={(event) => setKeyword(event.detail.value)} placeholder='例如 计算机、师范' />
     <Button className='primary' loading={loading} onClick={generate}>生成冲稳保候选池</Button>

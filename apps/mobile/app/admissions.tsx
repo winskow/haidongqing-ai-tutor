@@ -3,13 +3,14 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/Button';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { Field } from '@/components/Field';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { parseSubjectCombination, updateSubjectSelection } from '@haidongqing/contracts/subject-selection';
 import type { AdmissionCoverageReport, AdmissionFeature, AdmissionHistoryResponse, AdmissionRecommendation, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, ProvincePolicy } from '@/types';
 import { colors, radius } from '@/theme';
 
-const splitSubjects = (value: string) => value.split(/[、,，/\s]+/).map((item) => item.trim()).filter(Boolean);
 const categoryColor = { 冲: '#B04A35', 稳: '#176B4D', 保: '#2C6687' } as const;
 const featureIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
   school: 'school-outline', book: 'book-outline', briefcase: 'briefcase-outline', calendar: 'calendar-outline',
@@ -143,7 +144,7 @@ export default function AdmissionsScreen() {
   const generate = async () => {
     if (!token) return;
     const numericRank = Number(rank);
-    const selectedSubjects = splitSubjects(subjects);
+    const selectedSubjects = parseSubjectCombination(subjects);
     if (!Number.isInteger(numericRank) || numericRank < 1) return Alert.alert('请填写正确的省内位次');
     if (!selectedSubjects.length) return Alert.alert('请至少填写一门选考科目');
     setLoading(true);
@@ -236,7 +237,11 @@ export default function AdmissionsScreen() {
 
     <Text style={styles.section}>生成候选方案</Text>
     <Field label={`${hub?.policy.name || '省内'}位次`} value={rank} onChangeText={setRank} keyboardType="number-pad" placeholder="例如 15000" />
-    <Field label={hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'} value={subjects} onChangeText={setSubjects} placeholder={hub?.policy.selectableSubjects.includes('文科') ? '例如 理科' : '例如 物理、化学、生物'} />
+    <View style={styles.subjectField}>
+      <Text style={styles.subjectLabel}>{hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'}</Text>
+      {hub?.policy ? <ChoiceChips values={hub.policy.selectableSubjects} selected={parseSubjectCombination(subjects)} onChange={(subject) => setSubjects(updateSubjectSelection(subjects, subject, hub.policy.selectableSubjects))} /> : <Text style={styles.muted}>正在加载当前省份的选科规则…</Text>}
+      <Text style={styles.subjectHint}>{hub?.policy.selectableSubjects.includes('文科') ? '选择一个科类，再次点击可取消。' : `最多选择3门，已选${parseSubjectCombination(subjects).length}门；再次点击可取消。`}</Text>
+    </View>
     <Field label="院校或专业关键词" optional value={keyword} onChangeText={setKeyword} placeholder="例如 计算机、师范" />
     <Button title="生成冲稳保候选池" loading={loading} onPress={() => void generate()} />
 
@@ -308,6 +313,7 @@ const styles = StyleSheet.create({
   provinceLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 8 }, provinceTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 }, provinceTab: { width: '23%', alignItems: 'center', paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, provinceTabActive: { backgroundColor: colors.primary, borderColor: colors.primary }, provinceTabText: { color: colors.textMuted, fontWeight: '800', fontSize: 13 }, provinceTabTextActive: { color: colors.white },
   policyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, policyTitle: { color: colors.text, fontWeight: '800', fontSize: 17 }, pilot: { color: colors.primary, backgroundColor: colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, fontSize: 11, fontWeight: '700' },
   link: { color: colors.primary, fontWeight: '700', fontSize: 12 }, section: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 24, marginBottom: 14 },
+  subjectField: { gap: 10, marginBottom: 20 }, subjectLabel: { color: colors.text, fontSize: 14, fontWeight: '600' }, subjectHint: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 12, gap: 12 }, sectionCompact: { color: colors.text, fontWeight: '800', fontSize: 19 }, sectionHint: { color: colors.textMuted, fontSize: 10, flex: 1, textAlign: 'right' },
   toolCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 8 }, toolGrid: { flexDirection: 'row', flexWrap: 'wrap' }, toolItem: { width: '20%', alignItems: 'center', paddingHorizontal: 2, paddingVertical: 8 }, toolIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }, toolIconPlanned: { backgroundColor: colors.surfaceMuted }, toolTitle: { color: colors.text, fontSize: 11, fontWeight: '700', marginTop: 7, textAlign: 'center' }, toolStatus: { fontSize: 8, marginTop: 3 }, statusActive: { color: colors.primary }, statusOfficial: { color: '#2C6687' }, statusPlanned: { color: colors.textMuted },
   coverageSection: { marginBottom: 8 }, coverageSummary: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }, coverageMetric: { width: '50%', alignItems: 'center', paddingVertical: 14 }, coverageValue: { color: colors.primary, fontSize: 22, fontWeight: '800' }, coverageDanger: { color: colors.danger }, coverageLabel: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
