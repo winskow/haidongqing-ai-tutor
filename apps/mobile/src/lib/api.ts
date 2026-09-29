@@ -164,6 +164,7 @@ const toProvincePolicy = (value: Json): ProvincePolicy => ({
   code: String(value.code), name: String(value.name), admissionYear: Number(value.admission_year),
   choiceUnit: String(value.choice_unit), maxChoices: Number(value.max_choices),
   rankingBasis: String(value.ranking_basis), selectableSubjects: (value.selectable_subjects as string[]) || [],
+  subjectSelectionMode: value.subject_selection_mode as ProvincePolicy['subjectSelectionMode'],
   officialSourceUrl: String(value.official_source_url), status: value.status as ProvincePolicy['status'],
 });
 const toAdmissionProgram = (value: Json): AdmissionProgram => ({

@@ -95,3 +95,9 @@ test('traditional arts and science track is a single choice', () => {
   const allowed = ['文科', '理科'];
   assert.equal(updateSubjectSelection('文科', '理科', allowed), '理科');
 });
+
+test('three plus one plus two replaces the first-choice subject and limits second choices', () => {
+  const allowed = ['物理', '历史', '化学', '生物', '政治', '地理'];
+  assert.equal(updateSubjectSelection('物理、化学、生物', '历史', allowed, 3, 'three_plus_one_plus_two'), '历史、化学、生物');
+  assert.equal(updateSubjectSelection('物理、化学、生物', '政治', allowed, 3, 'three_plus_one_plus_two'), '物理、化学、生物');
+});

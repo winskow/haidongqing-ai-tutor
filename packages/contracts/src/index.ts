@@ -97,6 +97,7 @@ export interface ProvincePolicy {
   maxChoices: number;
   rankingBasis: string;
   selectableSubjects: string[];
+  subjectSelectionMode: 'three_plus_three' | 'three_plus_one_plus_two' | 'arts_science';
   officialSourceUrl: string;
   status: 'pilot' | 'active' | 'archived';
 }

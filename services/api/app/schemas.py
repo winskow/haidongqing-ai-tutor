@@ -459,6 +459,7 @@ class ProvincePolicy(BaseModel):
     max_choices: int = Field(gt=0, le=200)
     ranking_basis: str
     selectable_subjects: list[str]
+    subject_selection_mode: Literal["three_plus_three", "three_plus_one_plus_two", "arts_science"] = "three_plus_three"
     official_source_url: str
     status: Literal["pilot", "active", "archived"] = "pilot"
 

@@ -239,8 +239,8 @@ export default function AdmissionsScreen() {
     <Field label={`${hub?.policy.name || '省内'}位次`} value={rank} onChangeText={setRank} keyboardType="number-pad" placeholder="例如 15000" />
     <View style={styles.subjectField}>
       <Text style={styles.subjectLabel}>{hub?.policy.selectableSubjects.includes('文科') ? '科类（文科/理科）' : '选考科目'}</Text>
-      {hub?.policy ? <ChoiceChips values={hub.policy.selectableSubjects} selected={parseSubjectCombination(subjects)} onChange={(subject) => setSubjects(updateSubjectSelection(subjects, subject, hub.policy.selectableSubjects))} /> : <Text style={styles.muted}>正在加载当前省份的选科规则…</Text>}
-      <Text style={styles.subjectHint}>{hub?.policy.selectableSubjects.includes('文科') ? '选择一个科类，再次点击可取消。' : `最多选择3门，已选${parseSubjectCombination(subjects).length}门；再次点击可取消。`}</Text>
+      {hub?.policy ? <ChoiceChips values={hub.policy.selectableSubjects} selected={parseSubjectCombination(subjects)} onChange={(subject) => setSubjects(updateSubjectSelection(subjects, subject, hub.policy.selectableSubjects, 3, hub.policy.subjectSelectionMode))} /> : <Text style={styles.muted}>正在加载当前省份的选科规则…</Text>}
+      <Text style={styles.subjectHint}>{hub?.policy.subjectSelectionMode === 'arts_science' ? '选择一个科类，再次点击可取消。' : hub?.policy.subjectSelectionMode === 'three_plus_one_plus_two' ? `物理/历史二选一，再选两门；已选${parseSubjectCombination(subjects).length}门。` : `最多选择3门，已选${parseSubjectCombination(subjects).length}门；再次点击可取消。`}</Text>
     </View>
     <Field label="院校或专业关键词" optional value={keyword} onChangeText={setKeyword} placeholder="例如 计算机、师范" />
     <Button title="生成冲稳保候选池" loading={loading} onPress={() => void generate()} />

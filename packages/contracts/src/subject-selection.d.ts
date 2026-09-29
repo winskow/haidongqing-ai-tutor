@@ -5,4 +5,5 @@ export declare function updateSubjectSelection(
   subject: string,
   selectableSubjects: readonly string[],
   maximumSubjects?: number,
+  selectionMode?: 'three_plus_three' | 'three_plus_one_plus_two' | 'arts_science',
 ): string;

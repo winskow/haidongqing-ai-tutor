@@ -532,6 +532,16 @@ PROVINCE_POLICIES: dict[str, ProvinceAdmissionPolicy] = {
     "XJ": XinjiangAdmissionPolicy(),
 }
 
+
+def public_policy(adapter: ProvinceAdmissionPolicy) -> ProvincePolicy:
+    if isinstance(adapter, TraditionalArtsScienceAdmissionPolicy):
+        mode = "arts_science"
+    elif isinstance(adapter, ThreePlusOnePlusTwoAdmissionPolicy):
+        mode = "three_plus_one_plus_two"
+    else:
+        mode = "three_plus_three"
+    return adapter.policy.model_copy(update={"subject_selection_mode": mode})
+
 ADMISSION_FEATURES = [
     AdmissionFeature(key="universities", title="查大学", description="院校目录与专业计划", icon="school", group="catalog", status="active"),
     AdmissionFeature(key="majors", title="查专业", description="专业、选科与院校", icon="book", group="catalog", status="active"),
@@ -589,7 +599,7 @@ class AdmissionsService:
         self.repository = repository
 
     def list_policies(self) -> list[ProvincePolicy]:
-        return [adapter.policy for adapter in PROVINCE_POLICIES.values()]
+        return [public_policy(adapter) for adapter in PROVINCE_POLICIES.values()]
 
     def coverage(self) -> AdmissionCoverageReport:
         return build_admission_coverage_report(self.list_policies())
@@ -601,7 +611,7 @@ class AdmissionsService:
             raise LookupError("资讯频道不存在")
         articles = await self.repository.list_admission_articles(adapter.policy.code, category, limit)
         return AdmissionsHubResponse(
-            policy=adapter.policy, features=province_features(adapter.policy),
+            policy=public_policy(adapter), features=province_features(adapter.policy),
             categories=categories, articles=articles,
         )
 
@@ -727,7 +737,7 @@ class AdmissionsService:
         order = {"冲": 0, "稳": 1, "保": 2}
         recommendations.sort(key=lambda item: (order[item.category], abs(item.rank_gap), item.program.university_name))
         return AdmissionRecommendationResponse(
-            policy=adapter.policy, student_rank=data.rank, score=data.score,
+            policy=public_policy(adapter), student_rank=data.rank, score=data.score,
             selected_subjects=data.selected_subjects,
             data_notice=f"当前{adapter.policy.name}试点使用功能演示数据，只用于验证筛选与冲稳保流程，不构成真实报考建议。",
             generated_at=now(), recommendations=recommendations[:data.limit],

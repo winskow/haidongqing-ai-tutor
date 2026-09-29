@@ -1646,6 +1646,29 @@ def test_v027_hubei_history_preserves_tie_breaker_no_filing_and_ignores_rank_fil
         assert "投档最低分为空" in payload["notice"]
 
 
+def test_v044_admission_policies_expose_subject_selection_modes():
+    headers = {"Authorization": "Bearer demo:demo-v044-subject-modes"}
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admissions/provinces", headers=headers)
+        assert response.status_code == 200
+        policies = {item["code"]: item for item in response.json()}
+        assert len(policies) == 31
+        assert policies["ZJ"]["subject_selection_mode"] == "three_plus_three"
+        assert policies["GD"]["subject_selection_mode"] == "three_plus_one_plus_two"
+        assert policies["XZ"]["subject_selection_mode"] == "arts_science"
+
+        hub = client.get("/api/v1/admissions/hub?province_code=GD", headers=headers)
+        assert hub.status_code == 200
+        assert hub.json()["policy"]["subject_selection_mode"] == "three_plus_one_plus_two"
+
+        recommendation = client.post("/api/v1/admissions/recommendations", headers=headers, json={
+            "province_code": "GD", "rank": 15000,
+            "selected_subjects": ["物理", "化学", "生物"],
+        })
+        assert recommendation.status_code == 200
+        assert recommendation.json()["policy"]["subject_selection_mode"] == "three_plus_one_plus_two"
+
+
 def test_v035_anhui_history_preserves_group_count_score_rank_and_filters_rank():
     headers = {"Authorization": "Bearer demo:demo-v035-anhui"}
     SQLiteRepository(Path(os.environ["DATABASE_PATH"]))
