@@ -99,6 +99,13 @@ export default function AccountScreen() {
       {!account && !error ? <Text style={styles.muted}>正在读取账号…</Text> : null}
     </View>
 
+    <Text style={styles.sectionTitle}>今日 AI 用量</Text>
+    <View style={styles.usageCard}>
+      <View style={styles.usageMetric}><Text style={styles.usageValue}>{account?.entitlement.aiMessagesUsedToday ?? '—'}</Text><Text style={styles.muted}>对话次数</Text></View>
+      <View style={styles.usageMetric}><Text style={styles.usageValue}>{account ? account.entitlement.aiInputTokensToday.toLocaleString() : '—'}</Text><Text style={styles.muted}>输入 Token</Text></View>
+      <View style={styles.usageMetric}><Text style={styles.usageValue}>{account ? account.entitlement.aiOutputTokensToday.toLocaleString() : '—'}</Text><Text style={styles.muted}>输出 Token</Text></View>
+    </View>
+
     <Text style={styles.sectionTitle}>我的 AI 内容反馈</Text>
     <View style={styles.card}>
       {reports.length === 0 ? <Text style={styles.muted}>暂无举报记录。你可以在 Tutor 回答下方提交问题反馈。</Text> : reports.slice(0, 5).map((report) => <View key={report.id} style={styles.reportItem}>
@@ -141,6 +148,8 @@ const styles = StyleSheet.create({
   pilotCopy: { color: '#C9D8D1', fontSize: 13, lineHeight: 20 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: 12 },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 18, marginBottom: 26, gap: 16 },
+  usageCard: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 18, marginBottom: 26 },
+  usageMetric: { flex: 1, alignItems: 'center', gap: 5 }, usageValue: { color: colors.primary, fontSize: 18, fontWeight: '800' },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
   identityTitle: { color: colors.text, fontWeight: '700' },

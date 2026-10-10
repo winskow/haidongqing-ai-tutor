@@ -21,6 +21,8 @@ export interface MembershipEntitlement {
   aiDailyMessageLimit: number;
   aiMessagesUsedToday: number;
   aiMessagesRemainingToday: number;
+  aiInputTokensToday: number;
+  aiOutputTokensToday: number;
 }
 
 export interface AccountOverview {

@@ -20,6 +20,8 @@ class MembershipEntitlement(BaseModel):
     ai_daily_message_limit: int = Field(ge=0)
     ai_messages_used_today: int = Field(ge=0)
     ai_messages_remaining_today: int = Field(ge=0)
+    ai_input_tokens_today: int = Field(ge=0)
+    ai_output_tokens_today: int = Field(ge=0)
 
 
 class AccountOverview(BaseModel):

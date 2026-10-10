@@ -93,13 +93,20 @@ class TutorService:
             summary = await self.repository.get_conversation_summary(user_id, conversation_id)
             memories = select_relevant_memories(await self.repository.list_memories(user_id), text)
         context = build_tutor_context(profile, recent, dashboard, summary, memories)
-        answer = await self.provider.generate_response(
+        generated = await self.provider.generate_response_with_usage(
             context,
             text,
             max_output_tokens=800,
             safety_identifier=build_safety_identifier(user_id),
         )
-        await self.repository.record_ai_usage(user_id, len(context) + len(text), len(answer))
+        answer = generated.text
+        await self.repository.record_ai_usage(
+            user_id,
+            len(context) + len(text),
+            len(answer),
+            generated.usage.input_tokens if generated.usage else 0,
+            generated.usage.output_tokens if generated.usage else 0,
+        )
         await self.repository.add_message(user_id, conversation_id, "user", text)
         return conversation_id, await self.repository.add_message(user_id, conversation_id, "assistant", answer)
 

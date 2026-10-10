@@ -97,6 +97,11 @@ export default function AccountPage() {
     </View>
 
     <View className='card'>
+      <Text className='cardTitle'>今日 AI 用量</Text>
+      <View className='usageMetrics'><View className='usageMetric'><Text className='usageValue'>{account?.entitlement.aiMessagesUsedToday ?? '—'}</Text><Text className='muted'>对话次数</Text></View><View className='usageMetric'><Text className='usageValue'>{account ? account.entitlement.aiInputTokensToday.toLocaleString() : '—'}</Text><Text className='muted'>输入 Token</Text></View><View className='usageMetric'><Text className='usageValue'>{account ? account.entitlement.aiOutputTokensToday.toLocaleString() : '—'}</Text><Text className='muted'>输出 Token</Text></View></View>
+    </View>
+
+    <View className='card'>
       <Text className='cardTitle'>我的 AI 内容反馈</Text>
       {reports.length === 0 ? <Text className='muted'>暂无举报记录，可在 Tutor 回答下方提交问题反馈。</Text> : reports.slice(0, 5).map((report) => <View className='reportItem' key={report.id}>
         <View className='reportHeader'><Text className='identityTitle'>{reportReasonLabel[report.reason]}</Text><Text className={`reportStatus ${report.status}`}>{reportStatusLabel[report.status]}</Text></View>

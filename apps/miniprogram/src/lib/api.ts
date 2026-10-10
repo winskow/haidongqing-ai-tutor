@@ -53,6 +53,8 @@ const mapAccount = (value: Json): AccountOverview => {
       aiDailyMessageLimit: Number(entitlement.ai_daily_message_limit),
       aiMessagesUsedToday: Number(entitlement.ai_messages_used_today),
       aiMessagesRemainingToday: Number(entitlement.ai_messages_remaining_today),
+      aiInputTokensToday: Number(entitlement.ai_input_tokens_today || 0),
+      aiOutputTokensToday: Number(entitlement.ai_output_tokens_today || 0),
     },
   };
 };

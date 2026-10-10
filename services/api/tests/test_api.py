@@ -17,8 +17,10 @@ from app.config import Settings
 from app.auth import issue_session_token
 from app.main import app, get_admissions_service, get_learning_service, get_repository, get_tutor_service, settings as app_settings
 from app.legal_pages import render_account_deletion_page
-from app.providers.base import build_safety_identifier
+from app.providers.base import AITextResponse, AIUsage, build_safety_identifier
+from app.providers.mock import MockProvider
 from app.repositories import SQLiteRepository
+from app.tutor import TutorService
 
 
 def setup_module():
@@ -65,6 +67,8 @@ def test_sqlite_repository_initialization_is_safe_under_concurrent_first_load():
             assert {"ai_data_consent", "ai_data_consent_at"} <= legal_columns
             report_columns = {row[1] for row in db.execute("PRAGMA table_info(content_reports)").fetchall()}
             assert {"resolution_message", "reviewed_at", "resolved_at"} <= report_columns
+            usage_columns = {row[1] for row in db.execute("PRAGMA table_info(ai_usage_daily)").fetchall()}
+            assert {"input_tokens", "output_tokens"} <= usage_columns
             assert db.execute("SELECT count(*) FROM admission_score_line_sources").fetchone()[0] == 7
             assert db.execute("SELECT count(*) FROM admission_score_lines").fetchone()[0] == 39
             assert db.execute("SELECT count(*) FROM admission_rank_table_sources").fetchone()[0] == 2
@@ -356,6 +360,45 @@ def test_v04_account_identity_and_server_side_ai_quota():
         assert "次数已用完" in limited.json()["detail"]
 
 
+def test_v044_ai_token_usage_is_accumulated_and_exposed():
+    repository = get_repository()
+    user_id = asyncio.run(repository.resolve_identity("demo", "demo-token-ledger"))
+    first = asyncio.run(repository.record_ai_usage(user_id, 1200, 300, 420, 96))
+    second = asyncio.run(repository.record_ai_usage(user_id, 800, 200, 280, 64))
+
+    assert first.ai_input_tokens_today == 420
+    assert first.ai_output_tokens_today == 96
+    assert second.ai_messages_used_today == 2
+    assert second.ai_input_tokens_today == 700
+    assert second.ai_output_tokens_today == 160
+
+    with TestClient(app) as client:
+        account = client.get("/api/v1/account", headers={"Authorization": "Bearer demo:demo-token-ledger"})
+        assert account.status_code == 200
+        assert account.json()["entitlement"]["ai_input_tokens_today"] == 700
+        assert account.json()["entitlement"]["ai_output_tokens_today"] == 160
+
+
+def test_v044_tutor_records_provider_token_usage():
+    class UsageProvider(MockProvider):
+        async def generate_response_with_usage(self, *_args, **_kwargs):
+            return AITextResponse("这是带精确用量的回答。", AIUsage(input_tokens=512, output_tokens=73))
+
+    headers = {"Authorization": "Bearer demo:demo-provider-token-usage"}
+    app.dependency_overrides[get_tutor_service] = lambda: TutorService(get_repository(), UsageProvider())
+    try:
+        with TestClient(app) as client:
+            accept_ai_consent(client, headers)
+            assert client.put("/api/v1/profile", headers=headers, json={"nickname": "用量测试"}).status_code == 200
+            response = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "帮我安排今天的学习。"})
+            assert response.status_code == 200
+            entitlement = client.get("/api/v1/account", headers=headers).json()["entitlement"]
+            assert entitlement["ai_input_tokens_today"] == 512
+            assert entitlement["ai_output_tokens_today"] == 73
+    finally:
+        app.dependency_overrides.pop(get_tutor_service, None)
+
+
 def test_v04_wechat_login_requires_server_credentials():
     with TestClient(app) as client:
         response = client.post("/api/v1/auth/wechat", json={"code": "temporary-code"})
@@ -389,6 +432,14 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
             "message_id": chat.json()["message"]["id"], "reason": "other",
         }).status_code == 201
 
+        asyncio.run(repository.record_ai_usage("demo-link-target", 100, 20, 100, 30))
+        db = sqlite3.connect(os.environ["DATABASE_PATH"])
+        try:
+            db.execute("UPDATE ai_usage_daily SET input_tokens=200,output_tokens=40 WHERE user_id=?", (source_user_id,))
+            db.commit()
+        finally:
+            db.close()
+
         link = client.post("/api/v1/account/link-code", headers=app_headers)
         assert link.status_code == 201
         code = link.json()["code"]
@@ -406,6 +457,9 @@ def test_v04_app_to_miniprogram_account_link_merges_data_and_rotates_session():
         assert len(client.get("/api/v1/account/export", headers=app_headers).json()["content_reports"]) == 1
         providers = {item["provider"] for item in client.get("/api/v1/account", headers=new_headers).json()["identities"]}
         assert providers == {"demo", "wechat_miniprogram"}
+        merged_entitlement = client.get("/api/v1/account", headers=new_headers).json()["entitlement"]
+        assert merged_entitlement["ai_input_tokens_today"] == 300
+        assert merged_entitlement["ai_output_tokens_today"] == 70
 
         # 旧小程序 Token 仍按 openid 解析，因此会自动落到合并后的统一账号，不会复活来源账号。
         assert client.get("/api/v1/account", headers=mini_headers).json()["user_id"] == "demo-link-target"

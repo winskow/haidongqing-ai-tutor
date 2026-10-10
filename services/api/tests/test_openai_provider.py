@@ -34,7 +34,10 @@ class FakeAsyncClient:
         self.calls.append({"url": url, "headers": headers, "json": json})
         if url.endswith("/moderations"):
             return FakeResponse({"results": [{"flagged": "危险内容" in str(json["input"])}]})
-        return FakeResponse({"output_text": self.response_text})
+        return FakeResponse({
+            "output_text": self.response_text,
+            "usage": {"input_tokens": 321, "output_tokens": 87, "total_tokens": 408},
+        })
 
 
 def test_openai_provider_moderates_input_and_output_and_disables_storage(monkeypatch):
@@ -63,6 +66,20 @@ def test_openai_provider_blocks_flagged_input_before_generation(monkeypatch):
 
     assert len(FakeAsyncClient.calls) == 1
     assert FakeAsyncClient.calls[0]["url"].endswith("/moderations")
+
+
+def test_openai_provider_returns_exact_response_usage(monkeypatch):
+    FakeAsyncClient.calls = []
+    FakeAsyncClient.response_text = "这是安全的学习建议。"
+    monkeypatch.setattr("app.providers.openai.httpx.AsyncClient", FakeAsyncClient)
+    provider = OpenAIProvider("sk-test-value-with-safe-length", "gpt-5.6-luna")
+
+    result = asyncio.run(provider.generate_response_with_usage("系统指令", "帮我复习数学"))
+
+    assert result.text == "这是安全的学习建议。"
+    assert result.usage is not None
+    assert result.usage.input_tokens == 321
+    assert result.usage.output_tokens == 87
 
 
 def test_openai_provider_blocks_flagged_model_output(monkeypatch):

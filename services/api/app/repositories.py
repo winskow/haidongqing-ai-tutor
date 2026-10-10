@@ -53,7 +53,7 @@ class Repository(ABC):
     @abstractmethod
     async def save_legal_consent(self, user_id: str, data: LegalConsentInput, current_policy_version: str) -> LegalConsentStatus: ...
     @abstractmethod
-    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement: ...
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int, input_tokens: int = 0, output_tokens: int = 0) -> MembershipEntitlement: ...
     @abstractmethod
     async def create_account_link_code(self, target_user_id: str, code_hash: str, expires_at: datetime) -> None: ...
     @abstractmethod
@@ -172,7 +172,7 @@ class SQLiteRepository(Repository):
                 CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS account_identities (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, provider TEXT NOT NULL, provider_subject TEXT NOT NULL, email TEXT, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, UNIQUE(provider, provider_subject));
                 CREATE TABLE IF NOT EXISTS entitlements (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, tier TEXT NOT NULL DEFAULT 'free', status TEXT NOT NULL DEFAULT 'active', ai_daily_message_limit INTEGER NOT NULL, updated_at TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
+                CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, usage_date TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0, input_chars INTEGER NOT NULL DEFAULT 0, output_chars INTEGER NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, usage_date));
                 CREATE TABLE IF NOT EXISTS account_link_codes (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, code_hash TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS legal_consents (user_id TEXT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, policy_version TEXT NOT NULL, age_group TEXT NOT NULL, guardian_confirmed INTEGER NOT NULL DEFAULT 0, ai_data_consent INTEGER NOT NULL DEFAULT 0, ai_data_consent_at TEXT, accepted_documents TEXT NOT NULL, accepted_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS admission_programs (id TEXT PRIMARY KEY, province_code TEXT NOT NULL, admission_year INTEGER NOT NULL, batch TEXT NOT NULL, university_code TEXT NOT NULL, university_name TEXT NOT NULL, major_code TEXT NOT NULL, major_name TEXT NOT NULL, choice_group_code TEXT, city TEXT, university_type TEXT, education_level TEXT NOT NULL, required_subjects TEXT NOT NULL, requirement_mode TEXT NOT NULL, plan_count INTEGER, tuition INTEGER, min_score REAL, min_rank INTEGER, source_label TEXT NOT NULL, source_url TEXT, data_status TEXT NOT NULL, UNIQUE(province_code,admission_year,university_code,major_code));
@@ -224,6 +224,11 @@ class SQLiteRepository(Repository):
                 db.execute("ALTER TABLE content_reports ADD COLUMN reviewed_at TEXT")
             if "resolved_at" not in report_columns:
                 db.execute("ALTER TABLE content_reports ADD COLUMN resolved_at TEXT")
+            usage_columns = {row[1] for row in db.execute("PRAGMA table_info(ai_usage_daily)").fetchall()}
+            if "input_tokens" not in usage_columns:
+                db.execute("ALTER TABLE ai_usage_daily ADD COLUMN input_tokens INTEGER NOT NULL DEFAULT 0")
+            if "output_tokens" not in usage_columns:
+                db.execute("ALTER TABLE ai_usage_daily ADD COLUMN output_tokens INTEGER NOT NULL DEFAULT 0")
             score_line_manifests = sorted(
                 (Path(__file__).resolve().parents[1] / "data_sources").glob("*_score_lines.json")
             )
@@ -467,7 +472,7 @@ class SQLiteRepository(Repository):
             )
             entitlement = db.execute("SELECT * FROM entitlements WHERE user_id=?", (user_id,)).fetchone()
             usage = db.execute(
-                "SELECT message_count FROM ai_usage_daily WHERE user_id=? AND usage_date=?",
+                "SELECT message_count,input_tokens,output_tokens FROM ai_usage_daily WHERE user_id=? AND usage_date=?",
                 (user_id, today),
             ).fetchone()
         used = int(usage["message_count"]) if usage else 0
@@ -476,6 +481,8 @@ class SQLiteRepository(Repository):
             tier=entitlement["tier"], status=entitlement["status"],
             ai_daily_message_limit=limit, ai_messages_used_today=used,
             ai_messages_remaining_today=max(limit - used, 0),
+            ai_input_tokens_today=int(usage["input_tokens"]) if usage else 0,
+            ai_output_tokens_today=int(usage["output_tokens"]) if usage else 0,
         )
 
     async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None:
@@ -527,14 +534,14 @@ class SQLiteRepository(Repository):
             )
         return await self.get_legal_consent(user_id, current_policy_version)
 
-    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int, input_tokens: int = 0, output_tokens: int = 0) -> MembershipEntitlement:
         timestamp = now().isoformat()
         today = now().date().isoformat()
         with self._session() as db:
             db.execute(
-                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,updated_at) VALUES(?,?,?,?,?,?) "
-                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+1,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,updated_at=excluded.updated_at",
-                (user_id, today, 1, max(input_chars, 0), max(output_chars, 0), timestamp),
+                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,input_tokens,output_tokens,updated_at) VALUES(?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+1,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,input_tokens=input_tokens+excluded.input_tokens,output_tokens=output_tokens+excluded.output_tokens,updated_at=excluded.updated_at",
+                (user_id, today, 1, max(input_chars, 0), max(output_chars, 0), max(input_tokens, 0), max(output_tokens, 0), timestamp),
             )
         return await self.get_entitlement(user_id)
 
@@ -644,9 +651,9 @@ class SQLiteRepository(Repository):
 
         for usage in db.execute("SELECT * FROM ai_usage_daily WHERE user_id=?", (source_user_id,)).fetchall():
             db.execute(
-                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,updated_at) VALUES(?,?,?,?,?,?) "
-                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+excluded.message_count,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,updated_at=excluded.updated_at",
-                (target_user_id, usage["usage_date"], usage["message_count"], usage["input_chars"], usage["output_chars"], timestamp),
+                "INSERT INTO ai_usage_daily(user_id,usage_date,message_count,input_chars,output_chars,input_tokens,output_tokens,updated_at) VALUES(?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=message_count+excluded.message_count,input_chars=input_chars+excluded.input_chars,output_chars=output_chars+excluded.output_chars,input_tokens=input_tokens+excluded.input_tokens,output_tokens=output_tokens+excluded.output_tokens,updated_at=excluded.updated_at",
+                (target_user_id, usage["usage_date"], usage["message_count"], usage["input_chars"], usage["output_chars"], usage["input_tokens"], usage["output_tokens"], timestamp),
             )
         db.execute("DELETE FROM ai_usage_daily WHERE user_id=?", (source_user_id,))
 
@@ -1052,7 +1059,7 @@ class SupabaseRepository(Repository):
             )
             rows = [{"tier": "free", "status": "active", "ai_daily_message_limit": free_daily_limit}]
         usage = await self._request(
-            "GET", f"/ai_usage_daily?user_id=eq.{user_id}&usage_date=eq.{now().date().isoformat()}&select=message_count&limit=1",
+            "GET", f"/ai_usage_daily?user_id=eq.{user_id}&usage_date=eq.{now().date().isoformat()}&select=message_count,input_tokens,output_tokens&limit=1",
         )
         used = int(usage[0]["message_count"]) if usage else 0
         limit = int(rows[0]["ai_daily_message_limit"])
@@ -1060,6 +1067,8 @@ class SupabaseRepository(Repository):
             tier=rows[0]["tier"], status=rows[0]["status"],
             ai_daily_message_limit=limit, ai_messages_used_today=used,
             ai_messages_remaining_today=max(limit - used, 0),
+            ai_input_tokens_today=int(usage[0]["input_tokens"]) if usage else 0,
+            ai_output_tokens_today=int(usage[0]["output_tokens"]) if usage else 0,
         )
 
     async def delete_account(self, user_id: str, current_provider: str, current_subject: str) -> None:
@@ -1136,11 +1145,12 @@ class SupabaseRepository(Repository):
         )
         return await self.get_legal_consent(user_id, current_policy_version)
 
-    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int) -> MembershipEntitlement:
+    async def record_ai_usage(self, user_id: str, input_chars: int, output_chars: int, input_tokens: int = 0, output_tokens: int = 0) -> MembershipEntitlement:
         await self._request(
             "POST", "/rpc/record_ai_usage", json={
                 "p_user_id": user_id, "p_input_chars": max(input_chars, 0),
                 "p_output_chars": max(output_chars, 0),
+                "p_input_tokens": max(input_tokens, 0), "p_output_tokens": max(output_tokens, 0),
             }, headers={"Prefer": "return=minimal"},
         )
         return await self.get_entitlement(user_id)
