@@ -1,47 +1,61 @@
 import type { AccountDataExport, AccountLinkCode, AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudentProfile, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TaskStatus, TutorAvailability, TutorConversation, TutorMessage, WeeklyReview } from '@/types';
+import { requestRetryDelayMs, shouldRetryRequest } from '@haidongqing/contracts/request-policy';
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const baseUrl = (configuredBaseUrl || (__DEV__ ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
 const REQUEST_TIMEOUT_MS = 15_000;
+const TUTOR_REQUEST_TIMEOUT_MS = 90_000;
+const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
-async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, token: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   if (!baseUrl) throw new ApiError('生产 API 地址尚未配置，请联系管理员。');
   if (!__DEV__ && !baseUrl.startsWith('https://')) throw new ApiError('生产环境必须使用 HTTPS API。');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}${path}`, {
-      ...init,
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init?.headers,
-      },
-    });
-  } catch (reason) {
-    if (reason instanceof Error && reason.name === 'AbortError') throw new ApiError('请求超时，请检查网络后重试。');
-    throw new ApiError('无法连接海冬青服务，请检查网络后重试。');
-  } finally {
-    clearTimeout(timeout);
+  const method = String(init?.method || 'GET').toUpperCase();
+  for (let attempt = 0; ; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl}${path}`, {
+        ...init,
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...init?.headers,
+        },
+      });
+    } catch (reason) {
+      if (shouldRetryRequest({ method, attempt, networkError: true })) {
+        await wait(requestRetryDelayMs(attempt));
+        continue;
+      }
+      if (reason instanceof Error && reason.name === 'AbortError') throw new ApiError('请求超时，请检查网络后重试。');
+      throw new ApiError('无法连接海冬青服务，请检查网络后重试。');
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!response.ok) {
+      if (shouldRetryRequest({ method, attempt, status: response.status })) {
+        await wait(requestRetryDelayMs(attempt));
+        continue;
+      }
+      const body = await response.json().catch(() => ({})) as { detail?: unknown };
+      const detail = typeof body.detail === 'string'
+        ? body.detail
+        : Array.isArray(body.detail)
+          ? body.detail.map((item) => typeof item === 'object' && item && 'msg' in item ? String(item.msg) : String(item)).join('；')
+          : '服务暂时不可用，请稍后重试。';
+      const requestId = response.headers.get('x-request-id');
+      throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.status);
+    }
+    if (response.status === 204) return undefined as T;
+    return response.json() as Promise<T>;
   }
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as { detail?: unknown };
-    const detail = typeof body.detail === 'string'
-      ? body.detail
-      : Array.isArray(body.detail)
-        ? body.detail.map((item) => typeof item === 'object' && item && 'msg' in item ? String(item.msg) : String(item)).join('；')
-        : '服务暂时不可用，请稍后重试。';
-    const requestId = response.headers.get('x-request-id');
-    throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.status);
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
 }
 
 function toApiProfile(profile: StudentProfile) {
@@ -262,7 +276,7 @@ const toAdmissionsHub = (value: Json): AdmissionsHubResponse => ({
 });
 
 export const api = {
-  health: () => fetch(`${baseUrl}/health`).then((response) => response.json()),
+  health: () => request<Record<string, unknown>>('/health', ''),
   getLegalPolicies: async () => toLegalPolicyBundle(await request<Json>('/api/v1/legal/policies', '')),
   getLegalConsent: async (token: string) => toLegalConsent(await request<Json>('/api/v1/legal/consent', token)),
   saveLegalConsent: async (token: string, policyVersion: string, ageGroup: AgeGroup, guardianConfirmed: boolean, aiDataConsent: boolean) => toLegalConsent(
@@ -319,7 +333,7 @@ export const api = {
   chat: async (token: string, message: string, conversationId?: string) => {
     const value = await request<{ conversation_id: string; message: { id: string; role: 'assistant'; content: string; created_at: string } }>('/api/v1/tutor/chat', token, {
       method: 'POST', body: JSON.stringify({ message, conversation_id: conversationId }),
-    });
+    }, TUTOR_REQUEST_TIMEOUT_MS);
     return { conversationId: value.conversation_id, message: toMessage(value.message) };
   },
   reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason): Promise<ContentReport> => {

@@ -18,6 +18,10 @@
     "./subject-selection": {
       "types": "./src/subject-selection.d.ts",
       "default": "./src/subject-selection.js"
+    },
+    "./request-policy": {
+      "types": "./src/request-policy.d.ts",
+      "default": "./src/request-policy.js"
     }
   },
   "scripts": {

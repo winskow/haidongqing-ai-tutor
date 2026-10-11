@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro';
+import { requestRetryDelayMs, shouldRetryRequest } from '@haidongqing/contracts/request-policy';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
   ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile, WeeklyReview,
@@ -6,36 +7,48 @@ import type {
 
 type Json = Record<string, unknown>;
 const REQUEST_TIMEOUT_MS = 15_000;
+const TUTOR_REQUEST_TIMEOUT_MS = 90_000;
+const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
-async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET', data?: unknown): Promise<T> {
-  try {
-    const response = await Taro.request<T | { detail?: unknown }>({
-      url: `${API_BASE_URL.replace(/\/$/, '')}${path}`,
-      method,
-      data,
-      timeout: REQUEST_TIMEOUT_MS,
-      header: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      const body = response.data as { detail?: unknown };
-      const detail = typeof body?.detail === 'string' ? body.detail : '服务暂时不可用';
-      const requestId = response.header['X-Request-ID'] || response.header['x-request-id'];
-      throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.statusCode);
+async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET', data?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await Taro.request<T | { detail?: unknown }>({
+        url: `${API_BASE_URL.replace(/\/$/, '')}${path}`,
+        method,
+        data,
+        timeout: timeoutMs,
+        header: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        if (shouldRetryRequest({ method, attempt, status: response.statusCode })) {
+          await wait(requestRetryDelayMs(attempt));
+          continue;
+        }
+        const body = response.data as { detail?: unknown };
+        const detail = typeof body?.detail === 'string' ? body.detail : '服务暂时不可用';
+        const requestId = response.header['X-Request-ID'] || response.header['x-request-id'];
+        throw new ApiError(`${detail}${requestId ? `（请求编号：${requestId}）` : ''}`, response.statusCode);
+      }
+      return response.data as T;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (shouldRetryRequest({ method, attempt, networkError: true })) {
+        await wait(requestRetryDelayMs(attempt));
+        continue;
+      }
+      if (error && typeof error === 'object' && 'errMsg' in error && String(error.errMsg).toLowerCase().includes('timeout')) {
+        throw new ApiError('请求超时，请检查网络后重试');
+      }
+      throw new ApiError('无法连接海冬青服务，请检查网络和合法域名配置');
     }
-    return response.data as T;
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    if (error && typeof error === 'object' && 'errMsg' in error && String(error.errMsg).toLowerCase().includes('timeout')) {
-      throw new ApiError('请求超时，请检查网络后重试');
-    }
-    throw new ApiError('无法连接海冬青服务，请检查网络和合法域名配置');
   }
 }
 
@@ -366,7 +379,7 @@ export const api = {
     return { id: String(value.id), title: String(value.title), messages: ((value.messages as Json[]) || []).map(mapMessage) };
   },
   chat: async (token: string, message: string, conversationId?: string) => {
-    const value = await request<Json>('/api/v1/tutor/chat', token, 'POST', { message, conversation_id: conversationId });
+    const value = await request<Json>('/api/v1/tutor/chat', token, 'POST', { message, conversation_id: conversationId }, TUTOR_REQUEST_TIMEOUT_MS);
     return { conversationId: String(value.conversation_id), message: mapMessage(value.message as Json) };
   },
   reportTutorMessage: async (token: string, messageId: string, reason: ContentReportReason): Promise<ContentReport> => mapContentReport(
