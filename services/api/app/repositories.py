@@ -39,6 +39,8 @@ def memory_fingerprint(data: MemoryCandidate) -> str:
 
 class Repository(ABC):
     @abstractmethod
+    async def check_connection(self) -> None: ...
+    @abstractmethod
     async def resolve_identity(self, provider: str, provider_subject: str, email: str = "", free_daily_limit: int = 20) -> str: ...
     @abstractmethod
     async def find_identity(self, provider: str, provider_subject: str) -> str | None: ...
@@ -152,6 +154,10 @@ class SQLiteRepository(Repository):
             raise
         finally:
             connection.close()
+
+    async def check_connection(self) -> None:
+        with self._session() as db:
+            db.execute("SELECT 1").fetchone()
 
     def _initialize(self):
         with self._session() as db:
@@ -990,6 +996,9 @@ class SupabaseRepository(Repository):
             response = await client.request(method, f"{self.base}{path}", headers={**self.headers, **kwargs.pop("headers", {})}, **kwargs)
         response.raise_for_status()
         return response.json() if response.content else None
+
+    async def check_connection(self) -> None:
+        await self._request("GET", "/app_users?select=id&limit=1")
 
     async def _request_with_count(self, path: str, limit: int) -> tuple[list[dict[str, Any]], int]:
         headers = {**self.headers, "Prefer": "count=exact", "Range": f"0-{max(0, limit - 1)}"}

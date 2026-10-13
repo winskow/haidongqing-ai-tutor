@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import secrets
@@ -166,13 +167,21 @@ async def health():
 
 
 @app.get("/ready")
-async def readiness():
+async def readiness(repository: Repository = Depends(get_repository)):
     errors = settings.production_configuration_errors()
+    data_store_ready = False
+    try:
+        await asyncio.wait_for(repository.check_connection(), timeout=3.0)
+        data_store_ready = True
+    except Exception as error:
+        logger.warning("Readiness data store check failed error_type=%s", type(error).__name__)
+        errors.append("数据存储当前无法访问")
     payload = {
         "status": "ready" if not errors else "not_ready",
         "environment": settings.app_env,
         "features": {"ai_tutor": "enabled" if settings.ai_enabled else "disabled"},
         "checks": {
+            "data_store": data_store_ready,
             "supabase": settings.supabase_configured,
             "openai": not settings.ai_enabled or settings.openai_configured,
             "wechat_miniprogram": settings.wechat_miniprogram_configured,

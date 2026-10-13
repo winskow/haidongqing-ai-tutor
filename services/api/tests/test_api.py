@@ -183,7 +183,24 @@ def test_release_readiness_fails_closed_and_responses_are_traceable():
         ready = client.get("/ready")
         assert ready.status_code == 503
         assert ready.json()["status"] == "not_ready"
+        assert ready.json()["checks"]["data_store"] is True
         assert "OPENAI_API_KEY" in " ".join(ready.json()["errors"])
+
+
+def test_release_readiness_fails_when_data_store_is_unavailable():
+    class UnavailableRepository:
+        async def check_connection(self):
+            raise ConnectionError("database unavailable")
+
+    app.dependency_overrides[get_repository] = lambda: UnavailableRepository()
+    try:
+        with TestClient(app) as client:
+            ready = client.get("/ready")
+            assert ready.status_code == 503
+            assert ready.json()["checks"]["data_store"] is False
+            assert "数据存储当前无法访问" in ready.json()["errors"]
+    finally:
+        app.dependency_overrides.pop(get_repository, None)
 
 
 def test_public_legal_pages_are_accessible_and_safe_before_release():
