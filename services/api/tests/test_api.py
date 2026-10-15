@@ -19,7 +19,7 @@ from app.main import app, get_admissions_service, get_learning_service, get_repo
 from app.legal_pages import render_account_deletion_page
 from app.providers.base import AITextResponse, AIUsage, build_safety_identifier
 from app.providers.mock import MockProvider
-from app.repositories import SQLiteRepository
+from app.repositories import RepositorySchemaError, SQLiteRepository
 from app.tutor import TutorService
 
 
@@ -199,6 +199,23 @@ def test_release_readiness_fails_when_data_store_is_unavailable():
             assert ready.status_code == 503
             assert ready.json()["checks"]["data_store"] is False
             assert "数据存储当前无法访问" in ready.json()["errors"]
+    finally:
+        app.dependency_overrides.pop(get_repository, None)
+
+
+def test_release_readiness_identifies_an_outdated_data_store_schema():
+    class OutdatedRepository:
+        async def check_connection(self):
+            raise RepositorySchemaError("missing migration")
+
+    app.dependency_overrides[get_repository] = lambda: OutdatedRepository()
+    try:
+        with TestClient(app) as client:
+            ready = client.get("/ready")
+            assert ready.status_code == 503
+            assert ready.json()["checks"]["data_store"] is False
+            assert "数据存储 Migration 未更新到当前版本" in ready.json()["errors"]
+            assert "missing migration" not in ready.text
     finally:
         app.dependency_overrides.pop(get_repository, None)
 

@@ -24,6 +24,10 @@ from .admissions_seed import ADMISSION_ARTICLES, DEMO_ADMISSION_PROGRAMS
 SQLITE_INITIALIZE_LOCK = Lock()
 
 
+class RepositorySchemaError(RuntimeError):
+    """Raised when the data store is reachable but required migrations are missing."""
+
+
 def now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -158,6 +162,9 @@ class SQLiteRepository(Repository):
     async def check_connection(self) -> None:
         with self._session() as db:
             db.execute("SELECT 1").fetchone()
+            columns = {row[1] for row in db.execute("PRAGMA table_info(ai_usage_daily)").fetchall()}
+            if not {"input_tokens", "output_tokens"} <= columns:
+                raise RepositorySchemaError("ai_usage_daily token columns are missing")
 
     def _initialize(self):
         with self._session() as db:
@@ -998,7 +1005,12 @@ class SupabaseRepository(Repository):
         return response.json() if response.content else None
 
     async def check_connection(self) -> None:
-        await self._request("GET", "/app_users?select=id&limit=1")
+        try:
+            await self._request("GET", "/ai_usage_daily?select=input_tokens,output_tokens&limit=1")
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code in {400, 404}:
+                raise RepositorySchemaError("required V0.44 migration is missing") from None
+            raise
 
     async def _request_with_count(self, path: str, limit: int) -> tuple[list[dict[str, Any]], int]:
         headers = {**self.headers, "Prefer": "count=exact", "Range": f"0-{max(0, limit - 1)}"}

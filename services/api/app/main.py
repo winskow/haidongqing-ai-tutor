@@ -16,7 +16,7 @@ from .config import Settings, get_settings
 from .legal import build_legal_policy_bundle
 from .legal_pages import page_headers, render_account_deletion_page, render_privacy_page
 from .providers import ContentSafetyError, MockProvider, OpenAIProvider
-from .repositories import Repository, SQLiteRepository, SupabaseRepository
+from .repositories import Repository, RepositorySchemaError, SQLiteRepository, SupabaseRepository
 from .schemas import (
     AccountDataExport, AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
@@ -173,6 +173,9 @@ async def readiness(repository: Repository = Depends(get_repository)):
     try:
         await asyncio.wait_for(repository.check_connection(), timeout=3.0)
         data_store_ready = True
+    except RepositorySchemaError:
+        logger.warning("Readiness data store schema check failed")
+        errors.append("数据存储 Migration 未更新到当前版本")
     except Exception as error:
         logger.warning("Readiness data store check failed error_type=%s", type(error).__name__)
         errors.append("数据存储当前无法访问")

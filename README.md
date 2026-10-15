@@ -123,7 +123,7 @@ cd services/api
 python scripts/check_release.py
 ```
 
-检查通过后才可使用生产环境启动 API；部署平台应把 `/health` 用作存活检查、把 `/ready` 用作发布配置与接流量检查。`/ready` 会在三秒上限内实际访问数据存储；AI 开启时，只有数据库连通且 Supabase、真实 AI、微信小程序、运营主体、会话与运营审核密钥、Demo Auth 和 HTTPS 跨域来源全部安全时才返回 200。紧急情况下可设置 `AI_ENABLED=false`，仅暂停 Tutor，不影响其他学习功能。
+检查通过后才可使用生产环境启动 API；部署平台应把 `/health` 用作存活检查、把 `/ready` 用作发布配置与接流量检查。`/ready` 会在三秒上限内实际访问数据存储，并验证 V0.44 最新 Token 台账字段已经部署；AI 开启时，只有数据库连通、Migration 完整且 Supabase、真实 AI、微信小程序、运营主体、会话与运营审核密钥、Demo Auth 和 HTTPS 跨域来源全部安全时才返回 200。紧急情况下可设置 `AI_ENABLED=false`，仅暂停 Tutor，不影响其他学习功能。
 
 正式 API 同时提供两个无需登录的公开页面，内容直接来自服务端统一协议版本：
 
