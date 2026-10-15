@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro';
 import { requestRetryDelayMs, shouldRetryRequest } from '@haidongqing/contracts/request-policy';
+import { session } from '@/lib/session';
 import type {
   AccountOverview, AdmissionArticle, AdmissionCoverageReport, AdmissionFeature, AdmissionHistoricalResult, AdmissionHistoryResponse, AdmissionProgram, AdmissionRecommendationResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse, AgeGroup, AuthSession,
   ContentReport, ContentReportReason, ExamRecord, LearningDashboard, LearningGoal, LegalConsentStatus, LegalDocumentKey, LegalPolicyBundle, MemoryOverview, ProvincePolicy, StudentMemory, StudyTask, StudyTaskUpdate, SubjectScore, SubjectTarget, TutorAvailability, TutorConversation, TutorMessage, StudentProfile, WeeklyReview,
@@ -9,6 +10,14 @@ type Json = Record<string, unknown>;
 const REQUEST_TIMEOUT_MS = 15_000;
 const TUTOR_REQUEST_TIMEOUT_MS = 90_000;
 const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+let handlingUnauthorized = false;
+
+function handleUnauthorized() {
+  if (handlingUnauthorized) return;
+  handlingUnauthorized = true;
+  session.clear();
+  void Taro.reLaunch({ url: '/pages/home/index' }).finally(() => { handlingUnauthorized = false; });
+}
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
@@ -32,6 +41,7 @@ async function request<T>(path: string, token = '', method: 'GET' | 'POST' | 'PU
           await wait(requestRetryDelayMs(attempt));
           continue;
         }
+        if (response.statusCode === 401 && token) handleUnauthorized();
         const body = response.data as { detail?: unknown };
         const detail = typeof body?.detail === 'string' ? body.detail : '服务暂时不可用';
         const requestId = response.header['X-Request-ID'] || response.header['x-request-id'];

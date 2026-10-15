@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+import { router } from 'expo-router';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { storage } from '@/lib/storage';
-import { api } from '@/lib/api';
+import { api, setUnauthorizedHandler } from '@/lib/api';
 import type { AgeGroup, AuthUser, LegalConsentStatus, StudentProfile } from '@/types';
 
 interface AuthValue {
@@ -55,6 +56,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(async () => {
+      try {
+        if (supabase) await supabase.auth.signOut({ scope: 'local' });
+        else await storage.setSession(null);
+      } finally {
+        await applySession(null, null);
+        router.replace('/');
+      }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [applySession]);
 
   useEffect(() => {
     void (async () => {

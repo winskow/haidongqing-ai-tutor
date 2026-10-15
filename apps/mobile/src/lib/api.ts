@@ -11,6 +11,13 @@ export class ApiError extends Error {
   constructor(message: string, public readonly status?: number) { super(message); }
 }
 
+type UnauthorizedHandler = () => void | Promise<void>;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
+}
+
 async function request<T>(path: string, token: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   if (!baseUrl) throw new ApiError('生产 API 地址尚未配置，请联系管理员。');
   if (!__DEV__ && !baseUrl.startsWith('https://')) throw new ApiError('生产环境必须使用 HTTPS API。');
@@ -43,6 +50,9 @@ async function request<T>(path: string, token: string, init?: RequestInit, timeo
       if (shouldRetryRequest({ method, attempt, status: response.status })) {
         await wait(requestRetryDelayMs(attempt));
         continue;
+      }
+      if (response.status === 401 && token && unauthorizedHandler) {
+        await unauthorizedHandler();
       }
       const body = await response.json().catch(() => ({})) as { detail?: unknown };
       const detail = typeof body.detail === 'string'
