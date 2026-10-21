@@ -138,7 +138,7 @@ python scripts/check_release.py
 pnpm release:smoke https://api.example.com
 ```
 
-检查器会验证 `/health`、生产 `/ready`、两份公开法律页面、未登录接口保护，以及生产环境是否关闭 Swagger、ReDoc 和 OpenAPI schema。默认拒绝 HTTP、URL 内凭据和查询参数；本地调试才可显式添加 `--allow-http`。
+检查器会验证 `/health`、生产 `/ready`（包含数据存储实际连通与 Migration 校验结果）、HSTS 等生产安全响应头、请求追踪标识、敏感接口禁止缓存、两份公开法律页面、未登录接口保护，以及生产环境是否关闭 Swagger、ReDoc 和 OpenAPI schema。默认拒绝 HTTP、URL 内凭据和查询参数；本地调试才可显式添加 `--allow-http`。
 
 提审前再用一个不含敏感测试数据的正式测试账号执行登录态只读检查。Token 只通过环境变量传入，不要写进命令参数、脚本或仓库：
 

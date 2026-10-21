@@ -80,6 +80,24 @@ class DeploymentChecker:
             passed, detail = False, f"HTTP {response.status_code}，响应不是 JSON"
         return CheckResult(name, passed, detail)
 
+    @staticmethod
+    def _security_headers_check(response: httpx.Response) -> CheckResult:
+        request_id = response.headers.get("x-request-id", "")
+        required_headers = {
+            "X-Content-Type-Options": response.headers.get("x-content-type-options") == "nosniff",
+            "X-Frame-Options": response.headers.get("x-frame-options") == "DENY",
+            "Referrer-Policy": response.headers.get("referrer-policy") == "no-referrer",
+            "Strict-Transport-Security": response.headers.get("strict-transport-security", "").startswith("max-age="),
+            "X-Request-ID": (
+                0 < len(request_id) <= 64
+                and all(character.isalnum() or character in "-_." for character in request_id)
+            ),
+        }
+        invalid = [name for name, valid in required_headers.items() if not valid]
+        if invalid:
+            return CheckResult("生产安全响应头", False, "缺失或不安全：" + "、".join(invalid))
+        return CheckResult("生产安全响应头", True, "HSTS、防嗅探、防嵌入、来源策略和请求追踪均已启用")
+
     def run(self) -> list[CheckResult]:
         results: list[CheckResult] = []
         health = self._get("/health")
@@ -93,6 +111,7 @@ class DeploymentChecker:
             except ValueError:
                 passed, detail = False, f"HTTP {health.status_code}，响应不是 JSON"
             results.append(CheckResult("存活检查 /health", passed, detail))
+            results.append(self._security_headers_check(health))
 
         ready = self._get("/ready")
         if isinstance(ready, CheckResult):
@@ -100,9 +119,15 @@ class DeploymentChecker:
         else:
             try:
                 payload = ready.json()
-                passed = ready.status_code == 200 and payload.get("status") == "ready" and payload.get("environment") == "production"
+                checks = payload.get("checks") if isinstance(payload.get("checks"), dict) else {}
+                passed = (
+                    ready.status_code == 200
+                    and payload.get("status") == "ready"
+                    and payload.get("environment") == "production"
+                    and checks.get("data_store") is True
+                )
                 errors = payload.get("errors") or []
-                detail = "生产配置就绪" if passed else f"HTTP {ready.status_code}；" + ("；".join(map(str, errors)) or "环境不是 production")
+                detail = "生产配置及数据存储就绪" if passed else f"HTTP {ready.status_code}；" + ("；".join(map(str, errors)) or "生产环境或数据存储未就绪")
             except ValueError:
                 passed, detail = False, f"HTTP {ready.status_code}，响应不是 JSON"
             results.append(CheckResult("生产就绪 /ready", passed, detail))
@@ -128,7 +153,11 @@ class DeploymentChecker:
         if isinstance(protected, CheckResult):
             results.append(protected)
         else:
-            results.append(CheckResult("未授权访问保护", protected.status_code == 401, f"未携带 Token 时返回 HTTP {protected.status_code}"))
+            protected_passed = protected.status_code == 401 and protected.headers.get("cache-control") == "no-store"
+            protected_detail = f"未携带 Token 时返回 HTTP {protected.status_code}，敏感响应禁止缓存"
+            if protected.headers.get("cache-control") != "no-store":
+                protected_detail += "（Cache-Control 应为 no-store）"
+            results.append(CheckResult("未授权访问保护", protected_passed, protected_detail))
 
         hidden_paths = []
         for path in ("/docs", "/redoc", "/openapi.json"):

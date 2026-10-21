@@ -4,17 +4,26 @@ import pytest
 from scripts.check_deployment import DeploymentChecker, validate_base_url
 
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Request-ID": "release-check-1",
+}
+
+
 def production_handler(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/health":
-        return httpx.Response(200, json={"status": "ok", "version": "0.44.0"})
+        return httpx.Response(200, json={"status": "ok", "version": "0.44.0"}, headers=SECURITY_HEADERS)
     if request.url.path == "/ready":
-        return httpx.Response(200, json={"status": "ready", "environment": "production", "errors": []})
+        return httpx.Response(200, json={"status": "ready", "environment": "production", "checks": {"data_store": True}, "errors": []}, headers=SECURITY_HEADERS)
     if request.url.path == "/legal/privacy":
         return httpx.Response(200, text="<h1>隐私政策</h1>", headers={"Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'"})
     if request.url.path == "/legal/account-deletion":
         return httpx.Response(200, text="<h1>账号与数据删除</h1>", headers={"Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'"})
     if request.url.path == "/api/v1/profile":
-        return httpx.Response(401, json={"detail": "Not authenticated"})
+        return httpx.Response(401, json={"detail": "Not authenticated"}, headers={**SECURITY_HEADERS, "Cache-Control": "no-store"})
     if request.url.path == "/api/v1/account":
         return httpx.Response(200, json={"user_id": "release-user", "entitlement": {"tier": "free"}})
     if request.url.path == "/api/v1/admissions/coverage":
@@ -30,7 +39,7 @@ def test_deployment_checker_accepts_a_release_ready_api():
         results = checker.run()
     finally:
         checker.close()
-    assert len(results) == 6
+    assert len(results) == 7
     assert all(result.passed for result in results)
 
 
@@ -55,7 +64,7 @@ def test_deployment_checker_runs_authenticated_read_only_checks_without_exposing
     finally:
         checker.close()
 
-    assert len(results) == 9
+    assert len(results) == 10
     assert all(result.passed for result in results)
     assert token not in repr(results)
 
@@ -93,6 +102,25 @@ def test_deployment_checker_rejects_placeholder_legal_pages_and_unready_config()
     failed_names = {result.name for result in results if not result.passed}
     assert "生产就绪 /ready" in failed_names
     assert "公开页面 /legal/privacy" in failed_names
+
+
+def test_deployment_checker_rejects_missing_security_headers_and_unverified_data_store():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"status": "ok", "version": "0.44.0"})
+        if request.url.path == "/ready":
+            return httpx.Response(200, json={"status": "ready", "environment": "production", "errors": []}, headers=SECURITY_HEADERS)
+        return production_handler(request)
+
+    checker = DeploymentChecker("https://api.example.com", transport=httpx.MockTransport(handler))
+    try:
+        results = checker.run()
+    finally:
+        checker.close()
+
+    failed_names = {result.name for result in results if not result.passed}
+    assert "生产安全响应头" in failed_names
+    assert "生产就绪 /ready" in failed_names
 
 
 @pytest.mark.parametrize("value", [
