@@ -15,6 +15,12 @@ def production_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<h1>账号与数据删除</h1>", headers={"Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'"})
     if request.url.path == "/api/v1/profile":
         return httpx.Response(401, json={"detail": "Not authenticated"})
+    if request.url.path == "/api/v1/account":
+        return httpx.Response(200, json={"user_id": "release-user", "entitlement": {"tier": "free"}})
+    if request.url.path == "/api/v1/admissions/coverage":
+        return httpx.Response(200, json={"total_provinces": 31, "provinces": [{}] * 31})
+    if request.url.path == "/api/v1/tutor/status":
+        return httpx.Response(200, json={"enabled": True, "available": True})
     return httpx.Response(404, json={"detail": "Not Found"})
 
 
@@ -26,6 +32,48 @@ def test_deployment_checker_accepts_a_release_ready_api():
         checker.close()
     assert len(results) == 6
     assert all(result.passed for result in results)
+
+
+def test_deployment_checker_runs_authenticated_read_only_checks_without_exposing_token():
+    token = "release-test-token"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path in {"/api/v1/account", "/api/v1/admissions/coverage", "/api/v1/tutor/status"}:
+            assert request.headers.get("Authorization") == f"Bearer {token}"
+        else:
+            assert "Authorization" not in request.headers
+        return production_handler(request)
+
+    checker = DeploymentChecker(
+        "https://api.example.com",
+        bearer_token=token,
+        require_authenticated=True,
+        transport=httpx.MockTransport(handler),
+    )
+    try:
+        results = checker.run()
+    finally:
+        checker.close()
+
+    assert len(results) == 9
+    assert all(result.passed for result in results)
+    assert token not in repr(results)
+
+
+def test_deployment_checker_can_require_an_authenticated_test_token():
+    checker = DeploymentChecker(
+        "https://api.example.com",
+        require_authenticated=True,
+        transport=httpx.MockTransport(production_handler),
+    )
+    try:
+        results = checker.run()
+    finally:
+        checker.close()
+
+    auth_result = next(result for result in results if result.name == "登录态 E2E")
+    assert not auth_result.passed
+    assert "RELEASE_BEARER_TOKEN" in auth_result.detail
 
 
 def test_deployment_checker_rejects_placeholder_legal_pages_and_unready_config():
@@ -58,3 +106,8 @@ def test_validate_base_url_rejects_unsafe_release_targets(value: str):
 
 def test_validate_base_url_allows_local_http_only_when_explicit():
     assert validate_base_url("http://127.0.0.1:8000/", allow_http=True) == "http://127.0.0.1:8000"
+
+
+def test_deployment_checker_rejects_header_injection_in_test_token():
+    with pytest.raises(ValueError, match="Token 格式无效"):
+        DeploymentChecker("https://api.example.com", bearer_token="safe\r\nX-Leak: value")

@@ -132,13 +132,24 @@ python scripts/check_release.py
 
 开发环境缺少真实运营主体或隐私邮箱时，页面会明确提示不可提审，并通过 `X-Robots-Tag` 阻止占位文本被搜索引擎收录。正式部署后必须实际打开两个 HTTPS 地址，确认运营主体、联系邮箱、协议版本和证书均正确。
 
-部署完成后从仓库根目录运行只读线上冒烟检查：
+部署完成后先按“快速启动”步骤激活 `services/api/.venv`，再从仓库根目录运行只读线上冒烟检查：
 
 ```bash
-pnpm release:smoke -- https://api.example.com
+pnpm release:smoke https://api.example.com
 ```
 
 检查器会验证 `/health`、生产 `/ready`、两份公开法律页面、未登录接口保护，以及生产环境是否关闭 Swagger、ReDoc 和 OpenAPI schema。默认拒绝 HTTP、URL 内凭据和查询参数；本地调试才可显式添加 `--allow-http`。
+
+提审前再用一个不含敏感测试数据的正式测试账号执行登录态只读检查。Token 只通过环境变量传入，不要写进命令参数、脚本或仓库：
+
+```powershell
+$env:RELEASE_API_URL = "https://api.example.com"
+$env:RELEASE_BEARER_TOKEN = "测试账号的短期访问 Token"
+pnpm release:smoke --require-authenticated
+Remove-Item Env:RELEASE_BEARER_TOKEN
+```
+
+该模式额外读取账号概要、全国数据覆盖和 Tutor 状态，不创建或修改任何业务数据；缺少 Token 时检查会明确失败，避免只验证公开页面就误判上线成功。
 
 仓库提供生产容器入口：
 

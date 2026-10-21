@@ -2,10 +2,18 @@
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass
+from typing import Any, Callable
 from urllib.parse import urlsplit
 
 import httpx
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -32,18 +40,45 @@ def validate_base_url(value: str, allow_http: bool = False) -> str:
 
 
 class DeploymentChecker:
-    def __init__(self, base_url: str, *, allow_http: bool = False, transport: httpx.BaseTransport | None = None):
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        allow_http: bool = False,
+        bearer_token: str = "",
+        require_authenticated: bool = False,
+        transport: httpx.BaseTransport | None = None,
+    ):
         self.base_url = validate_base_url(base_url, allow_http)
+        if "\r" in bearer_token or "\n" in bearer_token:
+            raise ValueError("登录态测试 Token 格式无效")
+        self.bearer_token = bearer_token.strip()
+        self.require_authenticated = require_authenticated
         self.client = httpx.Client(base_url=self.base_url, timeout=10, follow_redirects=False, transport=transport)
 
     def close(self) -> None:
         self.client.close()
 
-    def _get(self, path: str) -> httpx.Response | CheckResult:
+    def _get(self, path: str, *, authenticated: bool = False) -> httpx.Response | CheckResult:
+        headers = {"User-Agent": "haidongqing-release-smoke/0.44"}
+        if authenticated and self.bearer_token:
+            headers["Authorization"] = f"Bearer {self.bearer_token}"
         try:
-            return self.client.get(path, headers={"User-Agent": "haidongqing-release-smoke/0.44"})
+            return self.client.get(path, headers=headers)
         except httpx.HTTPError as exc:
             return CheckResult(path, False, f"网络请求失败：{exc}")
+
+    def _authenticated_json_check(self, path: str, name: str, validator: Callable[[Any], bool]) -> CheckResult:
+        response = self._get(path, authenticated=True)
+        if isinstance(response, CheckResult):
+            return CheckResult(name, False, response.detail)
+        try:
+            payload = response.json()
+            passed = response.status_code == 200 and bool(validator(payload))
+            detail = "登录态只读检查通过" if passed else f"HTTP {response.status_code}，响应结构或登录态不符合预期"
+        except ValueError:
+            passed, detail = False, f"HTTP {response.status_code}，响应不是 JSON"
+        return CheckResult(name, passed, detail)
 
     def run(self) -> list[CheckResult]:
         results: list[CheckResult] = []
@@ -100,6 +135,24 @@ class DeploymentChecker:
             response = self._get(path)
             hidden_paths.append(f"{path}={response.status_code}" if isinstance(response, httpx.Response) else f"{path}=网络失败")
         results.append(CheckResult("生产 API 文档关闭", all(item.endswith("=404") for item in hidden_paths), "，".join(hidden_paths)))
+
+        if self.bearer_token:
+            results.extend([
+                self._authenticated_json_check(
+                    "/api/v1/account", "登录态账号读取",
+                    lambda payload: isinstance(payload, dict) and bool(payload.get("user_id")) and isinstance(payload.get("entitlement"), dict),
+                ),
+                self._authenticated_json_check(
+                    "/api/v1/admissions/coverage", "登录态全国数据覆盖读取",
+                    lambda payload: isinstance(payload, dict) and payload.get("total_provinces") == 31 and isinstance(payload.get("provinces"), list),
+                ),
+                self._authenticated_json_check(
+                    "/api/v1/tutor/status", "登录态 Tutor 状态读取",
+                    lambda payload: isinstance(payload, dict) and isinstance(payload.get("enabled"), bool) and isinstance(payload.get("available"), bool),
+                ),
+            ])
+        elif self.require_authenticated:
+            results.append(CheckResult("登录态 E2E", False, "请通过 RELEASE_BEARER_TOKEN 环境变量提供测试账号 Token"))
         return results
 
 
@@ -107,13 +160,19 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="检查已部署的海冬青升学 AI 生产 API（只读）")
     parser.add_argument("base_url", nargs="?", default=os.getenv("RELEASE_API_URL", ""), help="例如 https://api.example.com；也可设置 RELEASE_API_URL")
     parser.add_argument("--allow-http", action="store_true", help="仅用于本地测试，正式部署不应使用")
+    parser.add_argument("--require-authenticated", action="store_true", help="要求使用 RELEASE_BEARER_TOKEN 执行登录态只读检查")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
     try:
-        checker = DeploymentChecker(args.base_url, allow_http=args.allow_http)
+        checker = DeploymentChecker(
+            args.base_url,
+            allow_http=args.allow_http,
+            bearer_token=os.getenv("RELEASE_BEARER_TOKEN", ""),
+            require_authenticated=args.require_authenticated,
+        )
     except ValueError as exc:
         print(f"部署检查未开始：{exc}")
         return 2
