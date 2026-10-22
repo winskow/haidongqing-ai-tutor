@@ -160,6 +160,8 @@ docker run --env-file services/api/.env -p 8000:8000 haidongqing-api
 
 GitHub Actions 会在功能分支、`main` 和 Pull Request 上自动运行后端全量测试、共享客户端校验单元测试、三端类型检查、APP Lint 与微信小程序生产构建。任一失败都不应合并上线。
 
+API 默认把 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求体限制为 1 MiB，并同时校验声明长度和无 `Content-Length` 的分块请求，防止超大输入耗尽服务内存。确有需要时可通过 `MAX_REQUEST_BODY_BYTES` 调整为 65536～10485760 字节；当前产品没有文件上传接口，上线时建议保留默认值。
+
 ## 配置 Supabase
 
 1. 新建 Supabase 项目。

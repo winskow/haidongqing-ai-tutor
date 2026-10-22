@@ -2,6 +2,7 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006"
     session_signing_key: str = "development-only-change-me"
     session_ttl_seconds: int = 2592000
+    max_request_body_bytes: int = Field(default=1_048_576, ge=65_536, le=10_485_760)
     wechat_miniprogram_app_id: str = ""
     wechat_miniprogram_app_secret: str = ""
     free_ai_daily_message_limit: int = 20

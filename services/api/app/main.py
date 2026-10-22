@@ -16,6 +16,7 @@ from .config import Settings, get_settings
 from .legal import build_legal_policy_bundle
 from .legal_pages import page_headers, render_account_deletion_page, render_privacy_page
 from .providers import ContentSafetyError, MockProvider, OpenAIProvider
+from .request_limits import RequestBodyLimitMiddleware
 from .repositories import Repository, RepositorySchemaError, SQLiteRepository, SupabaseRepository
 from .schemas import (
     AccountDataExport, AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
@@ -43,6 +44,7 @@ app = FastAPI(
     redoc_url="/redoc" if development_api_docs else None,
     openapi_url="/openapi.json" if development_api_docs else None,
 )
+app.add_middleware(RequestBodyLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origin_list, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Operations-Key"], expose_headers=["X-Request-ID"])
 
 
