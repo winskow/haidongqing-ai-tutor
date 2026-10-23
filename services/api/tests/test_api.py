@@ -778,6 +778,33 @@ def test_v044_content_report_operations_and_user_visible_resolution():
         app_settings.operations_api_key = previous
 
 
+def test_v044_runtime_metrics_require_operations_key_and_report_request_health():
+    operations_key = "runtime-metrics-test-key-1234567890"
+    previous = app_settings.operations_api_key
+    try:
+        app_settings.operations_api_key = operations_key
+        with TestClient(app) as client:
+            assert client.get("/api/v1/operations/runtime").status_code == 401
+            response = client.get(
+                "/api/v1/operations/runtime",
+                headers={"X-Operations-Key": operations_key},
+            )
+
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["app_version"] == "0.44.0"
+        assert payload["environment"] == app_settings.app_env
+        assert payload["uptime_seconds"] >= 0
+        assert payload["active_requests"] >= 1
+        assert payload["total_requests"] >= 1
+        assert payload["responses_4xx"] >= 1
+        assert payload["max_duration_ms"] >= payload["average_duration_ms"] >= 0
+        assert "request_id" not in payload
+        assert "path" not in payload
+    finally:
+        app_settings.operations_api_key = previous
+
+
 def test_v05_zhejiang_admissions_pilot_filters_subjects_and_classifies_rank_bands():
     headers = {"Authorization": "Bearer demo:demo-admissions-zj"}
     with TestClient(app) as client:

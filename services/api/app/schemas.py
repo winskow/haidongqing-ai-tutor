@@ -228,6 +228,22 @@ class OperationsContentReport(ContentReport):
     reported_content_created_at: datetime
 
 
+class OperationsRuntimeMetrics(BaseModel):
+    app_version: str
+    environment: str
+    process_started_at: datetime
+    generated_at: datetime
+    uptime_seconds: float = Field(ge=0)
+    active_requests: int = Field(ge=0)
+    total_requests: int = Field(ge=0)
+    responses_2xx: int = Field(ge=0)
+    responses_3xx: int = Field(ge=0)
+    responses_4xx: int = Field(ge=0)
+    responses_5xx: int = Field(ge=0)
+    average_duration_ms: float = Field(ge=0)
+    max_duration_ms: float = Field(ge=0)
+
+
 class Conversation(BaseModel):
     id: str
     title: str

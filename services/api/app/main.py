@@ -18,12 +18,13 @@ from .legal_pages import page_headers, render_account_deletion_page, render_priv
 from .providers import ContentSafetyError, MockProvider, OpenAIProvider
 from .request_limits import RequestBodyLimitMiddleware
 from .repositories import Repository, RepositorySchemaError, SQLiteRepository, SupabaseRepository
+from .runtime_metrics import RuntimeMetrics
 from .schemas import (
     AccountDataExport, AccountDeletionInput, AccountLinkClaimInput, AccountLinkCode, AccountOverview, AdmissionCoverageReport, AdmissionHistoryResponse, AdmissionProgram, AdmissionRankTableResponse, AdmissionScoreLinesResponse, AdmissionsHubResponse,
     AdmissionRecommendationInput, AdmissionRecommendationResponse, AuthSession,
     AuthUser, ChatRequest, ChatResponse, ContentReport, ContentReportInput, ContentReportReviewInput, ContentReportStatus, Conversation, ExamInput, ExamRecord,
     GoalInput, LearningDashboard, LearningGoal, LegalConsentInput, LegalConsentStatus, LegalPolicyBundle, MemoryOverview,
-    MemorySettingsUpdate, OperationsContentReport, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
+    MemorySettingsUpdate, OperationsContentReport, OperationsRuntimeMetrics, PlanRequest, Profile, ProfileInput, ProvincePolicy, StudyTask,
     TaskUpdate, TutorAvailability, WechatLoginInput, WeeklyReview,
 )
 from .learning import LearningService
@@ -32,6 +33,7 @@ from .tutor import TutorService
 
 logger = logging.getLogger(__name__)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+runtime_metrics = RuntimeMetrics()
 settings = get_settings()
 production_configuration_errors = settings.production_configuration_errors()
 if settings.app_env == "production" and production_configuration_errors:
@@ -53,11 +55,16 @@ async def add_security_and_trace_headers(request: Request, call_next):
     supplied_request_id = request.headers.get("X-Request-ID", "")
     request_id = supplied_request_id if 0 < len(supplied_request_id) <= 64 and all(character.isalnum() or character in "-_." for character in supplied_request_id) else secrets.token_hex(12)
     started = time.perf_counter()
+    response_status = 500
+    runtime_metrics.begin_request()
     try:
         response = await call_next(request)
+        response_status = response.status_code
     except Exception:
         logger.exception("Unhandled request failure request_id=%s method=%s path=%s", request_id, request.method, request.url.path)
         raise
+    finally:
+        runtime_metrics.complete_request(response_status, time.perf_counter() - started)
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -552,6 +559,15 @@ async def read_content_reports_for_operations(
     repository: Repository = Depends(get_repository),
 ):
     return await repository.list_content_reports_for_operations(report_status, limit)
+
+
+@app.get("/api/v1/operations/runtime", response_model=OperationsRuntimeMetrics)
+async def read_runtime_metrics(_: None = Depends(require_operations_access)):
+    return OperationsRuntimeMetrics(
+        app_version=app.version,
+        environment=settings.app_env,
+        **runtime_metrics.snapshot(),
+    )
 
 
 @app.patch("/api/v1/operations/content-reports/{report_id}", response_model=OperationsContentReport)
