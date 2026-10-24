@@ -151,6 +151,16 @@ Remove-Item Env:RELEASE_BEARER_TOKEN
 
 该模式额外读取账号概要、全国数据覆盖和 Tutor 状态，不创建或修改任何业务数据；缺少 Token 时检查会明确失败，避免只验证公开页面就误判上线成功。
 
+部署监控前还应验证运营指标端点。运营密钥权限高于学生 Token，只能在受信任的运维终端通过环境变量临时注入；检查器仅把它发送到运行指标端点，不读取举报原文，也不会输出密钥：
+
+```powershell
+$env:RELEASE_OPERATIONS_KEY = "与生产环境 OPERATIONS_API_KEY 相同的密钥"
+pnpm release:smoke --require-operations
+Remove-Item Env:RELEASE_OPERATIONS_KEY
+```
+
+也可以同时设置测试账号 Token，并一次运行 `pnpm release:smoke --require-authenticated --require-operations`，把公开页面、学生登录态和运营指标共同作为上线门禁。
+
 仓库提供生产容器入口：
 
 ```bash

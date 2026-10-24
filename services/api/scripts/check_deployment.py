@@ -47,22 +47,30 @@ class DeploymentChecker:
         allow_http: bool = False,
         bearer_token: str = "",
         require_authenticated: bool = False,
+        operations_key: str = "",
+        require_operations: bool = False,
         transport: httpx.BaseTransport | None = None,
     ):
         self.base_url = validate_base_url(base_url, allow_http)
         if "\r" in bearer_token or "\n" in bearer_token:
             raise ValueError("登录态测试 Token 格式无效")
+        if "\r" in operations_key or "\n" in operations_key:
+            raise ValueError("运营测试密钥格式无效")
         self.bearer_token = bearer_token.strip()
         self.require_authenticated = require_authenticated
+        self.operations_key = operations_key.strip()
+        self.require_operations = require_operations
         self.client = httpx.Client(base_url=self.base_url, timeout=10, follow_redirects=False, transport=transport)
 
     def close(self) -> None:
         self.client.close()
 
-    def _get(self, path: str, *, authenticated: bool = False) -> httpx.Response | CheckResult:
+    def _get(self, path: str, *, authenticated: bool = False, operations: bool = False) -> httpx.Response | CheckResult:
         headers = {"User-Agent": "haidongqing-release-smoke/0.44"}
         if authenticated and self.bearer_token:
             headers["Authorization"] = f"Bearer {self.bearer_token}"
+        if operations and self.operations_key:
+            headers["X-Operations-Key"] = self.operations_key
         try:
             return self.client.get(path, headers=headers)
         except httpx.HTTPError as exc:
@@ -79,6 +87,43 @@ class DeploymentChecker:
         except ValueError:
             passed, detail = False, f"HTTP {response.status_code}，响应不是 JSON"
         return CheckResult(name, passed, detail)
+
+    def _operations_json_check(self, path: str, name: str, validator: Callable[[Any], bool]) -> CheckResult:
+        response = self._get(path, operations=True)
+        if isinstance(response, CheckResult):
+            return CheckResult(name, False, response.detail)
+        try:
+            payload = response.json()
+            passed = (
+                response.status_code == 200
+                and response.headers.get("cache-control") == "no-store"
+                and bool(validator(payload))
+            )
+            detail = "运营密钥只读检查通过且响应禁止缓存" if passed else f"HTTP {response.status_code}，响应结构、缓存策略或运营密钥不符合预期"
+        except ValueError:
+            passed, detail = False, f"HTTP {response.status_code}，响应不是 JSON"
+        return CheckResult(name, passed, detail)
+
+    @staticmethod
+    def _valid_runtime_metrics(payload: Any) -> bool:
+        integer_fields = (
+            "active_requests", "total_requests", "responses_2xx", "responses_3xx",
+            "responses_4xx", "responses_5xx",
+        )
+        duration_fields = ("uptime_seconds", "average_duration_ms", "max_duration_ms")
+        return bool(
+            isinstance(payload, dict)
+            and payload.get("environment") == "production"
+            and payload.get("app_version")
+            and payload.get("process_started_at")
+            and payload.get("generated_at")
+            and all(type(payload.get(field)) is int and payload[field] >= 0 for field in integer_fields)
+            and all(
+                type(payload.get(field)) in {int, float} and payload[field] >= 0
+                for field in duration_fields
+            )
+            and payload["max_duration_ms"] >= payload["average_duration_ms"]
+        )
 
     @staticmethod
     def _security_headers_check(response: httpx.Response) -> CheckResult:
@@ -182,6 +227,15 @@ class DeploymentChecker:
             ])
         elif self.require_authenticated:
             results.append(CheckResult("登录态 E2E", False, "请通过 RELEASE_BEARER_TOKEN 环境变量提供测试账号 Token"))
+
+        if self.operations_key:
+            results.append(self._operations_json_check(
+                "/api/v1/operations/runtime",
+                "运营运行指标读取",
+                self._valid_runtime_metrics,
+            ))
+        elif self.require_operations:
+            results.append(CheckResult("运营指标 E2E", False, "请通过 RELEASE_OPERATIONS_KEY 环境变量提供运营密钥"))
         return results
 
 
@@ -190,6 +244,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("base_url", nargs="?", default=os.getenv("RELEASE_API_URL", ""), help="例如 https://api.example.com；也可设置 RELEASE_API_URL")
     parser.add_argument("--allow-http", action="store_true", help="仅用于本地测试，正式部署不应使用")
     parser.add_argument("--require-authenticated", action="store_true", help="要求使用 RELEASE_BEARER_TOKEN 执行登录态只读检查")
+    parser.add_argument("--require-operations", action="store_true", help="要求使用 RELEASE_OPERATIONS_KEY 执行运营指标只读检查")
     return parser.parse_args()
 
 
@@ -201,6 +256,8 @@ def main() -> int:
             allow_http=args.allow_http,
             bearer_token=os.getenv("RELEASE_BEARER_TOKEN", ""),
             require_authenticated=args.require_authenticated,
+            operations_key=os.getenv("RELEASE_OPERATIONS_KEY", ""),
+            require_operations=args.require_operations,
         )
     except ValueError as exc:
         print(f"部署检查未开始：{exc}")
