@@ -114,6 +114,14 @@ eas build --profile production --platform ios
 
 preview 采用内部发放；production 自动递增远端构建号。非开发构建没有 API 默认值，并拒绝非 HTTPS 地址，避免误把指向开发电脑的安装包交给测试用户。Supabase Service Role、模型 Key 和微信 AppSecret 仍只允许存在于服务端。
 
+正式打包前从仓库根目录运行客户端发布门禁（优先读取当前终端环境变量，其次读取两个客户端各自的 `.env`）：
+
+```bash
+pnpm release:clients
+```
+
+该命令会检查双端版本一致性、APP 包名与 EAS 生产配置、1024px 商店图标、Android 自适应图标、Supabase 公钥、微信真实 AppID、合法域名检查，以及 APP/小程序是否指向同一个无凭据、无参数、无路径的公网 HTTPS API。它只输出配置项名称和检查结论，不输出公钥内容；任何失败都不应开始 production 构建或提审。
+
 ### 6. 发布前生产配置检查
 
 生产 API 不允许静默回退到本地 SQLite、Demo Auth 或 Mock AI。先配置 `services/api/.env`，再执行：
