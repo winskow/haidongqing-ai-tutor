@@ -660,6 +660,27 @@ async def tutor_chat(payload: ChatRequest, background_tasks: BackgroundTasks, us
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ContentSafetyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except httpx.TimeoutException as exc:
+        logger.warning("AI provider request timed out error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Tutor 响应超时，本次未扣除应用内次数，请稍后手动重试",
+            headers={"Retry-After": "5"},
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        upstream_status = exc.response.status_code
+        if upstream_status in {429, 503}:
+            raw_retry_after = exc.response.headers.get("Retry-After", "")
+            retry_after = int(raw_retry_after) if raw_retry_after.isdigit() else 30
+            retry_after = max(1, min(retry_after, 120))
+            logger.warning("AI provider temporarily unavailable upstream_status=%s", upstream_status)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Tutor 当前请求较多，本次未扣除应用内次数，请稍后手动重试",
+                headers={"Retry-After": str(retry_after)},
+            ) from exc
+        logger.exception("AI or data provider returned an unexpected status")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Tutor 暂时无法回答，请稍后重试") from exc
     except httpx.HTTPError as exc:
         logger.exception("AI or data provider request failed")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Tutor 暂时无法回答，请稍后重试") from exc

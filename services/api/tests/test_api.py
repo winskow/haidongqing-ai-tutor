@@ -5,6 +5,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import httpx
+
 os.environ["APP_ENV"] = "development"
 os.environ["ALLOW_DEMO_AUTH"] = "true"
 os.environ["AI_PROVIDER"] = "mock"
@@ -429,6 +431,54 @@ def test_v044_tutor_records_provider_token_usage():
             entitlement = client.get("/api/v1/account", headers=headers).json()["entitlement"]
             assert entitlement["ai_input_tokens_today"] == 512
             assert entitlement["ai_output_tokens_today"] == 73
+    finally:
+        app.dependency_overrides.pop(get_tutor_service, None)
+
+
+def test_v044_tutor_timeout_is_retryable_without_consuming_quota_or_saving_messages():
+    class TimeoutProvider(MockProvider):
+        async def generate_response_with_usage(self, *_args, **_kwargs):
+            request = httpx.Request("POST", "https://provider.example/responses")
+            raise httpx.ReadTimeout("provider timed out", request=request)
+
+    headers = {"Authorization": "Bearer demo:demo-provider-timeout"}
+    app.dependency_overrides[get_tutor_service] = lambda: TutorService(get_repository(), TimeoutProvider())
+    try:
+        with TestClient(app) as client:
+            accept_ai_consent(client, headers)
+            assert client.put("/api/v1/profile", headers=headers, json={"nickname": "超时测试"}).status_code == 200
+            response = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "帮我安排学习"})
+
+            assert response.status_code == 504
+            assert response.headers["retry-after"] == "5"
+            assert "未扣除应用内次数" in response.json()["detail"]
+            assert response.headers["x-request-id"]
+            assert client.get("/api/v1/account", headers=headers).json()["entitlement"]["ai_messages_used_today"] == 0
+            assert client.get("/api/v1/tutor/conversation", headers=headers).json()["messages"] == []
+    finally:
+        app.dependency_overrides.pop(get_tutor_service, None)
+
+
+def test_v044_tutor_rate_limit_is_retryable_and_clamps_untrusted_retry_after():
+    class RateLimitedProvider(MockProvider):
+        async def generate_response_with_usage(self, *_args, **_kwargs):
+            request = httpx.Request("POST", "https://provider.example/responses")
+            response = httpx.Response(429, request=request, headers={"Retry-After": "9999"})
+            raise httpx.HTTPStatusError("rate limited", request=request, response=response)
+
+    headers = {"Authorization": "Bearer demo:demo-provider-rate-limit"}
+    app.dependency_overrides[get_tutor_service] = lambda: TutorService(get_repository(), RateLimitedProvider())
+    try:
+        with TestClient(app) as client:
+            accept_ai_consent(client, headers)
+            assert client.put("/api/v1/profile", headers=headers, json={"nickname": "限流测试"}).status_code == 200
+            response = client.post("/api/v1/tutor/chat", headers=headers, json={"message": "帮我安排学习"})
+
+            assert response.status_code == 503
+            assert response.headers["retry-after"] == "120"
+            assert "未扣除应用内次数" in response.json()["detail"]
+            assert client.get("/api/v1/account", headers=headers).json()["entitlement"]["ai_messages_used_today"] == 0
+            assert client.get("/api/v1/tutor/conversation", headers=headers).json()["messages"] == []
     finally:
         app.dependency_overrides.pop(get_tutor_service, None)
 
